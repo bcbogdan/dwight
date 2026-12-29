@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="664" viewBox="0 0 960 664"
+     role="img" aria-labelledby="title description" text-anchor="middle">
+  <title id="title">Dwight: three clients, one local daemon</title>
+  <desc id="description">The Rune palette, CLI and MCP adapter exchange JSON-RPC messages with dwightd. Only the palette handles desktop focus, shortcuts and the clipboard. The daemon manages sessions, ranks results, checks permissions and hosts plugins. Built-in Rust plugins run inside the daemon. Custom Rust executables communicate over standard input and output. The daemon uses dwight-os to access native services.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
+    .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 18px; fill: #67e8f9 }
+    .client { fill: #0a2335; stroke: #2b829d }
+    .plugin { fill: #201b3e; stroke: #7762b2 }
+    .icon { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+  </style>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" stroke="#9eb3ce" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="960" height="664" rx="18" fill="#070e1e"/>
+  <rect width="960" height="664" rx="18" fill="url(#grid)"/>
+
+  <g fill="none" stroke="#9eb3ce" stroke-width="2">
+    <path d="M176 170V189Q176 197 184 197H776Q784 197 784 189V170" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M480 170V213" marker-start="url(#arrow)"/>
+    <path d="M480 259V284" marker-end="url(#arrow)"/>
+    <path d="M176 452V502" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M480 452V502" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M784 452V502" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  </g>
+  <rect x="220" y="215" width="520" height="42" rx="21" fill="#142137" stroke="#445a76"/>
+  <text x="480" y="242" style="fill:#e2e8f0"><tspan font-weight="700">Local JSON-RPC 2.0</tspan>  ·  Unix socket or Windows named pipe</text>
+
+  <g class="client" stroke-width="1.5">
+    <rect x="32" y="32" width="288" height="132" rx="12"/>
+    <rect x="336" y="32" width="288" height="132" rx="12"/>
+    <rect x="640" y="32" width="288" height="132" rx="12"/>
+  </g>
+  <g class="icon" stroke="#67e8f9">
+    <g transform="translate(75 56)">
+      <rect width="26" height="22" rx="4"/>
+      <line x2="26" y1="7" y2="7"/>
+      <line x1="6" x2="18" y1="13" y2="13"/>
+      <line x1="6" x2="13" y1="17" y2="17"/>
+    </g>
+    <polyline points="388,59 397,67 388,75"/>
+    <line x1="402" x2="412" y1="76" y2="76"/>
+    <g transform="translate(699 55)">
+      <circle cx="12" cy="3" r="3"/><circle cx="3" cy="21" r="3"/><circle cx="21" cy="21" r="3"/>
+      <line x1="12" x2="12" y1="6" y2="12"/>
+      <polyline points="3,18 3,12 21,12 21,18"/>
+    </g>
+  </g>
+  <g>
+    <text class="title" x="195" y="75">Desktop palette</text>
+    <text class="title" x="499" y="75">Command line</text>
+    <text class="title" x="803" y="75">MCP adapter</text>
+  </g>
+  <text x="176" y="105" class="code">dwight-ui</text>
+  <text x="480" y="105" class="code">dwight</text>
+  <text x="784" y="105" class="code">dwight-mcp</text>
+  <text x="176" y="137">Rune, focus and clipboard</text>
+  <text x="480" y="137">Terminal, scripts and JSON</text>
+  <text x="784" y="137">Approved tools for agents</text>
+
+  <rect x="32" y="290" width="896" height="156" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.8"/>
+  <text x="480" y="330" class="title" style="font-size:25px">Shared daemon<tspan class="code" dx="16" style="fill:#6ee7b7; font-size:22px">dwightd</tspan></text>
+  <g stroke="#276055" stroke-width="1.5">
+    <line x1="56" x2="904" y1="349" y2="349"/>
+    <line x1="328" x2="328" y1="366" y2="426"/>
+    <line x1="632" x2="632" y1="366" y2="426"/>
+  </g>
+  <text x="176" y="387" class="title">Sessions</text>
+  <text x="176" y="416">Route requests and events</text>
+  <text x="480" y="387" class="title">Search</text>
+  <text x="480" y="416">Merge and rank results</text>
+  <text x="784" y="387" class="title">Plugin host</text>
+  <text x="784" y="416">Check grants and run actions</text>
+
+  <g stroke-width="1.5">
+    <rect x="32" y="508" width="288" height="124" rx="12" class="plugin"/>
+    <rect x="336" y="508" width="288" height="124" rx="12" class="plugin"/>
+    <rect x="640" y="508" width="288" height="124" rx="12" fill="#2a2017" stroke="#b37c34"/>
+  </g>
+  <g class="icon" stroke="#c4b5fd">
+    <polygon points="70,542 83,535 96,542 83,549"/>
+    <polyline points="70,549 83,556 96,549"/>
+    <polyline points="70,556 83,563 96,556"/>
+    <polyline points="379,540 370,549 379,558"/>
+    <polyline points="392,540 401,549 392,558"/>
+    <line x1="389" x2="382" y1="536" y2="562"/>
+    <g stroke="#fbbf24">
+      <line x1="696" x2="724" y1="541" y2="541"/>
+      <line x1="696" x2="724" y1="550" y2="550"/>
+      <line x1="696" x2="724" y1="559" y2="559"/>
+      <line x1="704" x2="704" y1="538" y2="544"/>
+      <line x1="716" x2="716" y1="547" y2="553"/>
+      <line x1="707" x2="707" y1="556" y2="562"/>
+    </g>
+  </g>
+  <text class="title" x="195" y="556">Built-in plugins</text>
+  <text class="title" x="499" y="556">Custom plugins</text>
+  <text class="title" x="803" y="556">OS adapters</text>
+  <text x="176" y="585" style="fill:#c4b5fd">Rust crates inside dwightd</text>
+  <text x="480" y="585" style="fill:#c4b5fd">Native Rust executables</text>
+  <text x="784" y="585" class="code" style="fill:#fcd38b">dwight-os</text>
+  <text x="176" y="611">App launcher, calculator, files</text>
+  <text x="480" y="611">Dwight SDK over stdio</text>
+  <text x="784" y="611">Apps, files and system controls</text>
+</svg>

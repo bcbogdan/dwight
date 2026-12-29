@@ -25,62 +25,9 @@ Four architectural principles drive the design:
 
 ### 2.1 High-Level System Architecture
 
-```mermaid
-flowchart TB
-    subgraph Clients["Clients (Protocol Consumers)"]
-        GUI["Native GUI Client (dwight-ui on anomalyco/rune)\nCmd+Space on macOS · GPU · Multi-Layout"]
-        CLI["CLI Client (dwight)\nPipes · Scripts · JSON · Remote UI Control"]
-        MCP["MCP Adapter (dwight-mcp)\nstdio · Optional local Streamable HTTP"]
-    end
+![The Rune palette, CLI and MCP adapter share one local daemon. It manages sessions, ranks results, checks grants and connects built-in plugins, custom Rust executables and OS adapters.](docs/images/architecture.svg)
 
-    Transport["Local IPC Transport\nUnix Domain Socket (macOS/Linux) | Named Pipe (Windows)\nLength-Prefixed JSON-RPC 2.0 / Streaming Events"]
-
-    GUI <--> Transport
-    CLI <--> Transport
-    MCP <--> Transport
-
-    subgraph Server["Core Daemon Server (dwightd — Rust)"]
-        Router["RPC Router & Session Manager"]
-        Agg["Root Search Aggregator & Frecency Engine (nucleo + SQLite)"]
-        Policy["Permissions Gate & MCP Exposure Policy"]
-        Config["Dotfile Config (TOML) & Per-Module Settings"]
-        Host["Plugin Host & Registry"]
-    end
-
-    Transport <--> Router
-    Router <--> Agg
-    Router <--> Host
-    Router <--> Policy
-    Host <--> Config
-    Host <--> Policy
-
-    subgraph NativeOS["Daemon OS Bridges (Rust)"]
-        OS1["App Discovery & Process Control"]
-        OS2["File Indexer, Watchers & Ripgrep Engine"]
-        OS3["Power, Audio, Display & System APIs"]
-        OS4["Calendar feeds (ICS/CalDAV)"]
-    end
-
-    Host <--> NativeOS
-    GUI <--> Desktop["Desktop OS Bridges: Hotkey, Focus, Clipboard, Paste, Native Calendar & Contacts"]
-
-    subgraph FirstParty["First-Party Plugins (Main Cargo Workspace)"]
-        P1["app-launcher"]
-        P2["file-search"]
-        P3["calculator"]
-        P4["system-commands"]
-        P5["calendar"]
-        P6["emoji-picker"]
-        P7["contacts"]
-    end
-
-    subgraph CustomPlugins["Custom User Plugins (local data directory)"]
-        C1["Native Rust Binaries (dwight_sdk::serve — stdio)"]
-    end
-
-    Host <--> FirstParty
-    Host <--> CustomPlugins
-```
+For example, the palette and CLI both send calculations to `dwightd`, which runs the same built-in calculator for each. The CLI can print the result without a desktop session. If the user chooses Copy in the palette, the daemon checks permission and sends the clipboard request back to that desktop client.
 
 ### 2.2 Daemon & Transport Specification (`dwightd`)
 
