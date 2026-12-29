@@ -221,13 +221,15 @@ The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
+**Default navigation:** `Ctrl+K` moves the highlight up and `Ctrl+J` moves it down, just like `↑` and `↓`. Use Control on every platform, including macOS. These shortcuts work in search and results under every Vim navigation setting, including Off. They preserve focus, query text and caret position.
+
 **Dispatch order:** The registered global toggle opens or dismisses the overlay. Inside the overlay, the first applicable context handles the key once:
 
 | Context | Keys and behavior |
 |---|---|
 | Active IME composition | Let the IME handle text, arrows, `Enter` and `Escape`. Send only committed text. Edit by grapheme cluster. |
-| Dialog, Action Panel or inline control | Use the control's own navigation and activation. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
-| Search field | `←` / `→` move the caret; `↑` / `↓` move the result highlight. Preserve platform editing shortcuts. |
+| Dialog, Action Panel or inline control | Use the control's own navigation and activation. In the Action Panel, `Ctrl+K` / `Ctrl+J` move the action highlight only. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
+| Search field | `←` / `→` move the caret. `↑` / `↓` and `Ctrl+K` / `Ctrl+J` move the result highlight. These bindings take precedence over platform editing commands in search. Preserve other editing shortcuts. |
 | Results | Arrows navigate rows or grid cells. In Miller columns, `←` ascends and `→` descends or opens a leaf. `Space` toggles Quick Preview where supported. Apply the Vim navigation setting below before routing printable input to search. |
 | `Escape` in search or results | In Modal, leave Insert first. Otherwise follow the standard sequence below. |
 | Remaining palette keys | `Tab` / `Shift+Tab` move focus. `Mod+.` toggles actions, `Mod+L` cycles supported layouts, `Mod+[` pops a view. `Enter` / `Shift+Enter` invoke the highlighted item's primary / secondary action when available. |
@@ -744,6 +746,7 @@ Measure both search intervals from the same monotonic timestamp using queries wi
 | Scenario | Expected result |
 |---|---|
 | Type `term` then `Enter` before local results arrive | Launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
+| Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |
 | In Modal, type `hjkl`, press `Esc`, `j`, `gg`, `G`, then `/` | Keep `hjkl` intact, move through the loaded results and return to the saved caret in Insert. |
 | Press `Esc` during IME composition or in the Action Panel | Only the active surface handles the key. Preserve the underlying mode and query. |
