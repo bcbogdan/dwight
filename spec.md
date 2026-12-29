@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-> **Document Status:** Draft v2.7 (Rust · Client–Server Architecture · `anomalyco/rune` UI · Dwight Plugin SDK)
+> **Document Status:** Draft v2.8 (Rust · Client–Server Architecture · `anomalyco/rune` UI · Dwight Plugin SDK)
 >
 > **Scope:** Core Daemon Server (`dwightd`), Multi-Client Protocol (Native UI, CLI, MCP), Rune Command Palette Client (`dwight-ui`), Dwight's Rust SDK (`dwight-sdk` and `dwight-ui-sdk` for built-in crates and native binaries), and First-Party Modules (Root Search & App Launcher, File Search, Natural-Language Calculator, System Commands, and Built-in Micro-Utilities).
 >
@@ -228,10 +228,33 @@ The global shortcut is configurable and can be disabled. Windows and Linux retai
 | Active IME composition | Let the IME handle text, arrows, `Enter` and `Escape`. Send only committed text. Edit by grapheme cluster. |
 | Dialog, Action Panel or inline control | Use the control's own navigation and activation. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
 | Search field | `←` / `→` move the caret; `↑` / `↓` move the result highlight. Preserve platform editing shortcuts. |
-| Results | Arrows navigate rows or grid cells. In Miller columns, `←` ascends and `→` descends or opens a leaf. `Space` toggles Quick Preview where supported. Optional Vim `h/j/k/l` applies only here. Other printable input focuses search and inserts the character. |
+| Results | Arrows navigate rows or grid cells. In Miller columns, `←` ascends and `→` descends or opens a leaf. `Space` toggles Quick Preview where supported. Apply the Vim navigation setting below before routing printable input to search. |
+| `Escape` in search or results | In Modal, leave Insert first. Otherwise follow the standard sequence below. |
 | Remaining palette keys | `Tab` / `Shift+Tab` move focus. `Mod+.` toggles actions, `Mod+L` cycles supported layouts, `Mod+[` pops a view. `Enter` / `Shift+Enter` invoke the highlighted item's primary / secondary action when available. |
 
-Outside composition and transient surfaces, `Escape` clears a nonempty query, otherwise pops a nested view, otherwise dismisses at root. Each press performs one step. Plugins may add shortcuts through the host's binding registry; reserved keys and editing behavior take precedence.
+The standard `Escape` sequence clears a nonempty query, otherwise pops a nested view, otherwise dismisses at root. Each press performs one step. Plugins may add shortcuts through the host's binding registry; reserved keys and editing behavior take precedence.
+
+#### Vim navigation
+
+**Settings → Keyboard → Vim navigation** controls `global.vim_navigation` (§7). Show the active bindings beside each option. For example, in **Modal**, type `term`, press `Esc` to keep the query, use `j` to select the next match, then press `Enter` to launch it.
+
+| Option | Behavior |
+|---|---|
+| Off (`"off"`, default) | Printable text from results goes straight to search. Use the standard `Escape` sequence. |
+| Results only (`"results"`) | `Tab` to results to use `h/j/k/l`. Other printable input still starts or resumes search. Keep standard `Escape` behavior. |
+| Modal (`"modal"`) | Search focus means **Insert**; results focus means **Normal**. Show the mode in the footer and announce changes to screen readers. |
+
+In **Insert**, type and edit normally, including literal `h`, `j`, `k` and `l`. `Esc` moves focus to results without changing the query, caret or highlight, even with no matches. In **Normal**, `i` or `/` returns to the saved caret without inserting a character. `Esc` follows the standard sequence. Unbound printable keys leave the query untouched. `Tab` and pointer focus changes update the mode too.
+
+| Keys | Navigation with results focused |
+|---|---|
+| `j` / `k` | Move down / up one row, preserving the column where possible in a grid. |
+| `h` / `l` | Move left / right in a grid. In Miller, ascend / enter a folder. `l` also enters Miller from a folder result. Never open a leaf with `l`; use `Enter`. Elsewhere these keys do nothing. |
+| `gg` / `G` (Normal only) | Jump to the first / last selectable item already loaded in the active list, column or grid. |
+
+Keep mode local to `dwight-ui`. In Modal, fresh Root Search always focuses search in Insert, overriding layout defaults. Other views start in the mode matching their initial focus. Preserve mode across layout switches and restore it with focus when returning to a view. IME composition, dialogs, inline controls and the Action Panel retain priority. Arrows, modified shortcuts and explicit activation remain available.
+
+Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on focus or view changes, or before handling a different key. Never send navigation keys as query text.
 
 #### Fast typing and activation
 
@@ -657,7 +680,7 @@ Example with the default macOS shortcut. `Mod` resolves per platform (§4.1). Th
 hotkey = "Cmd+Space"
 action_panel_hotkey = "Mod+."
 layout_cycle_hotkey = "Mod+L"
-vim_navigation = false
+vim_navigation = "off"                  # "off", "results" or "modal"
 dismiss_on_focus_loss = true
 reduced_motion = "system"
 history_enabled = true
@@ -692,6 +715,8 @@ trigger_prefix = "f "
 enabled = false                         # Any built-in plugin can be turned off cleanly
 ```
 
+For compatibility with the earlier Vim setting, accept `false` as `"off"` and `true` as `"results"`. Changing the setting preserves the query and focus. When enabling Modal, derive the mode from current focus (§4.1).
+
 For example, to allow filename searches only in `~/projects`, add `dwight_file_search` to `allowed_tools` and set `file_roots = ["~/projects"]`. Preview and content search remain off. Empty scope lists grant no access. Identify plugin commands as `plugin_id:command` and actions as `plugin_id:command:action_id`; a tool grant alone cannot authorize an action. A capability in `denied_capabilities` must be removed from that list before an explicit action grant and confirmation can take effect.
 
 ---
@@ -719,6 +744,10 @@ Measure both search intervals from the same monotonic timestamp using queries wi
 | Scenario | Expected result |
 |---|---|
 | Type `term` then `Enter` before local results arrive | Launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
+| Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |
+| In Modal, type `hjkl`, press `Esc`, `j`, `gg`, `G`, then `/` | Keep `hjkl` intact, move through the loaded results and return to the saved caret in Insert. |
+| Press `Esc` during IME composition or in the Action Panel | Only the active surface handles the key. Preserve the underlying mode and query. |
+| Press `l` on a folder, then on a leaf in Normal | Enter the folder once. The leaf stays selected without executing an action. |
 | `32% of 540` yields a hero while a plugin returns late | Keep the exact answer; copying requires an acknowledged host operation. Headless calculation makes no clipboard call. |
 | An unapproved provider registers a trigger or updates its manifest | No query text or execution until approval. Revocation also invalidates outstanding grants and tokens. |
 | Cancel a slow preview during a concurrent invocation | The invocation and its host reply complete. Late preview content cannot replace the selection. |
@@ -744,7 +773,7 @@ Pin a Rune revision. Test onboarding with Spotlight bound to `Cmd+Space`, then v
 
 ### Phase 1 — First usable launcher
 
-Build `dwightd`, local RPC, configuration, permission checks, root search, `nucleo` ranking and SQLite frecency on the primary OS. Implement the in-process v2 contract for invocation, typed host calls, sections, hero items, accessories and action metadata. Deliver `compact` in Rune, the Action Panel, CLI, app launcher and local calculator. Include keyboard, accessibility and recovery behavior from §4.1.
+Build `dwightd`, local RPC, configuration, permission checks, root search, `nucleo` ranking and SQLite frecency on the primary OS. Implement the in-process v2 contract for invocation, typed host calls, sections, hero items, accessories and action metadata. Deliver `compact` in Rune, the Action Panel, CLI, app launcher and local calculator. Include all three Vim navigation settings, accessibility and recovery behavior from §4.1. Test layout-specific motions as each layout ships.
 
 **Exit:** Open → search → select → execute works for launching an app and copying a calculation. The CLI returns equivalent search and calculation data. Verify stale-result rejection, focus restoration and warm latency on the reference machine.
 
