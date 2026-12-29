@@ -1,0 +1,10 @@
+[package]
+name = "dwight-ui-sdk"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dwight-protocol.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

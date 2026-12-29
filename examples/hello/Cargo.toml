@@ -1,0 +1,13 @@
+[package]
+name = "dwight-plugin-hello"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+dwight-sdk.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+dwight-protocol.workspace = true
+serde_json.workspace = true
