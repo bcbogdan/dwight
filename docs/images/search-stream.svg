@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="604" viewBox="0 0 960 604"
+     role="img" aria-labelledby="title description" text-anchor="middle">
+  <title id="title">Live search</title>
+  <desc id="description">The user types “ter” and then “term”. Only revision 8 is current. The palette drops a late revision 7 patch and requests a snapshot when sequence 2 arrives without sequence 1.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
+    .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
+    .note { font-size: 18px }
+    .tag { font-weight: 700 }
+  </style>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" stroke="#9eb3ce" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="960" height="604" rx="18" fill="#070e1e"/>
+  <rect width="960" height="604" rx="18" fill="url(#grid)"/>
+  <rect x="24" y="24" width="240" height="76" rx="12" fill="#0a2335" stroke="#2b829d" stroke-width="1.5"/>
+  <text x="144" y="58" class="title">Palette</text>
+  <text x="144" y="85" class="note" style="fill:#67e8f9">dwight-ui</text>
+  <rect x="696" y="24" width="240" height="76" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
+  <text x="816" y="58" class="title">Daemon</text>
+  <text x="816" y="85" class="note" style="fill:#6ee7b7">dwightd</text>
+  <text x="480" y="57" class="title">Live search</text>
+  <text x="480" y="84" class="note">Two edits in the same view</text>
+  <g stroke="#677d9b" stroke-width="2" stroke-dasharray="5 6">
+    <line x1="144" x2="144" y1="100" y2="581"/>
+    <line x1="816" x2="816" y1="100" y2="581"/>
+  </g>
+  <circle cx="144" cy="155" r="4" fill="#67e8f9"/>
+  <path d="M144 155H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="143" class="note">session.query  ·  “ter”  ·  revision 7</text>
+  <text x="888" y="160" class="tag" style="fill:#6ee7b7">Search</text>
+  <circle cx="816" cy="214" r="4" fill="#6ee7b7"/>
+  <path d="M816 214H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="202" class="note">Snapshot  ·  revision 7  ·  sequence 0</text>
+  <text x="72" y="219" class="tag" style="fill:#67e8f9">Show</text>
+  <circle cx="144" cy="273" r="4" fill="#67e8f9"/>
+  <path d="M144 273H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="261" class="note">session.query  ·  “term”  ·  revision 8</text>
+  <text x="888" y="278" class="tag" style="fill:#6ee7b7">Search</text>
+  <circle cx="816" cy="332" r="4" fill="#6ee7b7"/>
+  <path d="M816 332H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="320" class="note">Snapshot  ·  revision 8  ·  sequence 0</text>
+  <text x="72" y="337" class="tag" style="fill:#67e8f9">Show</text>
+  <circle cx="816" cy="391" r="4" fill="#6ee7b7"/>
+  <path d="M816 391H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="379" class="note">Late patch  ·  revision 7  ·  sequence 1</text>
+  <text x="72" y="396" class="tag" style="fill:#fcd38b">Discard</text>
+  <circle cx="816" cy="450" r="4" fill="#6ee7b7"/>
+  <path d="M816 450H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="438" class="note">Patch  ·  revision 8  ·  sequence 2  ·  missing 1</text>
+  <text x="72" y="455" class="tag" style="fill:#fcd38b">Pause actions</text>
+  <circle cx="144" cy="509" r="4" fill="#67e8f9"/>
+  <path d="M144 509H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="497" class="note">session.snapshot  ·  request the current view</text>
+  <text x="888" y="514" class="tag" style="fill:#6ee7b7">Resync</text>
+  <circle cx="816" cy="568" r="4" fill="#6ee7b7"/>
+  <path d="M816 568H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="556" class="note">Replacement snapshot  ·  revision 8  ·  sequence 2</text>
+  <text x="72" y="573" class="tag" style="fill:#67e8f9">Resume</text>
+</svg>

@@ -60,6 +60,10 @@ For example, the palette and CLI both send calculations to `dwightd`, which runs
 | `dwightd` | Session and navigation stack, committed query per view, resolved layout, ranked items and stable IDs, preview content, plugin work, policy and execution |
 | `dwight-ui` | Draft input, IME composition, caret, focus, highlighted item, scroll position, rendering and animation. Moving the highlight never waits for RPC. |
 
+The **revision** identifies which query a response belongs to. The **sequence** orders updates within that revision. In this example, typing the final `m` makes the results for `ter` obsolete. A missing update for `term` requires a fresh snapshot.
+
+![The palette discards a late patch for revision 7. When sequence 2 arrives before sequence 1 for revision 8, it pauses actions and requests a replacement snapshot.](docs/images/search-stream.svg)
+
 1. **Open and navigate.** `session.open` returns a `session_id` and a full active-view snapshot. `session.push`, `session.pop` and `session.set_layout` return a fresh snapshot with a new `view_id` for each activation, including a return to a previous view. Preserve the prior query on the stack. `session.close` or disconnect releases the session and cancels outstanding reads.
 2. **Query.** For each committed edit, the client increments `revision` within the active view and sends `session.query` with the full text. The daemon rejects older revisions. The initial response is a snapshot at `sequence: 0`, possibly empty and loading. Only apply responses for the latest `(session_id, view_id, revision)`.
 3. **Update.** The daemon merges complete plugin snapshots into the active view. Each `view.patch` carries the same three identifiers, the next consecutive `sequence` and ordered operations: upsert or remove by stable item key, replace display order, or update loading, widget and error state. Keys include plugin, command and item ID. Apply each patch atomically. Ignore duplicates; on a gap, suspend actions and request `session.snapshot`. The replacement snapshot includes the last applied sequence; resume with the next sequence.
@@ -207,6 +211,8 @@ The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is
 
 **Enforcement:** `expose_to_mcp = true` makes an invokable command eligible for publication. Require input and output schemas (§6.2). `dwightd` intersects global MCP grants, enabled plugins, command capabilities, OS permissions and resource scope. Explicit denials win. Missing or unknown grants deny access. Trusting a native binary is separate from granting MCP access. Show the native privilege warning when approving a third-party command.
 
+![Three MCP examples: reject a missing grant without prompting, require fresh desktop confirmation for a permitted protected action, or return only names and IDs for an app listing.](docs/images/mcp-policy.svg)
+
 - Apply policy before provider fan-out, including aliases, fallbacks and widgets. Filter tool listings, returned fields, counts, previews, resources and follow-up actions using the same scope. Resolve paths including symlinks before checking allowed roots. Recheck on each use and invalidate affected cached results and preview tokens on revocation.
 - For destructive actions such as power changes, trash operations and shell execution, require both an explicit grant and a fresh user confirmation bound to the exact operation and arguments. If no UI can confirm, return `confirmation_required` without executing. A prompt cannot override a denial.
 - Exclude raw queries, paths, preview bodies, contact details, clipboard contents and calendar data from default logs. MCP requests do not update personal search or calculator history. Keep interactive frecency and history local, with controls to disable collection and clear stored data.
@@ -259,6 +265,8 @@ Keep mode local to `dwight-ui`. In Modal, fresh Root Search always focuses searc
 Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on focus or view changes, or before handling a different key. Never send navigation keys as query text.
 
 #### Fast typing and activation
+
+![Pressing Enter before Root Search has results: an eligible local match can run once within 100 ms. A timeout requires another press, and further typing cancels the pending action.](docs/images/pending-enter.svg)
 
 1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading but cannot execute. For the new revision the untouched highlight follows the highest-ranked result until the user navigates, points at a row or presses `Enter`. Then pin its stable key across reordering.
 2. With a current result, capture its key and action on keydown. If it disappears or changes before dispatch, cancel activation. Never substitute the next row. If there are no current results **and the query is pending**, retain at most one plain `Enter` for that session, view and revision for **100 ms**. Ignore key repeat. Never queue secondary actions.
@@ -478,6 +486,12 @@ Show an exact answer first, then host matches, then provider sections in configu
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
 
+#### Switching files during a lazy preview
+
+When the highlight moves from file A to file B, the palette immediately stops accepting chunks for A. Cancellation saves work, but a chunk may already be in transit. The request ID lets the palette discard it even if B is still loading (§2.2).
+
+![After 25 ms on file B, the palette requests preview 42. A late chunk for file A’s cancelled request 41 is discarded. Only the ordered chunks for B appear in the preview.](docs/images/preview-selection.svg)
+
 ---
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
@@ -619,6 +633,12 @@ The host handles confirmations before dispatching a protected operation (§2.2).
 2. **Multiplex.** Dispatch `plugin.query`, `plugin.preview`, `plugin.execute` and `plugin.invoke` with unique request IDs. Read frames independently of handler execution; serialize frame writes. Replies may arrive out of order. Each `host.call` uses a distinct plugin-originated ID and `parent_request_id`. Resolve replies and cancellations even while handlers await host work. Serial plugins may limit active handlers to one without blocking the reader.
 3. **Cancel.** Forward `$/cancelRequest` with the plugin request ID. Signal the handler's cancellation token, drop queued work, reject further child calls and settle once with `cancelled` if no change was committed. Ignore late reads. Prioritize user actions over queued speculative previews. On deadline, stop waiting and allow a bounded grace period before restarting an unresponsive process. Acknowledged cancellation never counts as a crash. Never retry a mutation of unknown outcome.
 4. **Evolve.** Use the typed error envelope from §2.2 for handler failures. Ignore unknown optional fields. Negotiate new variants; fall back to metadata or text for unknown presentation content. Reject unsupported operations, required effects or action types with `unsupported_feature` before applying them. Do not lose a whole result list because one optional accessory is unknown.
+
+#### Example: copying text from a native plugin (v2)
+
+The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 10). Its reader must keep processing frames while the handler waits, even with a concurrency limit of one. If the desktop rejects the clipboard write, both calls report failure.
+
+![The daemon sends action 10 to the plugin, checks its child request 31 and asks the palette to copy. The clipboard acknowledgement completes request 31 before the plugin can finish action 10.](docs/images/plugin-host-call.svg)
 
 ### 6.4 Host requirements
 
