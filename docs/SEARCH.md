@@ -85,7 +85,7 @@ Search by name, browse a directory or opt into content search.
 - **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
 - **Engine:** The portable baseline is an `ignore`-aware walker, `notify` filesystem watchers and `grep-searcher` for optional content search. Reconcile missed events with a rescan. Spotlight `MDQuery` and Windows Search can supplement this index. All sources honor the same allowed roots and exclusions.
-- **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; filter chips (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
+- **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; [filter menu](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
 - **Root Search Integration:** Contributes top files/folders when query length ≥ 2. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
@@ -119,7 +119,7 @@ Type a natural-language expression. Press `Enter` to copy the answer or `Shift+E
   - **Arithmetic & Scientific:** Precedence, parentheses, exponents, roots, trig, logs, constants, bitwise & radix conversions (`0xff to dec`, `42 in bin`).
   - **Percentages:** `32% of 540`, `120 + 18%`, `85 is what % of 200`.
   - **Units:** Length, mass, temperature, volume, area, speed, data sizes (`10ft in m`, `72F to C`, `250MB in GiB`).
-  - **Currency:** Fiat + optional crypto (`$150 in EUR`, `4500 JPY to USD`) with cached rates and timestamp badge. Offline conversions require a populated cache; show the rate age or return `rates_unavailable` when missing. Other calculations work offline.
+  - **Currency:** Fiat + optional crypto (`$150 in EUR`, `4500 JPY to USD`) with cached rates and a plain-text timestamp. Offline conversions require a populated cache; show the rate age or return `rates_unavailable` when missing. Other calculations work offline.
   - **Time Zones & Date Math:** `5pm ldn in sf`, `now in tokyo`, `3 weeks from today`, `days until Dec 31`, Unix epoch conversions.
 - **Actions:** Copy Result (`Enter`), Paste into Active App (`Shift+Enter`), Copy Full Expression, Copy Raw Value, Open History (`list`).
 - **CLI / MCP:** `dwight calc "32% of 540"` · `dwight_calculate`.

@@ -8,7 +8,7 @@ Open the palette, type `term` and press `Enter` to launch a matching app. For a 
 
 ## Native desktop client
 
-The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU rendering, text, spring animations at the display’s refresh rate, headless rendering and tree inspection. See the [UI design document](../design/dwight-ui-design.md) for visual reference.
+The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU rendering, text, spring animations at the display’s refresh rate, headless rendering and tree inspection. See the [UI design document](../design/dwight-ui-design.md) for colors, type, states and an [interactive preview](../design/dwight-ui-preview.html).
 
 - **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks in Phase 0. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
 - **Headless Verification Mode:** Drive scripted input against a live or mocked daemon, inspect the Rune element tree, and compare PNGs under fixed rendering conditions. Test OS shortcuts, accessibility and focus separately on real desktops.
@@ -31,13 +31,17 @@ The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input while the d
 | Context | Keys and behavior |
 |---|---|
 | Active IME composition | Let the IME handle text, arrows, `Enter` and `Escape`. Send only committed text. Edit by grapheme cluster. |
-| Dialog, Action Panel or inline control | Use the control's own navigation and activation. In the Action Panel, `Ctrl+K` / `Ctrl+J` move the action highlight only. Snippet fields, Quicklink prompts and the chat composer own their text input, including plain Vim keys. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
-| Search field | `←` / `→` move the caret. `↑` / `↓` and `Ctrl+K` / `Ctrl+J` move the result highlight. These bindings take precedence over platform editing commands in search. Preserve other editing shortcuts. |
+| Dialog, Action Panel or inline control | Use the control's own navigation and activation. In the Action Panel, arrows and `Ctrl+K` / `Ctrl+J` move the action highlight only, and `Enter` runs that action. Snippet fields, Quicklink prompts and the chat composer own their text input, including plain Vim keys. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
+| Search field | `←` / `→` move the caret. `↑` / `↓` and `Ctrl+K` / `Ctrl+J` move the result highlight. These bindings take precedence over platform editing commands in search. Preserve other editing shortcuts, including copy and delete to line start. |
 | Results | Arrows navigate rows or grid cells. In Miller columns, `←` ascends and `→` descends or opens a leaf. `Space` toggles Quick Preview where supported. Apply the Vim navigation setting below before routing printable input to search. |
 | `Escape` in search or results | In Modal, leave Insert first. Otherwise follow the standard sequence below. |
-| Remaining palette keys | `Tab` / `Shift+Tab` move focus. `Mod+.` toggles actions, `Mod+L` cycles supported layouts, `Mod+[` pops a view. `Enter` / `Shift+Enter` invoke the highlighted item's primary / secondary action when available. |
+| Remaining palette keys | `Tab` / `Shift+Tab` move focus through search, filters, results, a scrollable preview and Actions. `Mod+.` toggles actions, `Mod+L` cycles supported layouts, `Mod+[` pops a view. `Enter` / `Shift+Enter` invoke the highlighted item's primary / secondary action when available. |
 
 The standard `Escape` sequence clears a nonempty query, otherwise pops a nested view, otherwise dismisses at root. Each press performs one step. Plugins may add shortcuts through the host's binding registry; reserved keys and editing behavior take precedence.
+
+**Action shortcuts:** Open the Action Panel with `Mod+.`. Do not bind `Mod+K` or `Mod+J`: on Linux and Windows they are the navigation keys `Ctrl+K` and `Ctrl+J`. Show an accelerator only when it is registered. Destructive actions have no default accelerator and never reuse a text-editing shortcut. When the host requires confirmation, focus Cancel first.
+
+**Footer hints:** Derive labels from the highlighted item and current focus. A calculation shows Copy and Paste; an app shows Open and Reveal. In Miller, show `←` / `→` navigation only while results have focus.
 
 ### Vim navigation
 
@@ -71,18 +75,24 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 
 ## Focus, recovery and accessibility
 
-- **Open:** Save the previously focused app and window when the desktop exposes them. Open fresh Root Search unless an explicit command was requested. Focus search in `compact`, `list` and `preview`; focus the active column in `miller` and tiles in `grid` so arrows work immediately. Printable input routes to search per the table above. Restore focus and selection on pop where possible. Where placement is supported, prefer the active window's display, then the pointer display, then the primary display. Clamp to its usable area and reposition on display removal. Otherwise accept compositor placement.
+- **Open:** Save the previously focused app and window when the desktop exposes them. Open fresh Root Search unless an explicit command was requested. Focus search in `compact`, `list` and `preview`; focus the active column in `miller` and tiles in `grid` so arrows work immediately. Printable input routes to search per the table above. Restore focus and selection on pop where possible. Where placement is supported, prefer the active window's display, then the pointer display, then the primary display. Clamp to its [usable area](#responsive-sizing) and reposition on display removal. Otherwise accept compositor placement.
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. On failure or unavailable permissions, offer explicit Copy instead of pasting elsewhere.
 - **Updates:** Preserve pinned selection, scroll anchor and caret during streaming. If the pinned item disappears, close its preview and highlight the nearest remaining row without activating it. Clear selection on empty results.
 - **Feedback:** Distinguish loading, no matches, partial provider failure, permission denial and disconnection. Keep valid results usable during partial failure. Offer retry for failed reads, a permission settings link when relevant, and a visible reconnect state. Never present an error as an empty result.
-- **Accessibility:** Expose names, roles, selection, focus and control values through platform accessibility APIs. Announce result counts and errors without moving focus. Provide visible focus, complete keyboard traversal, scalable text, high contrast and non-color status cues. Honor reduced motion by skipping spring transitions and animated scrolling.
+- **Accessibility:** Expose names, roles, selection, focus and control values through platform accessibility APIs. Announce result counts and errors without moving focus. Provide visible focus that is distinct from the [result highlight](../design/dwight-ui-design.md#41-highlight-and-focus), complete keyboard traversal, scalable text, high contrast and non-color status cues. Honor reduced motion by skipping spring transitions and animated scrolling.
 
 ## Layouts
 
 Choose [compact](#compact) for quick answers, [list](#list) for structured rows, [preview](#preview) for detail alongside results, [Miller](#miller) for folders or [grid](#grid) for visual pickers.
 
-All layouts share a top input and breadcrumb header and a bottom action and status footer. Rune's analytic springs animate window dimensions while keeping the top search bar vertically anchored (e.g., at 18% viewport height).
+All layouts share a top input and breadcrumb header and a bottom action and status footer. Rune's analytic springs animate window dimensions while keeping the top search bar vertically anchored.
+
+### Responsive sizing
+
+Place the window at 18% of the usable display height, moving it up when needed to fit the tallest layout. Keep that top position for every layout. Cap width and height to the usable area with a 16px margin.
+
+When space is limited or text is enlarged, Miller drops its parent column first. Miller and Preview then show results only; with results focused, `Space` opens Quick Preview. The [design document](../design/dwight-ui-design.md#52-responsive-collapse) defines the exact breakpoints. Collapsing panes does not change the active or saved layout.
 
 ### Compact
 
@@ -90,18 +100,30 @@ A Raycast-style command bar with minimal chrome and single-line rows for quick s
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
-│ 🔍  Search apps, files, commands, or calculate...    [⌘Space]  │
+│ 🔍  32% of 540                                                 │
 ├────────────────────────────────────────────────────────────────┤
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │  32% of 540   ────────────────────────▶   172.8          │  │  <-- Optional inline hero/widget slot
+│  │▸ 32% of 540                                        172.8 │  │
+│  │  Percentage · Calculator                                 │  │
 │  └──────────────────────────────────────────────────────────┘  │
-│  Applications                                                  │
-│  ▸ [VS] Visual Studio Code               Application    ↵ Open │
-│    [Tm] Terminal                         Application           │
-│  System Commands                                               │
-│    [🔒] Lock Screen                      System                │
 ├────────────────────────────────────────────────────────────────┤
-│ ↵ Open   ⇧↵ Reveal                               Actions [⌘.] │
+│ ↵ Copy   ⇧↵ Paste                                 Actions [⌘.] │
+└────────────────────────────────────────────────────────────────┘
+```
+
+The answer is the highlighted item, so `Enter` copies it. Searching `te` instead shows apps and commands:
+
+```text
+┌────────────────────────────────────────────────────────────────┐
+│ 🔍  te                                                         │
+├────────────────────────────────────────────────────────────────┤
+│  Applications                                                  │
+│  ▸ [>_] Terminal                          Application          │
+│    [Te] TextEdit                          Application          │
+│  System                                                        │
+│    [♪] Mute                               Command              │
+├────────────────────────────────────────────────────────────────┤
+│ ↵ Open   ⇧↵ Reveal   ⌘L List                      Actions [⌘.] │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -110,21 +132,21 @@ A Raycast-style command bar with minimal chrome and single-line rows for quick s
 
 ### List
 
-Expanded vertical list supporting filter chips/dropdowns, collapsible section groups, 2-line rows, status tags, and inline controls (such as volume sliders).
+Expanded vertical list supporting segmented filters and menus, collapsible section groups, 2-line rows, plain-text status and inline controls (such as volume sliders).
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │ 🔍  Filter events...                              [Today ▾] [All Cal ▾]│
 ├────────────────────────────────────────────────────────────────────────┤
 │  TODAY — TUESDAY, DEC 29                                               │
-│  ▸ 10:30 – 11:00   Weekly Architecture Sync             [Zoom]   In 8m │
+│  ▸ 10:30 – 11:00   Weekly Architecture Sync               Zoom · In 8m │
 │                    Backend Core · 6 attendees                          │
-│    14:00 – 14:45   Design Review: Layout Engine         [Meet]         │
+│    14:00 – 14:45   Design Review: Layout Engine          Meet          │
 │                    Product & Eng · Room 4B                             │
 │  TOMORROW                                                              │
-│    09:00 – 09:30   1:1 with Alex                        [Zoom]         │
+│    09:00 – 09:30   1:1 with Alex                         Zoom          │
 ├────────────────────────────────────────────────────────────────────────┤
-│ ↵ Join Call   ⇧↵ Copy Link   ⌘L Switch Layout            Actions [⌘.] │
+│ ↵ Join Call   ⇧↵ Copy Link   ⌘L Preview                   Actions [⌘.] │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -152,11 +174,11 @@ This two-pane layout takes inspiration from Telescope. Search results appear on 
 │                                    │  ─────────────────────────────────────────────  │
 │                                    │  4.2 KB · Modified 12m ago · UTF-8              │
 ├────────────────────────────────────┴─────────────────────────────────────────────────┤
-│ ↵ Open   ⇧↵ Reveal in Finder   ⌘L Cycle Layout (Miller)                Actions [⌘.] │
+│ ↵ Open   ⇧↵ Reveal in Finder   ⌘L Miller                                Actions [⌘.] │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Dimensions:** ~1040px × 620px (responsive cap at 85%×80% viewport), configurable split ratio (default `40% / 60%`).
+- **Dimensions:** ~1040px × 620px ([responsive](#responsive-sizing)), configurable split ratio (default `40% / 60%`).
 - **Native Preview Renderers (in `dwight-ui`):** Syntax-highlighted code (Tree-sitter / Syntect), rendered Markdown, GPU-textured images, PDF page previews, structured metadata cards, directory summaries, and archive manifests.
 - **Best For:** File Search (filename & grep), Contacts, Calendar event detail, Git/Doc plugins.
 
@@ -178,18 +200,20 @@ This three-column layout takes inspiration from Yazi. It shows the parent, the c
 │                  │                             │  }                                    │
 │                  │                             │  4.2 KB · rwxr-xr-x · 12m ago         │
 ├──────────────────┴─────────────────────────────┴───────────────────────────────────────┤
-│ ← Parent   → Enter/Open   ␣ Quick Preview   ⌘L Cycle Layout (Preview)    Actions [⌘.] │
+│ ↵ Open   ← Parent   → Open   ⌘L List                                      Actions [⌘.] │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Dimensions:** ~1120px × 640px, default column ratios `20% Parent / 35% Current / 45% Preview`.
-- **Navigation:** With results focused, `←` ascends and `→` enters a child or opens a leaf. Typing in search filters the active column. See [Vim navigation](#vim-navigation) for optional keys.
+- **Navigation:** With results focused, `←` ascends and `→` enters a child or opens a leaf. Typing in search filters the active column. The example footer shows results focused. See [Vim navigation](#vim-navigation) for optional keys.
 - **Best For:** Hierarchical File Browsing, nested config/JSON/TOML trees, repository explorers.
 
 ### Grid
 
 Responsive multi-column tile grid with 2D keyboard navigation and a footer metadata strip.
 
+- **Dimensions:** ~720px × 480px, with tiles at least 64px wide. Fewer columns fit when text is enlarged.
+- **Navigation:** With results focused, arrows move by tile. Moving up or down preserves the column where possible.
 - **Best For:** Emoji & Symbol Picker, icon sets, color swatches.
 
 ## Layout resolution

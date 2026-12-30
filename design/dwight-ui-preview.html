@@ -3,354 +3,307 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dwight — Minimal UI Preview</title>
+<title>Dwight — UI Preview v2.2</title>
 <style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  *, *::before, *::after {
-    box-sizing: border-box;
-  }
-
-  /* ========================================================================
-     DWIGHT MINIMAL TOKENS — OBSIDIAN (DARK) & PAPER (LIGHT)
-     Neutrals carry 95% of UI; Mustard Gold is the calm active accent;
-     Beet is reserved for identity surfaces. True crimson denotes destructive actions and errors.
-     All pairs verified >= 5.12:1 WCAG AA.
-     ======================================================================== */
+  /* Token values and contrast pairs are defined in dwight-ui-design.md, section 2. */
   .dwight-root {
-    --bg:           #131212;
-    --surface:      #1A1818;
-    --surface-open: #221F1E;
-    --well:         #151313;
-    --bar:          #171515;
-    --segment:      #2C2826;
-    --raised:       #262321;
-    --selection:    #282523;
-    --hover:        rgba(239, 232, 223, 0.032);
-    --hairline:     rgba(239, 232, 223, 0.065);
-    --button:       rgba(239, 232, 223, 0.070);
-    --window-rim:   rgba(239, 232, 223, 0.085);
-    --highlight-hi: rgba(255, 250, 245, 0.14);
-    --shadow-win:   0 8px 22px rgba(0, 0, 0, 0.30), 0 2px 5px rgba(0, 0, 0, 0.22);
-    --shadow-key:   0 1.5px 2px rgba(0, 0, 0, 0.48);
-    --shadow-pill:  0 1px 2px rgba(0, 0, 0, 0.38);
-
-    --text:         #EFE8DF;
-    --text-dim:     #A39990;
-    --faint:        #6E6660;
-
-    /* Calm Active Accent: Muted Mustard Gold */
-    --gold:         #C9A462;
-    --gold-text:    #D9B778;
-    --gold-line:    rgba(201, 164, 98, 0.085);
-
-    /* Scarce Brand Signature: Beet */
-    --beet:         #B5533E;
-
-    /* True Destructive / Error Semantic ONLY */
-    --danger:       #E87A72;
-    --danger-tint:  rgba(232, 122, 114, 0.12);
-
-    /* Muted code syntax */
-    --syn-kw:       #CE836D;
-    --syn-type:     #D5B57B;
-    --syn-fn:       #90A9BF;
-    --syn-str:      #8BB395;
-    --syn-attr:     #B29AC4;
-    --syn-cmt:      #7C736C;
-
-    /* Tactile 3D Keycaps (macnkeys bevel geometry) */
-    --k-ivory-top:  #EFE5D8;
-    --k-ivory-bot:  #DDD0C0;
-    --k-ivory-s1:   #BEB09E;
-    --k-ivory-s2:   #8E7F6F;
-    --k-ivory-rim:  rgba(255, 255, 255, 0.62);
-    --k-ivory-leg:  #1F1B19;
-
-    --k-obs-top:    #2C2927;
-    --k-obs-bot:    #221F1E;
-    --k-obs-s1:     #181615;
-    --k-obs-s2:     #0E0C0C;
-    --k-obs-rim:    rgba(239, 232, 223, 0.11);
-    --k-obs-leg:    #C2B9B0;
-
-    --k-prs-top:    #D4AE6A;
-    --k-prs-bot:    #B58E4A;
-    --k-prs-s1:     #8F6E35;
-    --k-prs-s2:     #694F23;
-    --k-prs-leg:    #1A140C;
-
-    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-    --font-round:   "SF Pro Rounded", "Plus Jakarta Sans", -apple-system, system-ui, sans-serif;
-    --font-mono:    "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
-
-    background: transparent;
-    width: 100%;
-    max-width: 1040px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    color: var(--text);
+    --page: #0C0B0B; --bg: #131212; --surface: #1A1818; --surface-open: #221F1E; --well: #151313; --bar: #171515;
+    --segment: #2C2826; --raised: #262321; --selection: #322D2A;
+    --hover: rgba(239,232,223,.032); --hairline: rgba(239,232,223,.065); --button: rgba(239,232,223,.07); --window-rim: rgba(239,232,223,.085);
+    --highlight-hi: rgba(255,250,245,.14); --shadow-win: 0 8px 22px rgba(0,0,0,.3), 0 2px 5px rgba(0,0,0,.22); --shadow-key: 0 1.5px 2px rgba(0,0,0,.48);
+    --text: #EFE8DF; --text-dim: #A9A097; --faint: #6E6660;
+    --gold: #C9A462; --gold-text: #D9B778; --gold-line: rgba(201,164,98,.085); --focus: #E3C489;
+    --beet: #B5533E; --danger: #EC857D; --danger-tint: rgba(236,133,125,.12);
+    --syn-kw: #CE836D; --syn-type: #D5B57B; --syn-fn: #90A9BF; --syn-str: #8BB395; --syn-attr: #B29AC4; --syn-cmt: #968C84;
+    --k-ivory-top: #EFE5D8; --k-ivory-bot: #DDD0C0; --k-ivory-s1: #BEB09E; --k-ivory-s2: #8E7F6F; --k-ivory-rim: rgba(255,255,255,.62); --k-ivory-leg: #1F1B19;
+    --k-obs-top: #2C2927; --k-obs-bot: #221F1E; --k-obs-s1: #181615; --k-obs-s2: #0E0C0C; --k-obs-rim: rgba(239,232,223,.11); --k-obs-leg: #C2B9B0;
+    --k-prs-top: #D4AE6A; --k-prs-bot: #B58E4A; --k-prs-s1: #8F6E35; --k-prs-s2: #694F23; --k-prs-leg: #1A140C;
+    --rail: 3px; --ring: 2px; --ts: 1;
+    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    --t-result: 600 calc(22px*var(--ts))/calc(28px*var(--ts)) var(--font-ui);
+    --t-input: 400 calc(15px*var(--ts))/calc(22px*var(--ts)) var(--font-ui);
+    --t-title: 500 calc(13px*var(--ts))/calc(18px*var(--ts)) var(--font-ui);
+    --t-body: 400 calc(13px*var(--ts))/calc(18px*var(--ts)) var(--font-ui);
+    --t-caption: 400 calc(12px*var(--ts))/calc(16px*var(--ts)) var(--font-ui);
+    --t-label: 600 calc(11px*var(--ts))/calc(16px*var(--ts)) var(--font-ui);
+    --t-code: 400 calc(12px*var(--ts))/calc(18px*var(--ts)) var(--font-mono);
+    color-scheme: dark; min-height: 100vh; background: var(--page); color: var(--text); font: var(--t-body); font-variant-numeric: tabular-nums;
   }
-
   .dwight-root[data-theme="paper"] {
-    --bg:           #F5F1EB;
-    --surface:      #FDFBF7;
-    --surface-open: #F9F5EE;
-    --well:         #EDE7DE;
-    --bar:          #EAE3D9;
-    --segment:      #FDFBF7;
-    --raised:       #EAE3D9;
-    --selection:    #ECE5DA;
-    --hover:        rgba(35, 31, 29, 0.030);
-    --hairline:     rgba(35, 31, 29, 0.075);
-    --button:       rgba(35, 31, 29, 0.065);
-    --window-rim:   rgba(35, 31, 29, 0.10);
-    --highlight-hi: rgba(255, 255, 255, 0.85);
-    --shadow-win:   0 8px 22px rgba(45, 35, 28, 0.11), 0 2px 5px rgba(45, 35, 28, 0.07);
-    --shadow-key:   0 1.5px 2px rgba(45, 35, 28, 0.18);
-    --shadow-pill:  0 1px 2px rgba(45, 35, 28, 0.14);
-
-    --text:         #231F1D;
-    --text-dim:     #635A54;
-    --faint:        #ABA198;
-
-    --gold:         #9A7024;
-    --gold-text:    #7D5814;
-    --gold-line:    rgba(154, 112, 36, 0.09);
-
-    --beet:         #9C3B28;
-    --danger:       #B52B22;
-    --danger-tint:  rgba(181, 43, 34, 0.09);
-
-    --syn-kw:       #994432;
-    --syn-type:     #7F5B18;
-    --syn-fn:       #355B80;
-    --syn-str:      #2F6E47;
-    --syn-attr:     #6C4A8A;
-    --syn-cmt:      #7C726B;
-
-    --k-ivory-top:  #FAF4EC;
-    --k-ivory-bot:  #EDE1D2;
-    --k-ivory-s1:   #D6C7B5;
-    --k-ivory-s2:   #B3A18D;
-    --k-ivory-rim:  rgba(255, 255, 255, 0.85);
-    --k-ivory-leg:  #231F1D;
-
-    --k-obs-top:    #EAE2D7;
-    --k-obs-bot:    #E0D6C9;
-    --k-obs-s1:     #CBC0B2;
-    --k-obs-s2:     #B0A393;
-    --k-obs-rim:    rgba(255, 255, 255, 0.65);
-    --k-obs-leg:    #554D47;
-
-    --k-prs-top:    #D9B166;
-    --k-prs-bot:    #C79C50;
-    --k-prs-s1:     #9E7835;
-    --k-prs-s2:     #785923;
-    --k-prs-leg:    #1E160B;
+    --page: #E9E2D7; --bg: #F5F1EB; --surface: #FDFBF7; --surface-open: #F9F5EE; --well: #EDE7DE; --bar: #EAE3D9;
+    --segment: #FDFBF7; --raised: #EAE3D9; --selection: #E5DCCF;
+    --hover: rgba(35,31,29,.03); --hairline: rgba(35,31,29,.075); --button: rgba(35,31,29,.065); --window-rim: rgba(35,31,29,.1);
+    --highlight-hi: rgba(255,255,255,.85); --shadow-win: 0 8px 22px rgba(45,35,28,.11), 0 2px 5px rgba(45,35,28,.07); --shadow-key: 0 1.5px 2px rgba(45,35,28,.18);
+    --text: #231F1D; --text-dim: #5C534D; --faint: #ABA198;
+    --gold: #8F6620; --gold-text: #73500F; --gold-line: rgba(143,102,32,.09); --focus: #73500F;
+    --beet: #9C3B28; --danger: #A8261E; --danger-tint: rgba(168,38,30,.09);
+    --syn-kw: #994432; --syn-type: #7A5615; --syn-fn: #355B80; --syn-str: #2C6843; --syn-attr: #6C4A8A; --syn-cmt: #685E57;
+    --k-ivory-top: #FAF4EC; --k-ivory-bot: #EDE1D2; --k-ivory-s1: #D6C7B5; --k-ivory-s2: #B3A18D; --k-ivory-rim: rgba(255,255,255,.85); --k-ivory-leg: #231F1D;
+    --k-obs-top: #EAE2D7; --k-obs-bot: #E0D6C9; --k-obs-s1: #CBC0B2; --k-obs-s2: #B0A393; --k-obs-rim: rgba(255,255,255,.65); --k-obs-leg: #554D47;
+    --k-prs-top: #D9B166; --k-prs-bot: #C79C50; --k-prs-s1: #9E7835; --k-prs-s2: #785923; --k-prs-leg: #1E160B;
+    color-scheme: light;
   }
-
-  .frame-block { display: flex; flex-direction: column; gap: 5px; }
-
-  .frame-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted-foreground, #8A827B);
-    padding: 0 4px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  .dwight-root[data-contrast="high"] {
+    --page: #000; --bg: #000; --surface: #000; --surface-open: #0D0C0C; --well: #000; --bar: #000; --segment: #3A3431; --raised: #1C1918; --selection: #3A3431;
+    --text: #FFF; --text-dim: #DDD5CC; --gold: #F0C876; --gold-text: #F5D594; --focus: #FFE0A0; --danger: #FFB0A9; --syn-cmt: #C9C0B7;
+    --hairline: var(--text-dim); --window-rim: var(--text-dim); --rail: 4px; --ring: 3px;
   }
-
-  .chassis {
-    background: var(--bg);
-    border-radius: 16px;
-    box-shadow: inset 0 1px 0 var(--highlight-hi), inset 0 0 0 1px var(--window-rim), var(--shadow-win);
-    overflow: hidden;
-    position: relative;
-    transition: background 180ms ease, color 180ms ease;
+  .dwight-root[data-contrast="high"][data-theme="paper"] {
+    --page: #FFF; --bg: #FFF; --surface: #FFF; --surface-open: #FFF; --well: #F6F2EC; --bar: #F6F2EC; --segment: #E2D8CA; --raised: #EFE8DE; --selection: #E2D8CA;
+    --text: #000; --text-dim: #38312D; --gold: #6A4708; --gold-text: #5A3C05; --focus: #4A3000; --danger: #8A1610; --syn-cmt: #453D38;
   }
+  [data-contrast="high"] :is(.pane, .surface, .calc-card, .panel, .dialog, .field, .bubble) { border: 1px solid var(--text-dim); }
 
-  .specimen { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(button, select, a, textarea, input):focus-visible, .preview-scroll:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: 1px; }
 
-  .spec-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .page { max-width: 1168px; margin: 0 auto; padding: 20px 24px 64px; display: flex; flex-direction: column; gap: 32px; }
+  .toolbar { position: sticky; top: 8px; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 9px 12px; background: var(--surface-open); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--window-rim), var(--shadow-win); font: 500 12px/16px var(--font-ui); }
+  .toolbar nav { display: flex; flex-wrap: wrap; gap: 2px; }
+  .toolbar a { color: var(--text-dim); text-decoration: none; padding: 5px 7px; border-radius: 6px; }
+  .toolbar a:hover { color: var(--text); background: var(--button); }
+  .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .settings label { display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); }
+  select { border: 0; border-radius: 6px; background: var(--well); color: var(--text); padding: 4px 6px; max-width: 100%; }
+  .section-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; max-width: 720px; }
+  .section-head h2 { font: 600 20px/26px var(--font-ui); letter-spacing: -.015em; }
+  .section-head p, .note { color: var(--text-dim); }
+  .section-head p { font: 400 13px/18px var(--font-ui); }
+  .stack { display: flex; flex-direction: column; gap: 26px; max-width: var(--display, none); }
+  .frame-block { min-width: 0; scroll-margin-top: 76px; }
+  .frame-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 auto 7px; padding: 0 4px; font: 500 12px/16px var(--font-ui); color: var(--text-dim); }
+  .frame-label h3 { font: inherit; font-weight: 600; color: var(--text); }
+  .live-tag::before { content: "Keyboard active · "; color: var(--gold-text); font-weight: 600; }
 
-  .brand-lockup { display: flex; align-items: center; gap: 9px; }
+  .chassis { position: relative; overflow: hidden; background: var(--bg); border-radius: 16px; box-shadow: inset 0 1px 0 var(--highlight-hi), inset 0 0 0 1px var(--window-rim), var(--shadow-win); }
+  .specimen { padding: 16px; display: grid; gap: 16px; }
+  .spec-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand-lockup { display: flex; align-items: center; gap: 11px; }
+  .brand-icon { display: block; width: 52px; height: 52px; }
+  .brand-lockup h1 { font: 600 17px/22px var(--font-ui); letter-spacing: -.015em; }
+  .menu-bar-specimen { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 10px; border-radius: 8px; background: var(--bar); }
+  .menu-bar-label, .swatch-hex { font: var(--t-caption); color: var(--text-dim); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(94px*var(--ts))), 1fr)); gap: 8px; }
+  .swatch { background: var(--surface); border-radius: 8px; padding: 6px; display: grid; gap: 3px; }
+  .swatch-chip { height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--hairline); }
+  .swatch-name { font: var(--t-label); }
+  .swatch-hex { font-family: var(--font-mono); font-size: calc(11px*var(--ts)); }
+  .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .guide > div { min-width: 0; }
+  .guide h3 { font: var(--t-label); color: var(--text-dim); margin-bottom: 6px; }
+  .type-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 2px 0; }
+  .type-row small { font: var(--t-caption); color: var(--text-dim); white-space: nowrap; }
+  .key-line { display: flex; align-items: center; gap: 8px; padding: 4px 0; font: var(--t-caption); }
 
-  .brand-icon { display: block; width: 44px; height: 44px; flex-shrink: 0; }
-
-  .spec-controls { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .menu-bar-specimen {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 27px;
-    padding: 0 7px;
-    border-radius: 7px;
-    background: var(--bar);
-    color: var(--text);
-  }
-  .menu-bar-specimen svg { display: block; flex-shrink: 0; }
-  .menu-bar-label { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
-
-  .brand-title { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); line-height: 1.15; }
-  .brand-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
-
-  .segmented { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: var(--well); border-radius: 8px; flex-shrink: 0; }
-  .seg-btn { border: none; background: transparent; color: var(--text-dim); font-family: var(--font-round); font-size: 11.5px; font-weight: 500; padding: 0 9px; height: 23px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: background 140ms ease, color 140ms ease; white-space: nowrap; }
-  .seg-btn:hover:not(.active) { color: var(--text); }
-  .seg-btn.active { background: var(--segment); color: var(--text); box-shadow: inset 0 1px 0 var(--highlight-hi), var(--shadow-pill); }
-
-  .spec-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-
-  .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; flex: 1; min-width: 340px; }
-  .swatch { background: var(--surface); border-radius: 8px; padding: 4px 5px 5px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .swatch-chip { height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--hairline); }
-  .swatch-name { font-family: var(--font-round); font-size: 10px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .swatch-hex { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-
-  .key-strip { display: inline-flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 8px; padding: 8px 10px; flex-shrink: 0; }
-  .key-demo { display: inline-flex; align-items: center; gap: 5px; }
-  .key-demo-lbl { font-family: var(--font-round); font-size: 10px; color: var(--text-dim); font-weight: 500; }
+  .segmented { display: inline-flex; gap: 2px; padding: 2px; background: var(--well); border-radius: 8px; flex-shrink: 0; }
+  .segmented button { border: 0; background: transparent; color: var(--text-dim); font: var(--t-caption); font-weight: 500; padding: 3px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .segmented button:hover { color: var(--text); }
+  .segmented button[aria-pressed="true"] { background: var(--segment); color: var(--text); box-shadow: inset 0 0 0 1px var(--window-rim); }
 
   .keycaps { display: inline-flex; align-items: center; gap: 3px; }
-  .keycap {
-    --kh: 20px; --krim: 1px; --kfront: 2.5px; --ktravel: 0px;
-    display: inline-flex; align-items: stretch; justify-content: center;
-    min-width: calc(var(--kh) * 0.98); height: var(--kh);
-    padding: calc(var(--krim) + var(--ktravel)) var(--krim) calc(var(--kfront) - var(--ktravel));
-    border-radius: calc(var(--kh) * 0.28);
-    cursor: pointer; user-select: none; transition: padding 120ms cubic-bezier(0.22, 1.4, 0.36, 1); vertical-align: middle;
-  }
-  .keycap .k-face {
-    display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 0 4px;
-    border-radius: calc(var(--kh) * 0.22); font-family: var(--font-round); font-size: calc(var(--kh) * 0.48); font-weight: 600; line-height: 1; white-space: nowrap;
-  }
-  .keycap.md { --kh: 22px; --kfront: 3px; }
-  .keycap.ivory { background: linear-gradient(180deg, var(--k-ivory-s1), var(--k-ivory-s2)); box-shadow: var(--shadow-key); }
-  .keycap.ivory .k-face { background: linear-gradient(180deg, var(--k-ivory-top), var(--k-ivory-bot)); box-shadow: inset 0 0.75px 0 var(--k-ivory-rim); color: var(--k-ivory-leg); }
-  .keycap.obsidian { background: linear-gradient(180deg, var(--k-obs-s1), var(--k-obs-s2)); box-shadow: var(--shadow-key); }
-  .keycap.obsidian .k-face { background: linear-gradient(180deg, var(--k-obs-top), var(--k-obs-bot)); box-shadow: inset 0 0.75px 0 var(--k-obs-rim); color: var(--k-obs-leg); }
-  .keycap.pressed, .keycap:active { --ktravel: 1.5px; background: linear-gradient(180deg, var(--k-prs-s1), var(--k-prs-s2)) !important; box-shadow: none !important; }
-  .keycap.pressed .k-face, .keycap:active .k-face { background: linear-gradient(180deg, var(--k-prs-top), var(--k-prs-bot)) !important; box-shadow: inset 0 0.75px 0 rgba(255, 255, 255, 0.28) !important; color: var(--k-prs-leg) !important; }
+  .keycap { --kh: calc(20px*var(--ts)); --kfront: 2.5px; --travel: 0px; display: inline-flex; min-width: var(--kh); height: var(--kh); padding: calc(1px + var(--travel)) 1px calc(var(--kfront) - var(--travel)); border-radius: calc(var(--kh)*.28); background: linear-gradient(var(--k-obs-s1), var(--k-obs-s2)); box-shadow: var(--shadow-key); transition: padding 120ms cubic-bezier(.22,1.4,.36,1); }
+  .keycap > span { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 4px; border-radius: calc(var(--kh)*.22); font: 600 calc(11px*var(--ts))/1 var(--font-ui); white-space: nowrap; color: var(--k-obs-leg); background: linear-gradient(var(--k-obs-top), var(--k-obs-bot)); box-shadow: inset 0 .75px 0 var(--k-obs-rim); }
+  .keycap.ivory { background: linear-gradient(var(--k-ivory-s1), var(--k-ivory-s2)); }
+  .keycap.ivory > span { color: var(--k-ivory-leg); background: linear-gradient(var(--k-ivory-top), var(--k-ivory-bot)); box-shadow: inset 0 .75px 0 var(--k-ivory-rim); }
+  .keycap.pressed { --travel: 1.5px; background: linear-gradient(var(--k-prs-s1), var(--k-prs-s2)); box-shadow: none; }
+  .keycap.pressed > span { color: var(--k-prs-leg); background: linear-gradient(var(--k-prs-top), var(--k-prs-bot)); }
 
-  .win-header { height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 10px; }
-  .search-bare { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
-  .search-text { font-size: 14px; font-weight: 450; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .search-placeholder { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
-  .caret { display: inline-block; width: 1.5px; height: 15px; background: var(--gold); border-radius: 1px; margin-left: 1px; vertical-align: -2px; animation: blink 1.15s steps(1) infinite; }
+  .win { display: flex; flex-direction: column; width: 100%; margin: 0 auto; transition: max-width 200ms cubic-bezier(.2,.9,.3,1); }
+  .win-header { min-height: 46px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .search { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
+  .search > svg { flex-shrink: 0; width: calc(14px*var(--ts)); height: calc(14px*var(--ts)); color: var(--text-dim); }
+  .search-box { position: relative; flex: 1; min-width: 0; font: var(--t-input); }
+  .search-box input { display: block; width: 100%; border: 0; padding: 3px 0; background: none; font: inherit; color: var(--text); caret-color: var(--gold); outline: none; }
+  .search-box input::placeholder { color: var(--text-dim); opacity: 1; }
+  .search-box::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: var(--ring); border-radius: 1px; background: var(--focus); opacity: 0; }
+  [data-focus="search"] .search-box::after { opacity: 1; }
+  .ghost { position: absolute; inset: 3px 0 auto; white-space: pre; overflow: hidden; pointer-events: none; }
+  .ghost i { visibility: hidden; font-style: normal; }
+  .caret { display: inline-block; width: 1.5px; height: calc(15px*var(--ts)); background: var(--gold); vertical-align: -2px; animation: blink 1.15s steps(1) infinite; }
+  .win .ghost { display: none; }
+  .win[data-focus="search"]:not(:focus-within) .ghost { display: block; }
   @keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+  .breadcrumb { display: flex; flex: 1 1 58%; min-width: 0; font: var(--t-code); color: var(--text-dim); white-space: nowrap; }
+  .breadcrumb span { overflow: hidden; text-overflow: ellipsis; }
+  .breadcrumb b { color: var(--text); font-weight: 600; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .filters { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .filters select { font: var(--t-caption); }
+  .win:is([data-band="xs"], [data-band="sm"][data-layout="miller"]) .win-header { flex-wrap: wrap; gap: 6px 12px; }
+  .win:is([data-band="xs"], [data-band="sm"][data-layout="miller"]) .search { min-width: min(100%, calc(180px*var(--ts))); }
+  .win[data-band="xs"] .filters, .win[data-band="xs"] .segmented { flex-wrap: wrap; max-width: 100%; }
+  .win:is([data-band="xs"], [data-band="sm"]) .breadcrumb { flex-basis: 100%; }
+  .toolbar .segmented button { font: 500 12px/16px var(--font-ui); }
 
-  .win-body { padding: 0 8px; display: flex; flex-direction: column; gap: 7px; }
-  .win-footer { height: 36px; padding: 0 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .footer-hints { display: flex; align-items: center; gap: 13px; min-width: 0; overflow: hidden; }
-  .hint-item { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-round); font-size: 11px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
-  .hint-item.primary { color: var(--text); }
-  .actions-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 8px; border-radius: 7px; border: none; background: transparent; color: var(--text-dim); font-family: var(--font-round); font-size: 11px; font-weight: 500; cursor: pointer; transition: background 120ms ease, color 120ms ease; flex-shrink: 0; }
-  .actions-trigger:hover { background: var(--button); color: var(--text); }
+  .win-body { position: relative; flex: 1; min-height: 0; padding: 0 8px; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+  .win-body[data-panes="2"] { grid-template-columns: minmax(0,40fr) minmax(0,60fr); gap: 8px; }
+  .win-body[data-panes="3"] { grid-template-columns: minmax(0,20fr) minmax(0,35fr) minmax(0,45fr); gap: 6px; }
+  .pane { border-radius: 12px; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .pane.parent { background: var(--bar); }
+  .pane.preview { background: var(--surface-open); }
+  .quick .pane.preview { position: absolute; inset: 0 8px; z-index: 3; box-shadow: inset 0 0 0 1px var(--window-rim); }
+  .pane-head { min-height: 32px; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--t-caption); color: var(--text-dim); flex-shrink: 0; }
+  .pane-head b { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .results { min-height: 0; overflow-y: auto; border-radius: 12px; outline: none; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+  .flat .results { background: var(--surface); }
+  .win[data-focus="results"] .results.is-empty { box-shadow: inset 0 0 0 var(--ring) var(--focus); }
+  .surface { background: var(--surface); border-radius: 12px; overflow: hidden; }
+  .calc-card + .surface { margin-top: 7px; }
+  .section-lbl { font: var(--t-label); color: var(--text-dim); padding: 9px 14px 5px; }
+  .surface > div + div > .section-lbl { border-top: 1px solid var(--hairline); }
 
-  .list-surface { background: var(--surface); border-radius: 12px; overflow: hidden; position: relative; }
-  .section-lbl { font-family: var(--font-round); font-size: 10.5px; font-weight: 600; color: var(--text-dim); padding: 8px 14px 4px; display: flex; align-items: center; justify-content: space-between; }
-  .list-row { height: 40px; padding: 0 13px 0 14px; display: flex; align-items: center; gap: 11px; position: relative; cursor: pointer; transition: background 110ms ease; }
-  .list-row.dense { height: 33px; padding: 0 10px 0 11px; gap: 8px; }
-  .list-row:hover:not(.selected) { background: var(--hover); }
-  .list-row.selected { background: var(--selection); }
-  .list-row.selected::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--gold); }
-  .list-row.has-divider::after { content: ""; position: absolute; top: 0; left: 49px; right: 0; height: 1px; background: var(--hairline); }
-  .list-row.dense.has-divider::after { left: 38px; }
-  .list-row.selected::after, .list-row.selected + .list-row::after { opacity: 0; }
+  .item { position: relative; cursor: default; }
+  .item:hover:not(.sel) { background-color: var(--hover); }
+  .item.sel { background: var(--selection); }
+  .item.sel::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: var(--rail); background: var(--gold); }
+  .win[data-focus="results"] .item.sel, .ring { box-shadow: inset 0 0 0 var(--ring) var(--focus); }
+  .row { min-height: 40px; padding: 6px 13px 6px 14px; display: flex; align-items: center; gap: 11px; }
+  .row.two { min-height: 48px; }
+  .row.dense { min-height: 34px; padding: 5px 10px 5px 12px; gap: 9px; }
+  .row + .row::after { content: ""; position: absolute; top: 0; left: 49px; right: 0; height: 1px; background: var(--hairline); }
+  .row.dense + .row.dense::after { left: 45px; }
+  .row.sel::after, .row.sel + .row::after { opacity: 0; }
+  .row-icon { width: calc(24px*var(--ts)); height: calc(24px*var(--ts)); border-radius: 6px; background: var(--raised); color: var(--text-dim); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font: 600 calc(11px*var(--ts))/1 var(--font-mono); }
+  .row-icon.glyph { font-family: var(--font-ui); font-size: calc(16px*var(--ts)); }
+  .sel .row-icon { background: var(--surface); color: var(--text); }
+  .row-time { width: calc(92px*var(--ts)); flex-shrink: 0; font: var(--t-caption); color: var(--text-dim); }
+  .row-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .two .row-main { display: block; }
+  .row-title, .row-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-title { font: var(--t-title); }
+  .row-note { font: var(--t-caption); color: var(--text-dim); }
+  .match { color: var(--gold-text); font-weight: 650; }
+  .row-tag { font: var(--t-caption); color: var(--text-dim); white-space: nowrap; flex-shrink: 0; }
+  .dot { display: inline-block; width: 5px; height: 5px; margin-right: 7px; border-radius: 50%; background: var(--gold); vertical-align: 2px; }
+  .chev { color: var(--faint); }
+  .stale .row-title, .stale .match { color: var(--text-dim); }
+  .calc-card { background: var(--surface-open); border-radius: 12px; overflow: hidden; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+  .calc-card .row-note { white-space: normal; }
+  .calc-value { font: var(--t-result); letter-spacing: -.025em; overflow-wrap: anywhere; }
+  .empty { padding: 22px 16px; color: var(--text-dim); overflow-wrap: anywhere; }
+  .empty b { display: block; color: var(--text); font: var(--t-title); }
+  .parent-row { min-height: 32px; padding: 6px 12px; display: flex; justify-content: space-between; gap: 6px; font: var(--t-caption); color: var(--text-dim); }
+  .parent-row.ancestor { background: var(--surface-open); color: var(--text); font-weight: 600; }
 
-  .row-icon { width: 24px; height: 24px; border-radius: 6px; background: var(--raised); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font-mono); font-size: 9px; font-weight: 600; color: var(--text-dim); transition: color 120ms ease; }
-  .list-row.selected .row-icon { color: var(--text); }
-  .row-icon.sm { width: 20px; height: 20px; border-radius: 5px; font-size: 8.5px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(64px*var(--ts)), 1fr)); gap: 4px; padding: 8px; }
+  .tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; overflow: hidden; font: calc(26px*var(--ts))/1 var(--font-ui); }
+  .item.tile.sel::before { top: auto; right: 0; width: auto; height: var(--rail); }
+  .inspect { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; padding: 8px 12px 0; font: var(--t-caption); color: var(--text-dim); }
+  .inspect b { font: var(--t-title); color: var(--text); }
+  .inspect .big { font-size: calc(24px*var(--ts)); line-height: 1.2; color: var(--text); }
 
-  .row-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; }
-  .row-title { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .list-row.dense .row-title { font-size: 12.2px; }
-  .match { color: var(--gold-text); font-weight: 600; }
-  .row-note { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row-right { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
-  .row-tag { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-  .dot-4 { width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+  .preview-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+  .code { margin: 0 8px; padding: 8px 0; background: var(--well); border-radius: 8px; font: var(--t-code); }
+  .code-line { display: flex; padding-right: 10px; min-width: max-content; white-space: pre; }
+  .code-line.hit { background: var(--gold-line); box-shadow: inset var(--rail) 0 0 var(--gold); }
+  .ln { width: calc(30px*var(--ts)); flex-shrink: 0; margin-right: 12px; text-align: right; color: var(--text-dim); user-select: none; }
+  .tok-kw { color: var(--syn-kw); } .tok-type { color: var(--syn-type); } .tok-fn { color: var(--syn-fn); } .tok-str { color: var(--syn-str); } .tok-attr { color: var(--syn-attr); } .tok-cmt { color: var(--syn-cmt); }
+  .detail { margin: 0; padding: 6px 16px 14px; }
+  .detail div { padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+  .detail dt { font: var(--t-label); color: var(--text-dim); }
+  .detail dd { margin: 1px 0 0; overflow-wrap: anywhere; }
+  .wire { display: block; width: calc(100% - 32px); margin: 8px 16px; color: var(--text-dim); }
+  .pane-meta { min-height: 32px; padding: 8px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font: var(--t-caption); color: var(--text-dim); flex-shrink: 0; }
 
-  .calc-card { background: var(--surface-open); border-radius: 12px; padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .calc-expr-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .calc-expr { font-size: 13px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
-  .calc-sub { font-size: 11px; color: var(--text-dim); }
-  .calc-value { font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.025em; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; flex-shrink: 0; }
+  .win-footer { min-height: 36px; padding: 6px 8px 6px 14px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .hints { display: flex; align-items: center; gap: 13px; flex-shrink: 0; min-width: 0; max-width: 100%; }
+  .hint { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: none; font: var(--t-label); color: var(--text-dim); white-space: nowrap; }
+  .hint.primary { color: var(--text); }
+  button.hint { cursor: pointer; }
+  .mode { font: var(--t-label); min-width: calc(48px*var(--ts)); }
+  .status { flex: 1; min-width: 0; text-align: right; font: var(--t-caption); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions-btn { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; border: 0; border-radius: 7px; padding: 2px 5px 2px 8px; background: none; color: var(--text-dim); font: var(--t-label); cursor: pointer; }
+  .actions-btn:hover { background: var(--button); color: var(--text); }
+  .win[data-band="xs"] .win-footer { flex-wrap: wrap; gap: 4px 12px; }
+  .win[data-band="xs"] .status { order: 3; flex-basis: 100%; text-align: left; }
+  .win[data-band="xs"] .status:empty { display: none; }
+  .win[data-band="xs"] .actions-btn { margin-left: auto; }
 
-  .split-preview { display: grid; grid-template-columns: 38% 1fr; gap: 8px; min-height: 218px; }
-  .split-miller { display: grid; grid-template-columns: 22% 33% 1fr; gap: 6px; min-height: 216px; }
-  .pane-list { background: var(--surface); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; position: relative; min-width: 0; }
-  .pane-parent { background: var(--bar); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-  .pane-open { background: var(--surface-open); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-  .pane-head { height: 29px; padding: 0 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
-  .pane-head-title { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pane-head-title.sans { font-family: var(--font-round); font-size: 11px; font-weight: 600; }
-  .pane-stat { font-family: var(--font-mono); font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .panel { position: absolute; z-index: 10; right: 8px; bottom: 42px; width: min(calc(280px*var(--ts)), calc(100% - 16px)); max-height: calc(100% - 50px); overflow-y: auto; padding: 5px; border-radius: 12px; background: var(--surface-open); box-shadow: inset 0 0 0 1px var(--window-rim), 0 14px 28px rgba(0,0,0,.4); outline: none; }
+  .panel-title { padding: 6px 10px; font: var(--t-label); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel .act { min-height: 32px; padding: 6px 8px 6px 12px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; gap: 8px; font: var(--t-body); }
+  .panel .act span:first-of-type { flex: 1; }
+  .panel .act.sel { box-shadow: inset 0 0 0 var(--ring) var(--focus); }
+  .act.danger { color: var(--danger); }
+  .act.danger.sel { background: var(--danger-tint); }
+  .rule { height: 1px; margin: 4px 6px; background: var(--hairline); }
+  .warn { width: calc(14px*var(--ts)); height: calc(14px*var(--ts)); color: var(--danger); flex-shrink: 0; }
+  .scrim { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 10px; overflow: auto; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+  .dialog { width: min(calc(340px*var(--ts)), 100%); padding: 16px; border-radius: 12px; background: var(--surface-open); box-shadow: inset 0 0 0 1px var(--window-rim), var(--shadow-win); }
+  .dialog h4 { margin: 0 0 4px; font: 600 calc(13px*var(--ts))/calc(18px*var(--ts)) var(--font-ui); display: flex; gap: 7px; align-items: center; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { border: 0; border-radius: 7px; min-height: 28px; padding: 5px 11px; background: var(--segment); color: var(--text); font: var(--t-caption); font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--window-rim); }
+  .btn:disabled { color: var(--text-dim); background: none; cursor: not-allowed; }
+  .btn.danger, .err { color: var(--danger); }
+  .btn.ring { box-shadow: inset 0 0 0 var(--ring) var(--focus); }
 
-  .code-well { margin: 0 7px; padding: 8px 0; background: var(--well); border-radius: 8px; flex: 1; font-family: var(--font-mono); font-size: 11px; line-height: 1.56; overflow: hidden; }
-  .code-line { display: flex; align-items: baseline; padding: 0 10px 0 8px; overflow: hidden; }
-  .code-text { white-space: pre; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .code-line.hl { background: var(--gold-line); box-shadow: inset 2px 0 0 var(--gold); }
-  .ln { width: 20px; flex-shrink: 0; color: var(--faint); text-align: right; margin-right: 10px; font-variant-numeric: tabular-nums; user-select: none; }
-  .tok-kw { color: var(--syn-kw); } .tok-type { color: var(--syn-type); } .tok-fn { color: var(--syn-fn); }
-  .tok-str { color: var(--syn-str); } .tok-attr { color: var(--syn-attr); } .tok-cmt { color: var(--syn-cmt); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 22px 16px; max-width: var(--display, none); }
+  .card { min-width: 0; display: flex; flex-direction: column; }
+  .card > p { margin: 7px 4px 0; font: var(--t-caption); color: var(--text-dim); }
+  .card > h3 { font: 600 13px/18px var(--font-ui); margin: 0 4px 7px; }
+  .mini { display: flex; flex-direction: column; flex: 1; min-height: 190px; }
+  .mini .win-body { display: block; min-height: 60px; }
+  .mini .search-box { min-height: calc(26px*var(--ts)); padding: 2px 0; overflow: hidden; white-space: nowrap; }
+  .mini .search-box::after { bottom: 0; }
+  .mini .win-footer { flex-wrap: wrap; padding-right: 14px; }
+  .mini .hints, .win[data-band="xs"] .hints { flex-wrap: wrap; row-gap: 6px; }
+  #chatHints { min-width: 0; }
+  .mini .dialog { margin: 0 auto; }
+  .notice { margin: 7px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--surface-open); overflow-wrap: anywhere; }
+  .notice:first-child { margin-top: 0; }
+  .notice b { display: block; font: var(--t-title); }
+  .notice .btns { margin-top: 9px; }
+  .empty-ring { min-height: 80px; border-radius: 12px; background: var(--surface); }
+  .decorated { border-radius: 0; box-shadow: none; border: 1px solid var(--text-dim); }
+  .titlebar { display: flex; justify-content: space-between; padding: 6px 12px; background: var(--bar); font: var(--t-caption); }
 
-  .pane-meta { height: 27px; padding: 0 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .scroll-fade-bot { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: linear-gradient(180deg, transparent, var(--surface)); pointer-events: none; }
-
-  .parent-row { height: 30px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 11.8px; color: var(--text-dim); }
-  .parent-row.ancestor { background: var(--surface-open); color: var(--text); font-weight: 500; }
-  .parent-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chev { color: var(--faint); font-size: 12px; flex-shrink: 0; }
-
-  .breadcrumb { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .breadcrumb .cur { color: var(--text); font-weight: 600; }
-  .miller-filter { width: 162px; flex-shrink: 0; height: 27px; padding: 0 8px; border-radius: 7px; background: var(--well); display: flex; align-items: center; gap: 6px; }
-
-  .action-popover { display: none; position: absolute; right: 10px; bottom: 38px; width: 226px; background: var(--surface-open); border-radius: 11px; box-shadow: inset 0 0 0 1px var(--window-rim), 0 14px 28px rgba(0, 0, 0, 0.45); padding: 5px; z-index: 20; }
-  .action-popover.open { display: block; }
-  .pop-row { height: 29px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text); cursor: pointer; }
-  .pop-row.active { background: var(--selection); }
-  .pop-row.danger { color: var(--danger); }
-  .pop-row.danger:hover { background: var(--danger-tint); }
-  .pop-div { height: 1px; background: var(--hairline); margin: 4px 6px; }
-
-  @media (max-width: 660px) {
-    .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
-    .split-preview, .split-miller { grid-template-columns: 1fr; }
+  .form { padding: 4px 14px 8px; display: grid; gap: 10px; }
+  .form label { display: grid; gap: 4px; font: var(--t-label); }
+  .field { width: 100%; border: 1px solid var(--text-dim); border-radius: 8px; padding: 7px 9px; background: var(--well); color: var(--text); font: var(--t-body); caret-color: var(--gold); resize: vertical; }
+  .field::placeholder { color: var(--text-dim); opacity: 1; }
+  .err { font: var(--t-caption); }
+  .err:empty { display: none; }
+  .out { background: var(--surface-open); border-radius: 8px; padding: 9px 11px; overflow-wrap: anywhere; }
+  .out small { display: block; font: var(--t-label); color: var(--text-dim); }
+  .url { font: var(--t-code); }
+  .chat-log { height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding: 10px; background: var(--surface); border-radius: 12px; }
+  .bubble { padding: 8px 11px; border-radius: 9px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .bubble.you { background: var(--raised); align-self: flex-end; max-width: 90%; }
+  .bubble small { display: block; font: var(--t-label); color: var(--text-dim); }
+  .slider { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; }
+  .slider input { width: 100%; accent-color: var(--gold); }
+  .slider output { min-width: calc(38px*var(--ts)); text-align: right; font: var(--t-caption); color: var(--text-dim); }
+  @media (max-width: 420px) {
+    .slider { grid-template-columns: 1fr auto; gap: 4px; }
+    .slider input { grid-column: 1 / -1; grid-row: 2; }
   }
+  footer.page-foot { color: var(--text-dim); }
+  footer.page-foot a { color: var(--text); }
+
+  .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; }
+  .reduce-motion .keycap.pressed { --travel: 0px; }
+  @media (max-width: 900px) { .toolbar { position: static; } html { scroll-padding-top: 12px; } .page { padding: 12px 10px 40px; } }
+  @media print { .toolbar { display: none; } .chassis, .card { break-inside: avoid; } }
 </style>
 </head>
 <body>
 <div class="dwight-root" id="dwightRoot" data-theme="obsidian">
+<main class="page">
 
-  <section class="chassis specimen" aria-label="Dwight Minimal Palette">
+  <section class="chassis specimen" id="identity" aria-label="Dwight identity and foundations">
     <div class="spec-top">
       <div class="brand-lockup">
-        <img class="brand-icon" width="44" height="44" src="data:image/png;base64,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" alt="">
-        <div>
-          <div class="brand-title">Dwight · Minimal Design System</div>
-          <div class="brand-sub">Assistant to the Regional Command Manager.</div>
-        </div>
+        <img class="brand-icon" width="52" height="52" src="data:image/png;base64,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" alt="">
+        <div><h1>Dwight UI preview</h1><p class="note">Assistant to the Regional Command Manager · v2.2</p></div>
       </div>
-
-      <div class="spec-controls">
-        <div class="menu-bar-specimen">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="44 72 500 500" fill="currentColor" aria-hidden="true" focusable="false">
+      <div class="menu-bar-specimen">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="44 72 500 500" fill="currentColor" aria-hidden="true" focusable="false">
             <path fill-rule="evenodd" d="M162 264C144 253 133 242 135 229C138 205 163 177 197 154C233 130 282 108 327 102C366 96 400 103 421 122C444 143 445 171 427 199C401 175 348 172 303 179C252 187 204 205 179 226C169 235 162 248 162 264ZM326 135C330 130 334 129 339 132L360 147L381 134C385 131 390 132 393 137C396 142 395 146 390 149L365 168C362 171 357 171 353 168L330 152C325 149 323 141 326 135Z"/>
             <path d="M179 259C208 226 263 208 319 204C368 199 420 203 441 219C445 222 444 229 438 230C409 222 365 226 328 233C290 238 258 247 232 263C210 277 188 284 169 288C167 277 171 269 179 259Z"/>
             <path d="M163 292C182 286 201 281 216 268C234 275 254 271 276 264C259 280 245 283 229 291C210 300 200 313 201 330C200 349 213 357 227 357C223 373 232 385 246 393C215 389 193 378 181 358C169 339 161 313 163 292Z"/>
@@ -364,400 +317,622 @@
             <path transform="translate(0 2)" d="M341 375C341 370 345 367 350 367H375C380 367 383 371 383 375C383 379 379 382 375 382H350C345 382 341 379 341 375Z"/>
             <path fill-rule="evenodd" d="M249 421C221 431 194 455 181 484C171 504 177 514 187 521C214 536 265 541 315 541C363 541 405 536 429 523C444 514 445 503 435 485C422 458 401 435 375 422C358 430 341 434 324 434C299 434 270 428 249 421ZM250 440C275 451 294 456 313 457L281 483ZM374 441L366 483L337 456Z"/>
           </svg>
-          <span class="menu-bar-label">Menu bar</span>
-        </div>
-        <div class="segmented" role="group" aria-label="Appearance">
-          <button class="seg-btn active" data-set-theme="obsidian" type="button" aria-pressed="true">Obsidian</button>
-          <button class="seg-btn" data-set-theme="paper" type="button" aria-pressed="false">Paper</button>
-        </div>
+        <span class="menu-bar-label">Menu bar</span>
       </div>
     </div>
-
-    <div class="spec-row">
-      <div class="swatches">
-        <div class="swatch"><div class="swatch-chip" style="background:var(--bg)"></div><span class="swatch-name">Obsidian</span><span class="swatch-hex" data-dark="#131212" data-light="#F5F1EB">#131212</span></div>
-        <div class="swatch"><div class="swatch-chip" style="background:var(--surface)"></div><span class="swatch-name">Surface</span><span class="swatch-hex" data-dark="#1A1818" data-light="#FDFBF7">#1A1818</span></div>
-        <div class="swatch"><div class="swatch-chip" style="background:var(--selection)"></div><span class="swatch-name">Select</span><span class="swatch-hex" data-dark="#282523" data-light="#ECE5DA">#282523</span></div>
-        <div class="swatch"><div class="swatch-chip" style="background:var(--text)"></div><span class="swatch-name">Paper Ink</span><span class="swatch-hex" data-dark="#EFE8DF" data-light="#231F1D">#EFE8DF</span></div>
-        <div class="swatch"><div class="swatch-chip" style="background:var(--gold)"></div><span class="swatch-name">Mustard</span><span class="swatch-hex" data-dark="#C9A462" data-light="#9A7024">#C9A462</span></div>
-        <div class="swatch"><div class="swatch-chip" style="background:var(--beet)"></div><span class="swatch-name">Beet</span><span class="swatch-hex" data-dark="#B5533E" data-light="#9C3B28">#B5533E</span></div>
-      </div>
-
-      <div class="key-strip">
-        <span class="key-demo"><span class="keycap ivory md"><span class="k-face">↵</span></span><span class="key-demo-lbl">Primary</span></span>
-        <span class="key-demo"><span class="keycaps"><span class="keycap obsidian md"><span class="k-face">⌘</span></span><span class="keycap obsidian md"><span class="k-face">.</span></span></span><span class="key-demo-lbl">Hint</span></span>
-        <span class="key-demo"><span class="keycap pressed md"><span class="k-face">K</span></span><span class="key-demo-lbl">Pressed</span></span>
+    <p>Click a palette and use the keyboard. Every layout filters, navigates and opens actions. Results and actions are simulated: nothing launches, copies or leaves this page.</p>
+    <div class="swatches" id="swatches"></div>
+    <div class="guide">
+      <div><h3>Highlight and focus</h3><div class="surface" id="focusGuide"></div></div>
+      <div><h3>Keycaps</h3><div id="keyGuide"></div></div>
+      <div><h3>Type at 100%</h3>
+        <div class="type-row"><span style="font:var(--t-result)">172.8</span><small>Result 22 / 28</small></div>
+        <div class="type-row"><span style="font:var(--t-input)">Search input</span><small>Input 15 / 22</small></div>
+        <div class="type-row"><span style="font:var(--t-title)">Row title</span><small>Title 13 / 18</small></div>
+        <div class="type-row"><span style="font:var(--t-caption)">Path and metadata</span><small>Caption 12 / 16</small></div>
+        <div class="type-row"><span style="font:var(--t-label)">Section and hint</span><small>Label 11 / 16</small></div>
+        <div class="type-row"><span style="font:var(--t-code)">pub enum</span><small>Code 12 / 18</small></div>
       </div>
     </div>
   </section>
 
-  <div class="frame-block">
-    <div class="frame-label"><span>01 · Compact</span><span>Root Search &amp; Calculator</span></div>
-    <section class="chassis" aria-label="Dwight Compact Layout">
-      <div class="win-header">
-        <div class="search-bare">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
-          <span class="search-text">32% of 540<span class="caret"></span></span>
-        </div>
-        <span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">K</span></span></span>
-      </div>
-
-      <div class="win-body">
-        <div class="calc-card">
-          <div class="calc-expr-col">
-            <div class="calc-expr">32% of 540</div>
-            <div class="calc-sub">Percentage · Calculator</div>
-          </div>
-          <span class="calc-value">172.8</span>
-        </div>
-
-        <div class="list-surface" data-interactive-list="compact">
-          <div class="section-lbl"><span>Applications</span></div>
-
-          <div class="list-row selected" data-row>
-            <div class="row-icon">VS</div>
-            <div class="row-main">
-              <span class="row-title">Visual Studio Code</span>
-              <span class="row-note">~/projects/dwight</span>
-            </div>
-            <div class="row-right"><span class="dot-4" title="Running"></span><span class="row-tag">Application</span></div>
-          </div>
-
-          <div class="list-row has-divider" data-row>
-            <div class="row-icon">&gt;_</div>
-            <div class="row-main">
-              <span class="row-title">Terminal</span>
-              <span class="row-note">Ghostty · zsh</span>
-            </div>
-            <div class="row-right"><span class="row-tag">Application</span></div>
-          </div>
-
-          <div class="section-lbl" style="border-top:1px solid var(--hairline);margin-top:2px;"><span>System</span></div>
-
-          <div class="list-row" data-row>
-            <div class="row-icon">
-              <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            </div>
-            <div class="row-main">
-              <span class="row-title">Lock Screen</span>
-              <span class="row-note">macOS Session</span>
-            </div>
-            <div class="row-right"><span class="row-tag">Command</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="win-footer">
-        <div class="footer-hints">
-          <span class="hint-item primary"><span class="keycap ivory"><span class="k-face">↵</span></span> Open</span>
-          <span class="hint-item"><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⇧</span></span><span class="keycap obsidian"><span class="k-face">↵</span></span></span> Reveal</span>
-          <span class="hint-item"><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">L</span></span></span> List</span>
-        </div>
-        <button class="actions-trigger" type="button" data-pop-toggle="popCompact">
-          <span>Actions</span>
-          <span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">.</span></span></span>
-        </button>
-      </div>
-
-      <div class="action-popover" id="popCompact">
-        <div class="pop-row active"><span>Open / Focus</span><span class="keycap ivory"><span class="k-face">↵</span></span></div>
-        <div class="pop-row"><span>Reveal in Finder</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⇧</span></span><span class="keycap obsidian"><span class="k-face">↵</span></span></span></div>
-        <div class="pop-row"><span>Copy Path</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">C</span></span></span></div>
-        <div class="pop-div"></div>
-        <div class="pop-row danger"><span>Force Quit</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">⌫</span></span></span></div>
-      </div>
-    </section>
+  <div class="toolbar" role="region" aria-label="Preview controls">
+    <nav aria-label="Sections"><a href="#compact">Compact</a><a href="#list">List</a><a href="#preview">Preview</a><a href="#miller">Miller</a><a href="#grid">Grid</a><a href="#states">States</a><a href="#inputs">Inputs &amp; chat</a></nav>
+    <div class="settings">
+      <div class="segmented" role="group" aria-label="Appearance"><button type="button" data-set-theme="obsidian" aria-pressed="true">Obsidian</button><button type="button" data-set-theme="paper" aria-pressed="false">Paper</button></div>
+      <label>Contrast <select id="setContrast"><option value="">Standard</option><option value="high">High</option></select></label>
+      <label>Text <select id="setScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+      <label>Width <select id="setWidth"><option value="">Full</option><option value="900px">900 px</option><option value="680px">680 px</option><option value="420px">420 px</option></select></label>
+      <label>Keys <select id="setPlatform"><option value="mac">macOS</option><option value="linux">Linux</option><option value="windows">Windows</option></select></label>
+      <label>Vim <select id="setVim"><option value="off">Off</option><option value="results">Results only</option><option value="modal">Modal</option></select></label>
+      <label><input type="checkbox" id="setMotion"> Reduce motion</label>
+    </div>
   </div>
 
-  <div class="frame-block">
-    <div class="frame-label"><span>02 · Preview</span><span>Telescope 40 / 60 Split</span></div>
-    <section class="chassis" aria-label="Dwight Preview Layout">
-      <div class="win-header">
-        <div class="search-bare">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
-          <span class="search-text">src/layout/<span class="caret"></span></span>
-        </div>
-        <div class="segmented">
-          <button class="seg-btn active" type="button">Files</button>
-          <button class="seg-btn" type="button">Content</button>
-        </div>
-      </div>
+  <section aria-labelledby="layoutsTitle">
+    <div class="section-head"><h2 id="layoutsTitle">Five layouts</h2><p>Windows use the specified dimensions when the page has room. Narrow the display or enlarge text to see panes collapse. Use the layout shortcut to switch a view in place.</p></div>
+    <div class="stack" id="layouts"></div>
+  </section>
 
-      <div class="win-body">
-        <div class="split-preview">
-          <div class="pane-list" data-interactive-list="preview">
-            <div class="pane-head"><span class="pane-head-title sans">Results</span><span class="pane-stat">42</span></div>
-            <div class="list-row dense selected" data-row data-file="engine"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title"><span class="match">engine</span>.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="preview_pane"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">preview_pane.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="miller_columns"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">miller_columns.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="readme"><div class="row-icon sm">md</div><div class="row-main"><span class="row-title">README.md</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="wireframe"><div class="row-icon sm">pn</div><div class="row-main"><span class="row-title">wireframe.png</span></div></div>
-            <div class="scroll-fade-bot" aria-hidden="true"></div>
-          </div>
+  <section id="states" class="frame-block" aria-labelledby="statesTitle">
+    <div class="section-head"><h2 id="statesTitle">Phase 1 states</h2><p>These cards show the content and footer for each state. Card widths follow the page rather than the Compact window size.</p></div>
+    <div class="cards" id="stateCards"></div>
+  </section>
 
-          <div class="pane-open">
-            <div class="pane-head"><span class="pane-head-title" id="previewPath">apps/dwight-ui/src/layout/engine.rs</span><span class="pane-stat" id="previewLang">Rust</span></div>
-            <div class="code-well" id="previewCode">
-              <div class="code-line"><span class="ln">1</span><span class="code-text"><span class="tok-attr">#[derive(Debug, Clone, Copy, PartialEq)]</span></span></div>
-              <div class="code-line"><span class="ln">2</span><span class="code-text"><span class="tok-kw">pub enum</span> <span class="tok-type">LayoutMode</span> {</span></div>
-              <div class="code-line"><span class="ln">3</span><span class="code-text">    <span class="tok-type">Compact</span>,</span></div>
-              <div class="code-line"><span class="ln">4</span><span class="code-text">    <span class="tok-type">List</span>,</span></div>
-              <div class="code-line hl"><span class="ln">5</span><span class="code-text">    <span class="tok-type">Preview</span>,  <span class="tok-cmt">// Telescope 2-pane</span></span></div>
-              <div class="code-line"><span class="ln">6</span><span class="code-text">    <span class="tok-type">Miller</span>,   <span class="tok-cmt">// Yazi 3-pane</span></span></div>
-              <div class="code-line"><span class="ln">7</span><span class="code-text">    <span class="tok-type">Grid</span>,</span></div>
-              <div class="code-line"><span class="ln">8</span><span class="code-text">}</span></div>
-            </div>
-            <div class="pane-meta" id="previewMeta"><span>4.2 KB · Modified 12m ago</span><span>UTF-8 · LF</span></div>
-          </div>
-        </div>
-      </div>
+  <section id="inputs" class="frame-block" aria-labelledby="inputsTitle">
+    <div class="section-head"><h2 id="inputsTitle">Inputs, chat and fallbacks</h2><p>Later-phase views keep their field text and drafts separate from search.</p></div>
+    <div class="cards" id="inputCards"></div>
+  </section>
 
-      <div class="win-footer">
-        <div class="footer-hints">
-          <span class="hint-item primary"><span class="keycap ivory"><span class="k-face">↵</span></span> Open</span>
-          <span class="hint-item"><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⇧</span></span><span class="keycap obsidian"><span class="k-face">↵</span></span></span> Reveal</span>
-          <span class="hint-item"><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">L</span></span></span> Miller</span>
-        </div>
-        <button class="actions-trigger" type="button" data-pop-toggle="popPreview">
-          <span>Actions</span>
-          <span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">.</span></span></span>
-        </button>
-      </div>
-
-      <div class="action-popover" id="popPreview">
-        <div class="pop-row active"><span>Open in Editor</span><span class="keycap ivory"><span class="k-face">↵</span></span></div>
-        <div class="pop-row"><span>Browse in Miller View</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">L</span></span></span></div>
-        <div class="pop-row"><span>Copy Path</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">C</span></span></span></div>
-        <div class="pop-div"></div>
-        <div class="pop-row danger"><span>Move to Trash</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">⌫</span></span></span></div>
-      </div>
-    </section>
-  </div>
-
-  <div class="frame-block">
-    <div class="frame-label"><span>03 · Miller</span><span>Yazi 3-Pane Explorer</span></div>
-    <section class="chassis" aria-label="Dwight Miller Layout">
-      <div class="win-header">
-        <div class="breadcrumb">~/projects/dwight/apps/dwight-ui/src/<span class="cur">layout/</span></div>
-        <div class="miller-filter">
-          <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
-          <span class="search-placeholder">Filter…</span>
-        </div>
-      </div>
-
-      <div class="win-body">
-        <div class="split-miller">
-          <div class="pane-parent">
-            <div class="pane-head"><span class="pane-head-title">dwight-ui/src/</span></div>
-            <div class="parent-row"><span class="parent-name">components/</span><span class="chev">›</span></div>
-            <div class="parent-row ancestor"><span class="parent-name">layout/</span><span class="chev">›</span></div>
-            <div class="parent-row"><span class="parent-name">theme/</span><span class="chev">›</span></div>
-            <div class="parent-row"><span class="parent-name">main.rs</span></div>
-          </div>
-
-          <div class="pane-list" data-interactive-list="miller">
-            <div class="pane-head"><span class="pane-head-title sans">layout/</span><span class="pane-stat">5</span></div>
-            <div class="list-row dense selected" data-row data-file="engine"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">engine.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="preview_pane"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">preview_pane.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="miller_columns"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">miller_columns.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="compact"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">compact.rs</span></div></div>
-            <div class="list-row dense has-divider" data-row data-file="mod"><div class="row-icon sm">rs</div><div class="row-main"><span class="row-title">mod.rs</span></div></div>
-          </div>
-
-          <div class="pane-open">
-            <div class="pane-head"><span class="pane-head-title" id="millerPath">engine.rs</span><span class="pane-stat" id="millerMode">rwxr-xr-x</span></div>
-            <div class="code-well" id="millerCode">
-              <div class="code-line"><span class="ln">1</span><span class="code-text"><span class="tok-attr">#[derive(Debug, Clone, Copy)]</span></span></div>
-              <div class="code-line"><span class="ln">2</span><span class="code-text"><span class="tok-kw">pub enum</span> <span class="tok-type">LayoutMode</span> {</span></div>
-              <div class="code-line"><span class="ln">3</span><span class="code-text">    <span class="tok-type">Compact</span>, <span class="tok-type">List</span>,</span></div>
-              <div class="code-line"><span class="ln">4</span><span class="code-text">    <span class="tok-type">Preview</span>, <span class="tok-type">Miller</span>, <span class="tok-type">Grid</span>,</span></div>
-              <div class="code-line"><span class="ln">5</span><span class="code-text">}</span></div>
-              <div class="code-line"><span class="ln">6</span><span class="code-text"><span class="tok-kw">impl</span> <span class="tok-type">LayoutMode</span> {</span></div>
-              <div class="code-line hl"><span class="ln">7</span><span class="code-text">    <span class="tok-kw">pub fn</span> <span class="tok-fn">spring</span>(&amp;<span class="tok-kw">self</span>) -&gt; <span class="tok-type">Spring</span></span></div>
-              <div class="code-line"><span class="ln">8</span><span class="code-text">}</span></div>
-            </div>
-            <div class="pane-meta" id="millerMeta"><span>4.2 KB · 12m ago</span><span>Rust · 148 lines</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="win-footer">
-        <div class="footer-hints">
-          <span class="hint-item"><span class="keycap obsidian"><span class="k-face">←</span></span> Parent</span>
-          <span class="hint-item primary"><span class="keycap ivory"><span class="k-face">→</span></span> Open</span>
-          <span class="hint-item"><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">L</span></span></span> Preview</span>
-        </div>
-        <button class="actions-trigger" type="button" data-pop-toggle="popMiller">
-          <span>Actions</span>
-          <span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">.</span></span></span>
-        </button>
-      </div>
-
-      <div class="action-popover" id="popMiller">
-        <div class="pop-row active"><span>Open File</span><span class="keycap ivory"><span class="k-face">→</span></span></div>
-        <div class="pop-row"><span>Open Terminal Here</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">T</span></span></span></div>
-        <div class="pop-row"><span>Quick Rename</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">R</span></span></span></div>
-        <div class="pop-div"></div>
-        <div class="pop-row danger"><span>Move to Trash</span><span class="keycaps"><span class="keycap obsidian"><span class="k-face">⌘</span></span><span class="keycap obsidian"><span class="k-face">⌫</span></span></span></div>
-      </div>
-    </section>
-  </div>
-
+  <footer class="page-foot"><a href="dwight-ui-design.md">Design specification</a> · <a href="../docs/PALETTE.md">Keyboard and layout behavior</a></footer>
+</main>
 </div>
-
 <script>
 (() => {
-  const root = document.getElementById('dwightRoot');
+  const $ = (sel, node = document) => node.querySelector(sel);
+  const $$ = (sel, node = document) => [...node.querySelectorAll(sel)];
+  const esc = value => String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const root = $('#dwightRoot');
+  const prefs = { platform: /Mac/.test(navigator.platform) ? 'mac' : /Win/.test(navigator.platform) ? 'windows' : 'linux', vim: 'off', scale: 1 };
 
-  document.querySelectorAll('[data-set-theme]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const theme = btn.dataset.setTheme;
-      root.dataset.theme = theme;
-      document.querySelectorAll('[data-set-theme]').forEach(b => {
-        b.classList.toggle('active', b === btn);
-        b.setAttribute('aria-pressed', String(b === btn));
-      });
-      document.querySelectorAll('.swatch-hex').forEach(el => {
-        el.textContent = theme === 'paper' ? el.dataset.light : el.dataset.dark;
-      });
-    });
-  });
+  const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>';
+  const WARN_ICON = '<svg class="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.01"/></svg>';
+  const MAC_KEYS = { Mod: '⌘', Ctrl: '⌃', Shift: '⇧', Enter: '↵' };
+  const OTHER_KEYS = { Mod: 'Ctrl' };
+  const keycaps = (keys, look = '') => `<span class="keycaps">${keys.split('+').map(key => {
+    const legend = (prefs.platform === 'mac' ? MAC_KEYS : OTHER_KEYS)[key] || key;
+    return `<kbd class="keycap ${look}"><span>${esc(legend)}</span></kbd>`;
+  }).join('')}</span>`;
+  const hint = (keys, label, primary = false) => `<span class="hint ${primary ? 'primary' : ''}">${keycaps(keys, primary ? 'ivory' : '')} ${esc(label)}</span>`;
+  const reveal = () => ({ mac: 'Reveal in Finder', windows: 'Reveal in File Explorer', linux: 'Reveal in file manager' })[prefs.platform];
 
-  const FILES = {
-    engine: {
-      path: 'apps/dwight-ui/src/layout/engine.rs', short: 'engine.rs', lang: 'Rust',
-      meta: ['4.2 KB · Modified 12m ago', 'UTF-8 · LF'], mMeta: ['4.2 KB · 12m ago', 'Rust · 148 lines'],
-      lines: [
-        '<span class="tok-attr">#[derive(Debug, Clone, Copy, PartialEq)]</span>',
-        '<span class="tok-kw">pub enum</span> <span class="tok-type">LayoutMode</span> {',
-        '    <span class="tok-type">Compact</span>,',
-        '    <span class="tok-type">List</span>,',
-        '    <span class="tok-type">Preview</span>,  <span class="tok-cmt">// Telescope 2-pane</span>',
-        '    <span class="tok-type">Miller</span>,   <span class="tok-cmt">// Yazi 3-pane</span>',
-        '    <span class="tok-type">Grid</span>,',
-        '}'
-      ], hl: 4
-    },
-    preview_pane: {
-      path: 'apps/dwight-ui/src/layout/preview_pane.rs', short: 'preview_pane.rs', lang: 'Rust',
-      meta: ['3.1 KB · Modified 28m ago', 'UTF-8 · LF'], mMeta: ['3.1 KB · 28m ago', 'Rust · 112 lines'],
-      lines: [
-        '<span class="tok-kw">pub struct</span> <span class="tok-type">PreviewPane</span> {',
-        '    <span class="tok-kw">pub</span> ratio: [<span class="tok-type">u8</span>; 2], <span class="tok-cmt">// default [40, 60]</span>',
-        '    <span class="tok-kw">pub</span> dwell_ms: <span class="tok-type">u64</span>,  <span class="tok-cmt">// 25ms cancel debounce</span>',
-        '}',
-        '<span class="tok-kw">impl</span> <span class="tok-type">PreviewPane</span> {',
-        '    <span class="tok-kw">pub fn</span> <span class="tok-fn">gutter</span>() -&gt; <span class="tok-type">f32</span> { 8.0 }',
-        '    <span class="tok-kw">pub fn</span> <span class="tok-fn">fade</span>() -&gt; <span class="tok-type">f32</span> { 12.0 }',
-        '}'
-      ], hl: 1
-    },
-    miller_columns: {
-      path: 'apps/dwight-ui/src/layout/miller_columns.rs', short: 'miller_columns.rs', lang: 'Rust',
-      meta: ['5.4 KB · Modified 1h ago', 'UTF-8 · LF'], mMeta: ['5.4 KB · 1h ago', 'Rust · 186 lines'],
-      lines: [
-        '<span class="tok-kw">pub const</span> <span class="tok-type">DEFAULT_RATIOS</span>: [<span class="tok-type">u8</span>; 3] = [20, 35, 45];',
-        '<span class="tok-kw">pub fn</span> <span class="tok-fn">ascend</span>(ctx: &amp;<span class="tok-kw">mut</span> <span class="tok-type">MillerState</span>) {',
-        '    <span class="tok-kw">if let</span> <span class="tok-type">Some</span>(parent) = ctx.cwd.<span class="tok-fn">parent</span>() {',
-        '        ctx.<span class="tok-fn">focus_dir</span>(parent);',
-        '    }',
-        '}',
-        '<span class="tok-cmt">// ← / Ctrl+H ascends · → / Ctrl+L enters</span>',
-        '<span class="tok-cmt">// Surface triad: bar → surface → surface_open</span>'
-      ], hl: 0
-    },
-    compact: {
-      path: 'apps/dwight-ui/src/layout/compact.rs', short: 'compact.rs', lang: 'Rust',
-      meta: ['2.6 KB · Modified 2h ago', 'UTF-8 · LF'], mMeta: ['2.6 KB · 2h ago', 'Rust · 94 lines'],
-      lines: [
-        '<span class="tok-kw">pub struct</span> <span class="tok-type">CompactLayout</span> {',
-        '    <span class="tok-kw">pub</span> width: <span class="tok-type">f32</span>,       <span class="tok-cmt">// 680.0</span>',
-        '    <span class="tok-kw">pub</span> max_height: <span class="tok-type">f32</span>,  <span class="tok-cmt">// 440.0</span>',
-        '    <span class="tok-kw">pub</span> hero_slot: <span class="tok-type">bool</span>,  <span class="tok-cmt">// quiet tonal card</span>',
-        '}',
-        '<span class="tok-cmt">// Anchored at 18% display height during morphs</span>'
-      ], hl: 3
-    },
-    mod: {
-      path: 'apps/dwight-ui/src/layout/mod.rs', short: 'mod.rs', lang: 'Rust',
-      meta: ['0.4 KB · Modified 2h ago', 'UTF-8 · LF'], mMeta: ['0.4 KB · 2h ago', 'Rust · 14 lines'],
-      lines: [
-        '<span class="tok-kw">pub mod</span> compact;',
-        '<span class="tok-kw">pub mod</span> engine;',
-        '<span class="tok-kw">pub mod</span> miller_columns;',
-        '<span class="tok-kw">pub mod</span> preview_pane;',
-        '<span class="tok-kw">pub use</span> engine::<span class="tok-type">LayoutMode</span>;'
-      ], hl: 4
-    },
-    readme: {
-      path: 'apps/dwight-ui/src/layout/README.md', short: 'README.md', lang: 'Markdown',
-      meta: ['1.8 KB · Modified 3h ago', 'UTF-8 · MD'], mMeta: ['1.8 KB · 3h ago', 'Markdown · 42 lines'],
-      lines: [
-        '<span class="tok-type"># Multi-Layout Engine</span>',
-        '',
-        'Surfaces are told apart by <span class="tok-kw">tone</span>;',
-        'hairlines only separate rows inside one.',
-        '',
-        '- <span class="tok-str">compact</span>  — Root search + calculator',
-        '- <span class="tok-str">preview</span>  — Telescope 40/60 split',
-        '- <span class="tok-str">miller</span>   — Yazi 20/35/45 triad'
-      ], hl: 2
-    },
-    wireframe: {
-      path: 'apps/dwight-ui/src/layout/wireframe.png', short: 'wireframe.png', lang: 'PNG',
-      meta: ['148 KB · 2080×1240', 'sRGB · 2x'], mMeta: ['148 KB · 2080×1240', 'PNG · Retina'],
-      lines: [
-        '<span class="tok-cmt">GPU Texture Preview</span>',
-        '  <span class="tok-type">Dimensions</span>  2080 × 1240 px (2× HiDPI)',
-        '  <span class="tok-type">Profile</span>     Display P3 → sRGB LUT',
-        '  <span class="tok-type">Surface</span>     Rune SDF Headless Golden',
-        '  <span class="tok-type">Contrast</span>    WCAG AA ≥ 5.12:1'
-      ], hl: 4
-    }
-  };
-
-  function renderCode(container, spec) {
-    container.innerHTML = spec.lines.map((line, i) => {
-      return `<div class="code-line${i === spec.hl ? ' hl' : ''}"><span class="ln">${i + 1}</span><span class="code-text">${line}</span></div>`;
-    }).join('');
+  function highlight(title, query) {
+    const at = query ? title.toLowerCase().indexOf(query.toLowerCase()) : -1;
+    return at < 0 ? esc(title) : `${esc(title.slice(0, at))}<span class="match">${esc(title.slice(at, at + query.length))}</span>${esc(title.slice(at + query.length))}`;
   }
 
-  document.querySelectorAll('[data-interactive-list]').forEach(list => {
-    const kind = list.dataset.interactiveList;
-    list.querySelectorAll('[data-row]').forEach(row => {
-      row.addEventListener('click', () => {
-        list.querySelectorAll('[data-row]').forEach(r => r.classList.remove('selected'));
-        row.classList.add('selected');
-        const key = row.dataset.file;
-        if (key && FILES[key]) {
-          const spec = FILES[key];
-          if (kind === 'preview') {
-            document.getElementById('previewPath').textContent = spec.path;
-            document.getElementById('previewLang').textContent = spec.lang;
-            renderCode(document.getElementById('previewCode'), spec);
-            document.getElementById('previewMeta').innerHTML = `<span>${spec.meta[0]}</span><span>${spec.meta[1]}</span>`;
-          } else if (kind === 'miller') {
-            document.getElementById('millerPath').textContent = spec.short;
-            renderCode(document.getElementById('millerCode'), spec);
-            document.getElementById('millerMeta').innerHTML = `<span>${spec.mMeta[0]}</span><span>${spec.mMeta[1]}</span>`;
-          }
-        }
-      });
+  const TOKEN = /(\/\/.*|#\[.*\]|"[^"]*")|\b(pub|enum|struct|impl|fn|let|const|mod|use|if|mut|self|Self|for|in|match|return)\b|\b([A-Z]\w*|u8|u64|f32|bool|usize)\b|\b([a-z_]\w*)(?=\()/g;
+  function colorize(line) {
+    let html = '', last = 0;
+    for (const m of line.matchAll(TOKEN)) {
+      const kind = m[1] ? (m[1][0] === '/' ? 'cmt' : m[1][0] === '#' ? 'attr' : 'str') : m[2] ? 'kw' : m[3] ? 'type' : 'fn';
+      html += `${esc(line.slice(last, m.index))}<span class="tok-${kind}">${esc(m[0])}</span>`;
+      last = m.index + m[0].length;
+    }
+    return html + esc(line.slice(last));
+  }
+
+  const file = (size, age, text) => ({ size, age, lines: text.split('\n') });
+  const FILES = {
+    'src/layout/engine.rs': file('4.2 KB', '12m ago', '#[derive(Debug, Clone, Copy, PartialEq)]\npub enum LayoutMode {\n    Compact,\n    List,\n    Preview,  // Telescope 2-pane\n    Miller,   // Yazi 3-pane\n    Grid,\n}\n\nimpl LayoutMode {\n    pub fn spring(&self) -> Spring {\n        Spring::standard()\n    }\n}'),
+    'src/layout/preview_pane.rs': file('3.1 KB', '28m ago', 'pub struct PreviewPane {\n    pub ratio: [u8; 2],  // default [40, 60]\n    pub dwell_ms: u64,   // wait before loading\n}\n\nimpl PreviewPane {\n    pub fn gutter() -> f32 { 8.0 }\n}'),
+    'src/layout/miller_columns.rs': file('5.4 KB', '1h ago', 'pub const DEFAULT_RATIOS: [u8; 3] = [20, 35, 45];\n\npub fn ascend(ctx: &mut MillerState) {\n    if let Some(parent) = ctx.cwd.parent() {\n        ctx.focus_dir(parent);\n    }\n}\n// bar, surface, surface_open'),
+    'src/layout/compact.rs': file('2.6 KB', '2h ago', 'pub struct CompactLayout {\n    pub width: f32,       // 680.0\n    pub max_height: f32,  // 440.0\n    pub hero: bool,\n}'),
+    'src/layout/responsive.rs': file('1.9 KB', '2h ago', '// Text scale can collapse panes too.\npub fn effective_width(width: f32, scale: f32) -> f32 {\n    width / scale\n}\n\npub fn miller_panes(width: f32) -> usize {\n    match width as usize {\n        960.. => 3,\n        720.. => 2,\n        _ => 1,\n    }\n}'),
+    'src/layout/mod.rs': file('0.4 KB', '2h ago', 'pub mod compact;\npub mod engine;\npub mod miller_columns;\npub mod preview_pane;\npub mod responsive;'),
+    'src/layout/README.md': file('1.8 KB', '3h ago', '# Multi-Layout Engine\n\nSurfaces are told apart by tone.\nHairlines separate rows inside one.\n\n- compact: root search and answers\n- preview: 40 / 60 split\n- miller: 20 / 35 / 45 columns'),
+    'src/layout/wireframe.png': { size: '148 KB', age: '3h ago', image: true, lines: [] },
+    'src/components/keycap.rs': file('2.2 KB', '1d ago', 'pub enum KeycapLook {\n    Ivory,\n    Obsidian,\n    Pressed,\n}'),
+    'src/components/result_row.rs': file('3.8 KB', '1d ago', 'pub struct ResultRow {\n    pub highlighted: bool,\n    pub results_focused: bool,\n}'),
+    'src/theme/obsidian.rs': file('1.1 KB', '4d ago', 'pub const BACKGROUND: &str = "#131212";\npub const GOLD: &str = "#C9A462";'),
+    'src/theme/paper.rs': file('1.1 KB', '4d ago', 'pub const BACKGROUND: &str = "#F5F1EB";\npub const GOLD: &str = "#8F6620";'),
+    'src/main.rs': file('0.9 KB', '1d ago', 'fn main() {\n    let app = Palette::new();\n    app.run();\n}'),
+    'Cargo.toml': file('0.6 KB', '5d ago', '[package]\nname = "dwight-ui"\nedition = "2024"')
+  };
+  const DIRS = { '': ['src', 'Cargo.toml'], src: ['src/components', 'src/layout', 'src/theme', 'src/main.rs'] };
+  Object.keys(FILES).forEach(path => {
+    const dir = path.slice(0, path.lastIndexOf('/'));
+    if (path.split('/').length > 2) (DIRS[dir] ||= []).push(path);
+  });
+  const baseName = path => path.slice(path.lastIndexOf('/') + 1) || 'dwight-ui';
+  const parentOf = path => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  const act = (label, say, extra = {}) => ({ label, say, ...extra });
+  const trash = name => act('Move to Trash…', `Moved ${name} to Trash`, { danger: true, verb: 'Move to Trash', body: `“${name}” will be moved to the Trash.` });
+
+  function fileItem(path) {
+    const title = baseName(path);
+    if (DIRS[path]) return { id: path, title: `${title}/`, sub: `${DIRS[path].length} items`, icon: '/', tag: 'Folder', folder: true,
+      actions: [act('Open', '', { enter: true }), act(reveal(), `Revealed ${title}`), act('Copy Path', 'Path copied')] };
+    const f = FILES[path], ext = title.split('.').pop();
+    return { id: path, title, sub: path, icon: ext === 'toml' ? 'tm' : ext.slice(0, 2), tag: f.size, file: f,
+      actions: [act('Open', `Opened ${title}`), act(reveal(), `Revealed ${title}`), act('Open in Editor', `Opened ${title} in editor`), act('Copy Path', 'Path copied'), trash(title)] };
+  }
+
+  const app = (title, icon, running, extra = '') => ({ title, icon, running, extra, section: 'Applications', tag: 'Application' });
+  const command = (title, icon) => ({ title, icon, section: 'System', tag: 'Command' });
+  const ROOT_ITEMS = [app('Terminal', '>_', true, 'console'), app('TextEdit', 'Te', false), app('Notes', 'No', true), app('Visual Studio Code', 'VS', true, 'editor'), app('Safari', 'Sa', false, 'browser'), command('Mute', '♪'), command('Lock Screen', 'Lo'), command('Sleep', 'Sl')]
+    .map(item => ({ ...item, id: item.title, sub: item.running ? 'Running' : item.tag, detail: [['Kind', item.tag], ['Status', item.running ? 'Running' : item.section === 'System' ? 'Available' : 'Not running']] }));
+  function rootActions(item) {
+    if (item.section === 'System') return [act('Run', `Ran ${item.title}`)];
+    const quit = item.running ? [act('Quit', `Quit ${item.title}`), act('Force Quit…', `Force quit ${item.title}`, { danger: true, verb: 'Force Quit', body: `Unsaved changes in ${item.title} will be lost.` })] : [];
+    return [act('Open', `Opened ${item.title}`), act(reveal(), `Revealed ${item.title}`), act('Copy Path', 'Path copied'), ...quit];
+  }
+  function calculate(query) {
+    const q = query.replace(/^=\s*/, '').trim(), n = '(-?\\d+(?:\\.\\d+)?)';
+    const percent = q.match(new RegExp(`^${n}\\s*%\\s*of\\s*${n}$`, 'i')), math = q.match(new RegExp(`^${n}\\s*([+\\-*/×÷])\\s*${n}$`));
+    let value;
+    if (percent) value = percent[1] / 100 * percent[2];
+    else if (math) { const a = +math[1], b = +math[3]; value = { '+': a + b, '-': a - b, '*': a * b, '×': a * b, '/': a / b, '÷': a / b }[math[2]]; }
+    if (!Number.isFinite(value)) return null;
+    const shown = String(+value.toPrecision(12));
+    return { id: 'answer', hero: true, title: q, value: shown, sub: `${percent ? 'Percentage' : 'Arithmetic'} · Calculator`, detail: [['Expression', q], ['Result', shown]],
+      actions: [act('Copy', `Copied ${shown}`), act('Paste', `Pasted ${shown}`), act('Copy Full Expression', `Copied ${q} = ${shown}`)] };
+  }
+
+  const event = (day, time, title, sub, service, soon, calendar) => ({ id: title, section: day, time, title, sub, tag: soon ? `${service} · ${soon}` : service, icon: '31', calendar,
+    detail: [['When', `${day}, ${time}`], ['Calendar', calendar], ['Details', sub], ['Meeting', service]],
+    actions: [act('Join', `Joining ${title}`), act('Copy Link', 'Meeting link copied'), act('Open in Calendar', 'Opened in Calendar')] });
+  const EVENTS = [event('Today', '10:30 – 11:00', 'Weekly Architecture Sync', 'Backend Core · 6 attendees', 'Zoom', 'In 8m', 'Backend Core'), event('Today', '14:00 – 14:45', 'Design Review: Layout Engine', 'Product & Eng · Room 4B', 'Meet', '', 'Product & Eng'), event('Tomorrow', '09:00 – 09:30', '1:1 with Alex', 'Product & Eng · 2 attendees', 'Zoom', '', 'Product & Eng'), event('Tomorrow', '13:00 – 13:30', 'Index Rebuild Check-in', 'Backend Core · 4 attendees', 'Meet', '', 'Backend Core')];
+
+  const EMOJI = `😀 grinning Faces|😄 smile Faces|😂 joy Faces|😊 blush Faces|😍 heart_eyes Faces|😎 sunglasses Faces|🤔 thinking Faces|😴 sleeping Faces|😭 sob Faces|😡 rage Faces|🥳 partying_face Faces|😇 innocent Faces|😬 grimacing Faces|🤯 exploding_head Faces|🚀 rocket Objects|💡 bulb Objects|📌 pushpin Objects|📎 paperclip Objects|🔒 lock Objects|🔑 key Objects|🔍 mag Objects|📦 package Objects|📁 file_folder Objects|📅 date Objects|💻 computer Objects|⌨️ keyboard Objects|🎧 headphones Objects|☕ coffee Objects|🌱 seedling Objects|🔔 bell Objects|✅ white_check_mark Symbols|❌ x Symbols|⚠️ warning Symbols|❤️ heart Symbols|⭐ star Symbols|✨ sparkles Symbols|→ arrow_right Symbols|← arrow_left Symbols|∞ infinity Symbols|≈ approximately Symbols|≠ not_equal Symbols|π pi Symbols`
+    .split('|').map(entry => {
+      const [glyph, code, group] = entry.split(' '), point = `U+${glyph.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+      const title = code.replaceAll('_', ' ');
+      return { id: code, glyph, title, sub: `:${code}:`, tag: point, group, point, actions: [act('Paste', `Pasted ${glyph}`), act('Copy', `Copied ${glyph}`), act('Copy Shortcode', `Copied :${code}:`), act('Copy Codepoint', `Copied ${point}`)] };
     });
+
+  const matches = (item, q) => `${item.title} ${item.sub || ''} ${item.extra || ''}`.toLowerCase().includes(q.toLowerCase());
+  const SOURCES = {
+    root: { layouts: ['compact', 'list', 'preview'], placeholder: 'Search apps, commands or calculate', items(st) {
+      const q = st.q.trim(), answer = calculate(q);
+      if (answer) return [answer];
+      return ROOT_ITEMS.filter(item => `${item.title} ${item.extra || ''}`.toLowerCase().includes(q.toLowerCase())).map(item => ({ ...item, actions: rootActions(item) }));
+    } },
+    files: { layouts: ['preview', 'miller', 'list', 'compact'], placeholder: 'Search files', toggles: ['Files', 'Content'], items(st) {
+      const q = st.q.trim().toLowerCase();
+      if (st.toggle === 'Content') {
+        const paths = st.layout === 'miller' ? DIRS[st.cwd] : Object.keys(FILES);
+        return q ? paths.filter(path => FILES[path]?.lines.some(line => line.toLowerCase().includes(q))).map(fileItem) : [];
+      }
+      const paths = st.layout === 'miller' ? DIRS[st.cwd] : [...Object.keys(FILES), ...Object.keys(DIRS).filter(Boolean)];
+      return paths.map(fileItem).filter(item => (q.includes('/') ? item.id : item.title).toLowerCase().includes(q));
+    } },
+    calendar: { layouts: ['list', 'preview', 'compact'], placeholder: 'Filter events', toggles: ['All', 'Today', 'Tomorrow'], select: ['All calendars', 'Backend Core', 'Product & Eng'], items(st) {
+      return EVENTS.filter(e => matches(e, st.q.trim()) && (st.toggle === 'All' || e.section === st.toggle) && (st.select === 'All calendars' || e.calendar === st.select));
+    } },
+    emoji: { layouts: ['grid', 'list', 'compact'], placeholder: 'Search emoji and symbols', toggles: ['All', 'Faces', 'Objects', 'Symbols'], items(st) {
+      return EMOJI.filter(e => matches(e, st.q.trim().replaceAll(':', '')) && (st.toggle === 'All' || e.group === st.toggle));
+    } }
+  };
+  const SIZES = { compact: [680, 440], list: [760, 520], preview: [1040, 620], miller: [1120, 640], grid: [720, 480] };
+  const cap = word => word[0].toUpperCase() + word.slice(1);
+  const windows = [];
+
+  class Palette {
+    constructor({ anchor, title, source, layout, q = '', sel }) {
+      this.key = `w${windows.length}`;
+      this.src = SOURCES[source];
+      this.st = { layout, q, sel, toggle: this.src.toggles?.[0], select: this.src.select?.[0], cwd: 'src/layout', quick: false, status: '' };
+      this.focusState = ['miller', 'grid'].includes(layout) ? 'results' : 'search';
+      const block = document.createElement('div');
+      block.className = 'frame-block';
+      if (anchor) block.id = anchor;
+      block.innerHTML = `<div class="frame-label"><h3>${esc(title)}</h3><span class="dims"></span></div>
+        <section class="chassis win" aria-label="${esc(title)}"><header class="win-header"><div class="breadcrumb"></div>
+        <div class="search">${SEARCH_ICON}<div class="search-box"><input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${this.key}-results" aria-label="${esc(this.src.placeholder)}" placeholder="${esc(this.src.placeholder)}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="ghost" aria-hidden="true"></div></div></div>
+        <div class="filters">${this.src.toggles ? `<div class="segmented" role="group" aria-label="Filter">${this.src.toggles.map(t => `<button type="button" data-toggle="${t}">${t}</button>`).join('')}</div>` : ''}${this.src.select ? `<select aria-label="Calendar">${this.src.select.map(t => `<option>${esc(t)}</option>`).join('')}</select>` : ''}</div></header>
+        <div class="win-body"><div class="pane parent" aria-label="Parent folder"></div><div class="results" id="${this.key}-results" role="listbox" tabindex="0" aria-label="Results"></div><div class="pane preview"></div></div>
+        <div class="inspect"></div>
+        <footer class="win-footer"><div class="hints"></div><div class="status" role="status"></div><button type="button" class="actions-btn" aria-haspopup="menu" aria-expanded="false"></button></footer>
+        <div class="layer"></div></section>`;
+      this.block = block;
+      this.el = $('.win', block);
+      for (const [name, sel] of Object.entries({ input: 'input', ghost: '.ghost', results: '.results', parentPane: '.parent', preview: '.preview', body: '.win-body', hints: '.hints', status: '.status', actionsBtn: '.actions-btn', layer: '.layer', crumb: '.breadcrumb', inspect: '.inspect', dims: '.dims' })) this[name] = $(sel, sel === '.dims' ? block : this.el);
+      this.input.value = q;
+      this.bind();
+      $('#layouts').append(block);
+      windows.push(this);
+      new ResizeObserver(() => { if (this.measuredWidth !== block.clientWidth) this.render(); }).observe(block);
+      this.render();
+    }
+
+    bind() {
+      this.input.addEventListener('input', () => { Object.assign(this.st, { q: this.input.value, sel: null, quick: false }); this.render(); this.say(this.countText()); });
+      this.el.addEventListener('focusin', e => {
+        this.dims.classList.add('live-tag');
+        this.focusState = e.target === this.input ? 'search' : e.target === this.results ? 'results' : e.target.closest('.panel') ? 'panel' : e.target.closest('.scrim') ? 'dialog' : 'control';
+        if (this.focusState === 'search' || this.focusState === 'results') this.returnFocus = e.target;
+        this.paintFocus();
+      });
+      this.el.addEventListener('focusout', e => {
+        if (this.el.contains(e.relatedTarget)) return;
+        this.dims.classList.remove('live-tag');
+        if (this.panel && document.hasFocus()) this.closePanel(false);
+        if (this.focusState === 'control') { this.focusState = 'search'; this.paintFocus(); }
+      });
+      this.el.addEventListener('keydown', e => this.onKey(e));
+      this.results.addEventListener('mousedown', e => {
+        const option = e.target.closest('[data-i]');
+        if (option) { this.st.sel = this.items[+option.dataset.i].id; this.render(); }
+      });
+      this.results.addEventListener('dblclick', e => { if (e.target.closest('[data-i]')) this.runIndex(0); });
+      this.parentPane.addEventListener('click', e => { const row = e.target.closest('[data-dir]'); if (row) this.enter(row.dataset.dir); });
+      this.actionsBtn.addEventListener('mousedown', e => e.preventDefault());
+      this.actionsBtn.addEventListener('click', () => this.panel ? this.closePanel() : this.openPanel());
+      this.hints.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+      this.hints.addEventListener('click', e => { if (e.target.closest('button')) this.cycle(); });
+      $$('[data-toggle]', this.el).forEach(btn => btn.addEventListener('click', () => { this.st.toggle = btn.dataset.toggle; this.st.sel = null; this.render(); this.say(this.countText()); }));
+      $('select', this.el)?.addEventListener('change', e => { this.st.select = e.target.value; this.st.sel = null; this.render(); this.say(this.countText()); });
+    }
+
+    get item() { return this.items[this.index]; }
+    countText() { return `${this.items.length} ${this.items.length === 1 ? 'result' : 'results'}`; }
+    say(text) { this.status.textContent = text; this.status.title = text; }
+
+    render() {
+      const { st } = this, [width, height] = SIZES[st.layout];
+      this.measuredWidth = this.block.clientWidth;
+      const actual = Math.min(width, this.measuredWidth), effective = actual / prefs.scale;
+      this.band = effective >= 960 ? 'lg' : effective >= 720 ? 'md' : effective >= 560 ? 'sm' : 'xs';
+      this.panes = st.layout === 'miller' ? { lg: 3, md: 2 }[this.band] || 1 : st.layout === 'preview' && effective >= 720 ? 2 : 1;
+      this.items = this.src.items(st);
+      const found = this.items.findIndex(item => item.id === st.sel);
+      this.index = found >= 0 ? found : this.items.length ? 0 : -1;
+      st.sel = this.item?.id ?? null;
+      this.canQuick = this.panes === 1 && Boolean(this.item?.file || this.item?.detail || this.item?.folder);
+      if (!this.canQuick) st.quick = false;
+
+      Object.assign(this.el.style, { maxWidth: `${width}px`, height: st.layout === 'compact' ? 'auto' : `${height}px`, maxHeight: `${height}px` });
+      Object.assign(this.el.dataset, { layout: st.layout, band: this.band });
+      this.block.firstElementChild.style.maxWidth = `${width}px`;
+      this.dims.textContent = `${cap(st.layout)} · ${width} × ${st.layout === 'compact' ? '≤' : ''}${height}${actual < width ? ` · shown at ${Math.round(actual)} px` : ''}`;
+      this.body.dataset.panes = this.panes;
+      this.body.classList.toggle('flat', st.layout !== 'compact' && st.layout !== 'list');
+      this.body.classList.toggle('quick', st.quick);
+      this.ghost.innerHTML = `<i>${esc(st.q)}</i><span class="caret"></span>`;
+      $$('[data-toggle]', this.el).forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.toggle === st.toggle));
+
+      this.input.placeholder = st.layout === 'miller' ? 'Filter folder' : this.src.placeholder;
+      this.crumb.hidden = st.layout !== 'miller';
+      if (st.layout === 'miller') {
+        const parent = st.cwd ? `~/projects/dwight/apps/dwight-ui/${parentOf(st.cwd) ? `${parentOf(st.cwd)}/` : ''}` : '~/projects/dwight/apps/';
+        this.crumb.innerHTML = `<span>${esc(parent)}</span><b>${esc(baseName(st.cwd))}/</b>`;
+      }
+      this.parentPane.hidden = this.panes !== 3;
+      if (this.panes === 3) this.parentPane.innerHTML = st.cwd ? `<div class="pane-head"><b>${esc(baseName(parentOf(st.cwd)))}/</b></div>${DIRS[parentOf(st.cwd)].map(path =>
+        `<div class="parent-row ${path === st.cwd ? 'ancestor' : ''}" ${DIRS[path] ? `data-dir="${esc(path)}"` : ''}><span>${esc(baseName(path))}${DIRS[path] ? '/' : ''}</span>${DIRS[path] ? '<span class="chev" aria-hidden="true">›</span>' : ''}</div>`).join('')}` : '<div class="empty">Top of this folder</div>';
+
+      const scroll = this.results.scrollTop;
+      this.results.innerHTML = this.resultsHtml();
+      this.results.scrollTop = scroll;
+      this.results.classList.toggle('is-empty', !this.items.length);
+      this.preview.hidden = this.panes === 1 && !st.quick;
+      this.preview.innerHTML = this.preview.hidden ? '' : this.previewHtml(this.item);
+      const scroller = $('.preview-scroll', this.preview);
+      if (scroller && (scroller.scrollHeight > scroller.clientHeight || scroller.scrollWidth > scroller.clientWidth)) scroller.tabIndex = 0;
+      this.inspect.hidden = st.layout !== 'grid' || !this.item;
+      if (!this.inspect.hidden) this.inspect.innerHTML = `<span class="big">${this.item.glyph}</span><b>${esc(this.item.title)}</b><span>${this.item.point}</span><span>${esc(this.item.sub)}</span>`;
+      for (const node of [this.input, this.results]) {
+        if (this.item) node.setAttribute('aria-activedescendant', `${this.key}-o${this.index}`); else node.removeAttribute('aria-activedescendant');
+      }
+      this.reveal();
+      this.actionsBtn.innerHTML = `Actions ${keycaps('Mod+.')}`;
+      this.actionsBtn.disabled = !this.item;
+      this.paintFocus();
+    }
+
+    resultsHtml() {
+      const { st } = this;
+      if (!this.items.length) return `<div class="empty">${st.toggle === 'Content' && !st.q.trim() ? '<b>Search file contents</b>Type a word to find matching lines.' : `<b>No matches${st.q ? ` for “${esc(st.q)}”` : ''}</b>Check the spelling or change the filter.`}</div>`;
+      const wrap = (item, i, cls, html) => `<div class="item ${cls} ${i === this.index ? 'sel' : ''}" role="option" id="${this.key}-o${i}" data-i="${i}" aria-selected="${i === this.index}" ${item.glyph ? `aria-label="${esc(item.title)}"` : item.folder ? `aria-label="${esc(item.title)} folder"` : ''}>${html}</div>`;
+      if (st.layout === 'grid') return `<div class="tiles" role="presentation">${this.items.map((item, i) => wrap(item, i, 'tile', item.glyph)).join('')}</div>`;
+      const dense = st.layout === 'preview' || st.layout === 'miller', two = st.layout === 'list';
+      const groups = [];
+      let hero = '';
+      this.items.forEach((item, i) => {
+        if (item.hero) { hero = wrap(item, i, 'calc-card', `<div><div class="row-title">${esc(item.title)}</div><div class="row-note">${esc(item.sub)}</div></div><span class="calc-value">${esc(item.value)}</span>`); return; }
+        if (!groups.length || groups.at(-1).name !== item.section) groups.push({ name: item.section, rows: '' });
+        const narrow = this.band === 'xs', time = item.time && two && !narrow;
+        const sub = item.time && !time ? `${item.time} · ${item.sub}` : item.sub;
+        const note = two ? `<div class="row-note" title="${esc(sub)}">${esc(sub)}</div>` : '';
+        const tag = `${item.running ? '<span class="dot" aria-hidden="true"></span><span class="sr">Running, </span>' : ''}${narrow && !two ? '' : esc(item.tag || '')}`;
+        groups.at(-1).rows += wrap(item, i, `row ${dense ? 'dense' : ''} ${two ? 'two' : ''}`,
+          `${time ? `<span class="row-time">${item.time}</span>` : `<span class="row-icon ${item.glyph ? 'glyph' : ''}" aria-hidden="true">${esc(item.glyph || item.icon)}</span>`}<div class="row-main"><div class="row-title">${highlight(item.title, st.toggle === 'Content' ? '' : st.q.trim())}</div>${note}</div>${dense ? item.folder ? '<span class="chev" aria-hidden="true">›</span>' : '' : `<span class="row-tag">${tag}</span>`}`);
+      });
+      const heading = st.layout === 'miller' ? `<div class="pane-head"><b>${esc(baseName(st.cwd))}/</b><span>${this.items.length}</span></div>` : dense && !groups[0]?.name && !hero ? `<div class="pane-head"><b>Results</b><span>${this.items.length}</span></div>` : '';
+      const lists = groups.map(g => g.name ? `<div role="group" aria-label="${esc(g.name)}"><div class="section-lbl" aria-hidden="true">${esc(g.name)}</div>${g.rows}</div>` : `<div role="presentation">${g.rows}</div>`).join('');
+      return hero + (lists ? `<div class="surface" role="presentation">${heading}${lists}</div>` : '');
+    }
+
+    previewHtml(item) {
+      if (!item) return '<div class="empty">Select a result to preview it.</div>';
+      const head = right => `<div class="pane-head"><b title="${esc(item.id)}">${esc(item.title)}</b><span>${esc(right || '')}</span></div>`;
+      const region = (cls, html) => `<div class="preview-scroll" role="region" aria-label="Preview of ${esc(item.title)}"><div class="${cls}">${html}</div></div>`;
+      if (item.folder) return head(`${DIRS[item.id].length} items`) + region('', DIRS[item.id].map(path => `<div class="parent-row"><span>${esc(baseName(path))}${DIRS[path] ? '/' : ''}</span></div>`).join(''));
+      if (!item.file) return head(item.tag) + `<div class="preview-scroll" role="region" aria-label="Preview of ${esc(item.title)}"><dl class="detail">${(item.detail || [['Shortcode', item.sub]]).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`;
+      const f = item.file, ext = item.title.split('.').pop(), lang = { rs: 'Rust', md: 'Markdown', toml: 'TOML', png: 'PNG' }[ext];
+      const meta = `<div class="pane-meta"><span>${f.size} · Modified ${f.age}</span><span>${f.image ? '2080 × 1240' : 'UTF-8 · rw-r--r--'}</span></div>`;
+      if (f.image) return head(lang) + region('', '<svg class="wire" viewBox="0 0 520 310" fill="none" stroke="currentColor" role="img" aria-label="Two-pane wireframe"><rect x="1" y="1" width="518" height="308" rx="14"/><path d="M1 44h518M1 274h518M206 44v230M20 22h130M18 66h150M18 92h118M18 118h138M226 70h150M226 96h240M226 122h210M226 148h250"/></svg>') + meta;
+      const q = this.st.toggle === 'Content' ? this.st.q.trim().toLowerCase() : '';
+      const hit = q ? f.lines.findIndex(line => line.toLowerCase().includes(q)) : -1;
+      return head(lang) + region('code', f.lines.map((line, i) => `<div class="code-line ${i === hit ? 'hit' : ''}"><span class="ln">${i + 1}</span><span>${ext === 'rs' ? colorize(line) : esc(line)}</span></div>`).join('')) + meta;
+    }
+
+    paintFocus() {
+      this.el.dataset.focus = this.focusState;
+      const { item, focusState } = this, inResults = focusState === 'results', out = [];
+      const mode = prefs.vim === 'modal' ? `<span class="mode">${focusState === 'search' ? 'INSERT' : inResults ? 'NORMAL' : ''}</span>` : '';
+      if (focusState === 'panel') out.push(hint('Esc', 'Close'));
+      else if (focusState === 'dialog') out.push(hint('Esc', 'Cancel'));
+      else {
+        if (item) out.push(hint('Enter', item.actions[0].label, focusState !== 'control'));
+        if (inResults && this.st.layout === 'miller') {
+          if (this.st.cwd) out.push(hint('←', 'Parent'));
+          if (item) out.push(hint('→', item.folder ? 'Enter' : 'Open'));
+        }
+        if (inResults && this.canQuick) out.push(hint('Space', this.st.quick ? 'Close preview' : 'Preview'));
+        if (item?.actions[1]) out.push(hint('Shift+Enter', item.actions[1].label.replace(/ in .*/, '')));
+        const next = this.nextLayout();
+        out.push(`<button type="button" tabindex="-1" class="hint" title="Switch to ${next} layout">${keycaps('Mod+L')} ${cap(next)}</button>`);
+      }
+      this.hints.innerHTML = mode + out.slice(0, { lg: 5, md: 4, sm: 3, xs: 1 }[this.band]).join('');
+    }
+
+    reveal() {
+      const node = $('.item.sel', this.results);
+      if (!node) return;
+      const box = this.results.getBoundingClientRect(), r = node.getBoundingClientRect();
+      if (this.index === 0) this.results.scrollTop = 0;
+      else if (r.top < box.top) this.results.scrollTop -= box.top - r.top;
+      else if (r.bottom > box.bottom) this.results.scrollTop += r.bottom - box.bottom;
+    }
+    select(index) { if (this.items.length) { this.st.sel = this.items[Math.max(0, Math.min(this.items.length - 1, index))].id; this.render(); } }
+    columns() { return this.st.layout === 'grid' && this.items.length ? getComputedStyle($('.tiles', this.results)).gridTemplateColumns.split(' ').length : 1; }
+    moveRow(delta) { const next = this.index + delta * this.columns(); if (next >= 0 && next < this.items.length) this.select(next); }
+    nextLayout() { const all = this.src.layouts; return all[(all.indexOf(this.st.layout) + 1) % all.length]; }
+    cycle(layout = this.nextLayout()) {
+      if (layout === 'miller' && this.item) this.st.cwd = parentOf(this.item.id);
+      this.st.layout = layout; this.st.quick = false; this.render(); this.say(`${cap(layout)} layout`);
+    }
+    enter(dir, sel = null) {
+      Object.assign(this.st, { layout: 'miller', cwd: dir, q: '', sel, quick: false, toggle: 'Files' });
+      this.input.value = ''; this.render(); this.results.focus({ preventScroll: true }); this.say(`${baseName(dir)}/, ${this.countText()}`);
+    }
+    ascend() { if (this.st.cwd) this.enter(parentOf(this.st.cwd), this.st.cwd); }
+    runIndex(index) { if (this.item?.actions[index]) this.run(this.item.actions[index]); }
+    run(action) {
+      if (action.danger) return this.confirm(action);
+      if (action.enter) return this.enter(this.item.id);
+      const key = $('.keycap.ivory', this.hints);
+      if (key) { key.classList.add('pressed'); setTimeout(() => key.classList.remove('pressed'), 140); }
+      this.say(action.say);
+    }
+
+    openPanel() {
+      if (!this.item) return;
+      if (!this.el.contains(document.activeElement)) this.returnFocus = this.focusState === 'results' ? this.results : this.input;
+      else if (this.focusState === 'control') this.returnFocus = document.activeElement;
+      const actions = this.item.actions;
+      this.panel = { index: 0, actions };
+      this.layer.innerHTML = `<div class="panel" role="menu" tabindex="-1" aria-label="Actions for ${esc(this.item.title)}"><div class="panel-title" aria-hidden="true">${esc(this.item.title)}</div>${actions.map((a, i) => `${a.danger ? '<div class="rule" role="separator"></div>' : ''}<div class="act item ${a.danger ? 'danger' : ''}" role="menuitem" id="${this.key}-a${i}" data-a="${i}">${a.danger ? WARN_ICON : ''}<span>${esc(a.label)}</span><span class="key" aria-hidden="true"></span></div>`).join('')}</div>`;
+      const panel = this.layer.firstElementChild;
+      panel.addEventListener('mousedown', e => e.preventDefault());
+      panel.addEventListener('click', e => { const row = e.target.closest('[data-a]'); if (row) { this.panel.index = +row.dataset.a; this.runPanel(); } });
+      this.actionsBtn.setAttribute('aria-expanded', 'true');
+      this.paintPanel();
+      panel.focus({ preventScroll: true });
+    }
+    paintPanel() {
+      const panel = this.layer.firstElementChild;
+      $$('[data-a]', panel).forEach((row, i) => { row.classList.toggle('sel', i === this.panel.index); $('.key', row).innerHTML = i === this.panel.index ? keycaps('Enter', 'ivory') : ''; });
+      panel.setAttribute('aria-activedescendant', `${this.key}-a${this.panel.index}`);
+      $('.sel', panel).scrollIntoView({ block: 'nearest' });
+    }
+    closePanel(restore = true) {
+      const back = this.returnFocus;
+      this.panel = null; this.actionsBtn.setAttribute('aria-expanded', 'false');
+      if (restore) (back?.isConnected ? back : this.input).focus({ preventScroll: true });
+      else { this.focusState = back === this.results ? 'results' : 'search'; this.paintFocus(); }
+      this.layer.innerHTML = '';
+    }
+    runPanel() { const action = this.panel.actions[this.panel.index]; this.closePanel(); this.run(action); }
+
+    confirm(action) {
+      const back = this.returnFocus || this.input;
+      this.layer.innerHTML = `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="${this.key}-dt" aria-describedby="${this.key}-dd"><h4 id="${this.key}-dt">${WARN_ICON}${esc(action.verb)} ${esc(this.item.title)}?</h4><p id="${this.key}-dd">${esc(action.body)}</p><div class="btns"><button type="button" class="btn">Cancel</button><button type="button" class="btn danger">${esc(action.verb)}</button></div></div></div>`;
+      const [cancel, go] = $$('button', this.layer);
+      const close = () => { this.dialogClose = null; back.focus({ preventScroll: true }); this.layer.innerHTML = ''; };
+      this.dialogClose = () => { close(); this.say('Cancelled'); };
+      cancel.onclick = this.dialogClose;
+      go.onclick = () => { close(); this.say(`${action.say} (simulated)`); };
+      cancel.focus({ preventScroll: true });
+    }
+
+    onKey(e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      const mod = prefs.platform === 'mac' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+      const nav = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && { j: 1, k: -1 }[e.key.toLowerCase()];
+      const vertical = nav || (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && { ArrowDown: 1, ArrowUp: -1 }[e.key]);
+
+      if (this.dialogClose) {
+        if (e.key === 'Escape') { stop(); this.dialogClose(); }
+        else if (e.key === 'Tab') { stop(); const buttons = $$('button', this.layer); buttons[buttons[0] === document.activeElement ? 1 : 0].focus(); }
+        return;
+      }
+      if (this.panel) {
+        if (vertical) { this.panel.index = Math.max(0, Math.min(this.panel.actions.length - 1, this.panel.index + vertical)); this.paintPanel(); stop(); }
+        else if (e.key === 'Enter' && !e.shiftKey) { stop(); if (!e.repeat) this.runPanel(); }
+        else if (e.key === 'Escape' || (mod && e.key === '.')) { stop(); this.closePanel(); }
+        else if (e.key === 'Tab') stop();
+        return;
+      }
+
+      const inSearch = e.target === this.input, inResults = e.target === this.results, inPreview = Boolean(e.target.closest('.preview'));
+      const pendingG = this.pendingG; this.pendingG = 0;
+      if (mod && e.key === '.') { stop(); return this.openPanel(); }
+      if (mod && e.key.toLowerCase() === 'l') { stop(); return this.cycle(); }
+      if (e.key === 'Escape') { stop(); return this.escape(inSearch); }
+      if (e.key === 'Enter' && (inSearch || inResults || inPreview)) { stop(); if (!e.repeat) this.runIndex(e.shiftKey ? 1 : 0); return; }
+      if (!inSearch && !inResults) return;
+      if (vertical) { stop(); return this.moveRow(vertical); }
+      if (!inResults || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { stop(); return this.horizontal(e.key === 'ArrowLeft' ? -1 : 1, true); }
+      if (e.key === ' ' && this.canQuick) { stop(); this.st.quick = !this.st.quick; return this.render(); }
+      if (e.key.length !== 1) return;
+      stop();
+      if (prefs.vim !== 'off') {
+        if (e.key === 'j' || e.key === 'k') return this.moveRow(e.key === 'j' ? 1 : -1);
+        if (e.key === 'h' || e.key === 'l') return this.horizontal(e.key === 'h' ? -1 : 1, false);
+      }
+      if (prefs.vim === 'modal') {
+        if (e.key === 'i' || e.key === '/') this.input.focus({ preventScroll: true });
+        else if (e.key === 'G') this.select(this.items.length - 1);
+        else if (e.key === 'g') { if (pendingG && e.timeStamp - pendingG < 500) this.select(0); else this.pendingG = e.timeStamp; }
+        return;
+      }
+      this.input.focus({ preventScroll: true });
+      this.input.setRangeText(e.key, this.input.selectionStart, this.input.selectionEnd, 'end');
+      this.input.dispatchEvent(new Event('input'));
+    }
+    horizontal(direction, openLeaf) {
+      if (this.st.layout === 'grid') return this.select(this.index + direction);
+      if (direction < 0) { if (this.st.layout === 'miller') this.ascend(); }
+      else if (this.item?.folder) this.enter(this.item.id);
+      else if (openLeaf && this.st.layout === 'miller') this.runIndex(0);
+    }
+    escape(inSearch) {
+      if (this.st.quick) { this.st.quick = false; this.results.focus({ preventScroll: true }); return this.render(); }
+      if (prefs.vim === 'modal' && inSearch) return this.results.focus({ preventScroll: true });
+      if (this.st.q) { this.input.value = ''; Object.assign(this.st, { q: '', sel: null }); this.render(); return this.say('Search cleared'); }
+      document.activeElement.blur();
+      this.say('Dismissed (simulated). Click to reopen.');
+    }
+  }
+
+  [
+    { anchor: 'compact', title: 'Compact: calculator', source: 'root', layout: 'compact', q: '32% of 540' },
+    { title: 'Compact: apps and commands', source: 'root', layout: 'compact', q: 'te' },
+    { anchor: 'list', title: 'List: calendar', source: 'calendar', layout: 'list' },
+    { anchor: 'preview', title: 'Preview: file search', source: 'files', layout: 'preview', q: 're' },
+    { anchor: 'miller', title: 'Miller: folder browser', source: 'files', layout: 'miller', sel: 'src/layout/engine.rs' },
+    { anchor: 'grid', title: 'Grid: emoji and symbols', source: 'emoji', layout: 'grid', sel: 'rocket' }
+  ].forEach(config => new Palette(config));
+
+  const staticRow = (icon, title, tag, cls = '') => `<div class="item row ${cls}"><span class="row-icon" aria-hidden="true">${esc(icon)}</span><div class="row-main"><span class="row-title">${title}</span></div><span class="row-tag">${tag}</span></div>`;
+  const te = '<span class="match">Te</span>';
+  const buttons = (...labels) => `<div class="btns">${labels.map((label, i) => `<button type="button" class="btn ${label.startsWith('!') ? 'danger' : ''} ${label.startsWith('*') ? 'ring' : ''}" data-say="${esc(label.replace(/^[!*]/, ''))}">${esc(label.replace(/^[!*]/, ''))}</button>`).join('')}</div>`;
+  const surface = html => `<div class="surface">${html}</div>`;
+  const current = (cls = 'sel') => surface(staticRow('>_', `${te}rminal`, 'Application', cls) + staticRow('Te', `${te}xtEdit`, 'Application', cls === 'stale' ? cls : ''));
+  const STATES = () => [
+    { title: 'Connecting', q: 'te', status: 'Connecting…', note: 'Typing works from the first frame. The draft stays if Enter is pressed too soon.' },
+    { title: 'Searching, no rows', q: 'te', body: '<div class="empty">Searching…</div>', note: 'Do not draw rows that cannot be selected.' },
+    { title: 'Updating old rows', q: 'term', body: current('stale'), status: 'Updating…', note: 'Old rows have no highlight or ivory key because they cannot run.' },
+    { title: 'Pending Enter expired', q: 'te', body: current(), hints: hint('Enter', 'Open', true), status: 'Press Enter to run', note: 'The first press expired after 100 ms, so running needs a new press.' },
+    { title: 'No matches', q: 'invocie', body: `<div class="empty"><b>No matches for “invocie”</b>Search files instead.</div>${surface(staticRow('/', 'Search Files for “invocie”', 'Command', 'sel'))}`, hints: hint('Enter', 'Search Files', true), note: 'A permitted fallback is a normal, highlighted result.' },
+    { title: 'Partial failure', q: 'te', body: `${current()}<div class="notice">${'<b>File Search didn’t respond</b>'}Apps and commands are ready to use.${buttons('Retry')}</div>`, hints: hint('Enter', 'Open', true), status: '2 results', note: 'Keep valid results and name the source that failed.' },
+    { title: 'Permission denied', q: '32% of 540', body: `<div class="notice">${prefs.platform === 'mac' ? '<b>Dwight can’t paste into Notes</b>Allow Accessibility access to paste, or copy the answer.' : '<b>Dwight can’t paste into this window</b>Your desktop did not provide a paste target.'}${prefs.platform === 'mac' ? buttons('*Copy instead', 'Open Settings') : buttons('*Copy instead')}</div>`, note: 'Focus stays on an explicit choice. Dwight never pastes elsewhere.', focus: 'control' },
+    { title: 'Reconnecting', q: 'te', body: current('stale'), status: 'Reconnecting…', note: 'Search stays editable. Old rows return only when current.' },
+    { title: 'Shortcut conflict', crumb: 'Set up Dwight', body: `<div class="notice">${prefs.platform === 'mac' ? '<b>Spotlight already uses ⌘Space</b>Turn off its shortcut in System Settings, then retry.' : '<b>Ctrl+Shift+K isn’t available</b>Choose another shortcut or open Dwight from the app launcher.'}${buttons('*Retry', 'Change shortcut', 'Skip')}</div>`, note: 'Skip keeps Dwight available through its command and launcher.', focus: 'control' },
+    { title: 'Confirmation', q: 'terminal', body: `<div class="dialog"><h4>${WARN_ICON}Force Quit Terminal?</h4><p>Unsaved changes in Terminal will be lost.</p>${buttons('*Cancel', '!Force Quit')}</div>`, hints: hint('Esc', 'Cancel'), note: 'Cancel receives focus first. Try Force Quit in the live Compact view.', focus: 'control' },
+    { title: 'Modal Normal, no matches', q: 'zzz', body: '<div class="empty empty-ring ring"><b>No matches for “zzz”</b></div>', hints: `<span class="mode">NORMAL</span>${hint('i', 'Edit search')}`, note: 'The empty pane keeps a visible focus ring.', focus: 'results' },
+    { title: 'Normal window fallback', q: 'te', body: current(), hints: hint('Enter', 'Open', true), note: 'Used when a compositor cannot provide an overlay. Corners are square and the surface is opaque.', decorated: true }
+  ];
+  const miniCard = s => `<article class="card"><h3>${esc(s.title)}</h3><div class="chassis mini ${s.decorated ? 'decorated' : ''}" data-focus="${s.focus || 'search'}">${s.decorated ? '<div class="titlebar"><span>Dwight</span><span aria-hidden="true">— □ ×</span></div>' : ''}<div class="win-header">${s.crumb ? `<b>${esc(s.crumb)}</b>` : `<div class="search">${SEARCH_ICON}<div class="search-box">${esc(s.q)}${s.focus ? '' : '<span class="caret"></span>'}</div></div>`}</div><div class="win-body">${s.body || ''}</div><div class="win-footer"><div class="hints">${s.hints || ''}</div><div class="status" role="status">${esc(s.status || '')}</div></div></div><p>${esc(s.note)}</p></article>`;
+  const renderStates = () => { $('#stateCards').innerHTML = STATES().map(miniCard).join(''); };
+  document.addEventListener('click', e => {
+    const button = e.target.closest('[data-say]');
+    if (button) $('.status', button.closest('.mini')).textContent = `${button.dataset.say} selected`;
   });
 
-  document.querySelectorAll('[data-pop-toggle]').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const target = document.getElementById(btn.dataset.popToggle);
-      const willOpen = !target.classList.contains('open');
-      document.querySelectorAll('.action-popover').forEach(p => p.classList.remove('open'));
-      if (willOpen) target.classList.add('open');
-    });
+  const form = (title, crumb, body, foot, note) => `<article class="card"><h3>${title}</h3><div class="chassis mini"><div class="win-header"><b>${crumb}</b></div>${body}<div class="win-footer"><div class="hints">${foot}</div><div class="status" role="status"></div></div></div><p>${note}</p></article>`;
+  $('#inputCards').innerHTML = [
+    form('Snippet fields', 'Snippets › Thank you', '<form class="form" id="snippet" novalidate><label for="snippetName">Name</label><input class="field" id="snippetName" value="Alex" autocomplete="off" aria-describedby="snippetErr"><div class="err" id="snippetErr" role="alert"></div><div class="out"><small>Preview</small><span id="snippetOut"></span></div></form>', '<span data-key="Enter" data-label="Copy"></span>', 'Clear the name and press Enter to see the field error.'),
+    form('Quicklink prompt', 'Quicklinks › Dwight issues', '<form class="form" id="quicklink"><label for="linkQuery">Search query</label><input class="field" id="linkQuery" value="a&amp;b" autocomplete="off"><div class="out"><small>Opens on github.com</small><span class="url" id="linkOut"></span></div><div><button class="btn" type="submit">Open</button></div></form>', '<span data-key="Enter" data-label="Open"></span>', 'Typing updates the encoded URL without contacting the site.'),
+    form('Snippet editor error', 'Snippets › Edit', '<form class="form" onsubmit="return false"><label for="keyword">Keyword</label><input class="field" id="keyword" value="ty" aria-invalid="true" aria-describedby="keywordErr"><div class="err" id="keywordErr">“ty” is already used by Thank you. Choose another keyword.</div></form>', '', 'The message names the conflict and stays beside its field.'),
+    form('Audio mixer', 'System › Audio', `<div class="win-body"><div class="surface">${[['Output', 40], ['Music', 65], ['Browser', 20]].map(([name, value]) => `<label class="slider"><span>${name}</span><input type="range" min="0" max="100" value="${value}"><output>${value}%</output></label>`).join('')}</div></div>`, '<span data-key="←" data-label="Lower"></span><span data-key="→" data-label="Raise"></span>', 'Tab reaches each slider. Arrow keys change its value.'),
+    form('AI Chat', 'AI Chat', '<div class="form"><div class="chat-log" id="chatLog" role="log" aria-label="Conversation" tabindex="0"></div><label for="composer">Local · example-model</label><textarea class="field" id="composer" rows="2" placeholder="Ask a question"></textarea><div class="btns" style="margin:0"><button class="btn" type="button" id="chatSend">Send</button><button class="btn" type="button" id="chatCopy">Copy Response</button><button class="btn" type="button" id="chatRetry">Retry</button><button class="btn" type="button" id="chatNew">New Chat</button></div></div>', '<span id="chatHints"></span>', 'Send a message, then stop the simulated reply to see a partial response.'),
+    form('First remote send', 'AI Chat › Example provider', `<div class="win-body"><div class="notice"><b>Send this conversation to Example provider?</b>It will receive your message and the earlier turns in this chat. It will not receive files, clipboard contents or contacts.${buttons('Cancel', 'Continue')}</div></div>`, '', 'Ask before the first send. Changing providers starts a new conversation.')
+  ].join('');
+
+  const statusOf = node => $('.status', node.closest('.mini'));
+  const snippetName = $('#snippetName'), snippetErr = $('#snippetErr');
+  const renderSnippet = () => { $('#snippetOut').textContent = `Hi ${snippetName.value || '{name}'}, thanks for the update!`; snippetErr.textContent = ''; snippetName.removeAttribute('aria-invalid'); };
+  snippetName.addEventListener('input', renderSnippet);
+  $('#snippet').addEventListener('submit', e => {
+    e.preventDefault();
+    const valid = snippetName.value.trim();
+    if (!valid) { snippetErr.textContent = 'Enter a name.'; snippetName.setAttribute('aria-invalid', 'true'); }
+    statusOf(snippetName).textContent = valid ? 'Copied (simulated)' : '';
   });
-  document.addEventListener('click', () => {
-    document.querySelectorAll('.action-popover').forEach(p => p.classList.remove('open'));
-  });
+  const linkQuery = $('#linkQuery');
+  const renderLink = () => { $('#linkOut').textContent = `https://github.com/bcbogdan/dwight/issues?q=${encodeURIComponent(linkQuery.value)}`; $('#quicklink button').disabled = !linkQuery.value.trim(); };
+  linkQuery.addEventListener('input', renderLink);
+  $('#quicklink').addEventListener('submit', e => { e.preventDefault(); if (linkQuery.value.trim()) statusOf(linkQuery).textContent = 'Opened (simulated)'; });
+  $$('.slider input').forEach(input => input.addEventListener('input', () => { input.nextElementSibling.value = `${input.value}%`; }));
+
+  const composer = $('#composer'), chatLog = $('#chatLog'), chatSend = $('#chatSend');
+  const REPLY = 'Miller shows the parent folder, current folder and a preview together. On a narrow display, Dwight hides the parent first. The breadcrumb still shows where you are.';
+  let stream = null, lastReply = null;
+  function bubble(who, text) {
+    const node = document.createElement('div'), label = document.createElement('small'), content = document.createElement('span');
+    node.className = `bubble ${who === 'You' ? 'you' : ''}`; label.textContent = who; content.textContent = text;
+    node.append(label, content); chatLog.append(node); chatLog.scrollTop = chatLog.scrollHeight;
+    return node;
+  }
+  function chatControls() {
+    chatSend.textContent = stream ? 'Stop' : 'Send';
+    $('#chatCopy').disabled = $('#chatRetry').disabled = Boolean(stream) || !lastReply;
+    $('#chatHints').innerHTML = stream ? '' : `<span class="hints">${hint('Enter', 'Send', true)}${hint('Shift+Enter', 'New line')}</span>`;
+    statusOf(composer).textContent = stream ? 'Replying…' : '';
+  }
+  function stopReply(partial) {
+    clearInterval(stream); stream = null;
+    if (partial && lastReply) lastReply.firstChild.textContent = 'Dwight · Stopped · partial reply';
+    chatControls();
+  }
+  function startReply() {
+    const words = REPLY.split(' '); let count = 0;
+    lastReply = bubble('Dwight', '');
+    stream = setInterval(() => {
+      lastReply.lastChild.textContent = words.slice(0, ++count).join(' ');
+      chatLog.scrollTop = chatLog.scrollHeight;
+      if (count === words.length) stopReply(false);
+    }, 90);
+    chatControls();
+  }
+  function send() {
+    if (stream || !composer.value.trim()) return;
+    bubble('You', composer.value.trim()); composer.value = ''; startReply();
+  }
+  chatSend.addEventListener('click', () => { if (stream) stopReply(true); else send(); });
+  composer.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat) send(); } });
+  $('#chatRetry').addEventListener('click', () => { lastReply.remove(); startReply(); });
+  $('#chatCopy').addEventListener('click', () => { statusOf(composer).textContent = 'Response copied (simulated)'; });
+  $('#chatNew').addEventListener('click', () => { stopReply(false); lastReply = null; chatLog.textContent = ''; chatControls(); composer.focus(); });
+  bubble('You', 'What happens to Miller on a small display?');
+  lastReply = bubble('Dwight · Stopped · partial reply', 'Miller shows the parent folder, current folder');
+
+  function renderFoundations() {
+    const styles = getComputedStyle(root);
+    $('#swatches').innerHTML = [['Background', 'bg'], ['Surface', 'surface'], ['Selection', 'selection'], ['Text', 'text'], ['Secondary', 'text-dim'], ['Mustard', 'gold'], ['Focus', 'focus'], ['Danger', 'danger'], ['Beet', 'beet']].map(([name, token]) => `<div class="swatch"><div class="swatch-chip" style="background:var(--${token})"></div><span class="swatch-name">${name}</span><span class="swatch-hex">${styles.getPropertyValue(`--${token}`).trim()}</span></div>`).join('');
+    $('#focusGuide').innerHTML = staticRow('A', 'Highlighted, search focused', '', 'sel') + staticRow('B', 'Highlighted, results focused', '', 'sel ring') + staticRow('C', 'Other result', '') + staticRow('D', 'Old result, cannot run', '', 'stale');
+    $('#keyGuide').innerHTML = [['Enter', 'ivory', 'Current primary action, one per window'], ['Mod+.', '', 'Open actions'], ['Ctrl+J', '', 'Next result'], ['Ctrl+K', '', 'Previous result'], ['Enter', 'pressed', 'Pressed']].map(([keys, look, label]) => `<div class="key-line">${keycaps(keys, look)}<span>${label}</span></div>`).join('');
+  }
+  function refresh() {
+    renderFoundations(); renderStates(); renderSnippet(); renderLink(); chatControls();
+    $$('[data-key]').forEach(node => { node.innerHTML = hint(node.dataset.key, node.dataset.label, node.dataset.key === 'Enter'); });
+    windows.forEach(win => { if (win.panel) win.closePanel(false); win.render(); });
+  }
+
+  const setting = (id, apply) => $(id).addEventListener('change', e => { apply(e.target.value, e.target); refresh(); });
+  $$('[data-set-theme]').forEach(button => button.addEventListener('click', () => {
+    root.dataset.theme = button.dataset.setTheme;
+    $$('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', b === button));
+    refresh();
+  }));
+  setting('#setContrast', value => { root.dataset.contrast = value; });
+  setting('#setScale', value => { prefs.scale = +value; root.style.setProperty('--ts', value); });
+  setting('#setWidth', value => { if (value) root.style.setProperty('--display', value); else root.style.removeProperty('--display'); });
+  setting('#setPlatform', value => { prefs.platform = value; });
+  setting('#setVim', value => { prefs.vim = value; });
+  setting('#setMotion', (_, box) => { root.classList.toggle('reduce-motion', box.checked); document.documentElement.style.scrollBehavior = box.checked ? 'auto' : ''; });
+
+  $('#setPlatform').value = prefs.platform;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('#setMotion').checked = true; root.classList.add('reduce-motion'); document.documentElement.style.scrollBehavior = 'auto'; }
+  if (matchMedia('(prefers-contrast: more)').matches) { $('#setContrast').value = 'high'; root.dataset.contrast = 'high'; }
+  refresh();
 })();
 </script>
 </body>
