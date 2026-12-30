@@ -13,6 +13,7 @@ A client connects to `dwightd`, negotiates a version and sends requests. Interac
 - **Framing:** Client protocol v1 uses JSON-RPC 2.0, one UTF-8 message per frame, prefixed by a four-byte big-endian byte count. Reject frames above 8 MiB before allocating the body. Page large result sets and chunk large previews. The [native plugin protocol](PLUGINS.md#native-transport-and-example) is versioned independently.
 - **Handshake:** `initialize` is the first request. The client offers supported versions and features; the daemon returns the highest common version and agreed features. Only send negotiated event types. On incompatible versions, return `unsupported_version` with supported versions and close. Show an update/restart instruction; never replace a running daemon automatically to satisfy a mismatched client.
 - **Requests:** `search`, `command.invoke`, `action.execute`, `preview.fetch`, `plugins.list`. `ui.open` and `ui.focus` are explicit, policy-checked requests. Return `ui_unavailable` when an eligible GUI cannot be reached.
+- **Ranking diagnostics:** A local CLI with negotiated `search.explain` support may send `search` with `explain: true`. Return [ranking details](SEARCH.md#explaining-a-ranking) only for permitted local catalog matches. Reject unsupported requests with `unsupported_feature` and unauthorized requests with `permission_denied`. Ordinary search responses omit diagnostics.
 
 ## Session state and streaming
 
@@ -27,7 +28,7 @@ The **revision** identifies which query a response belongs to. The **sequence** 
 
 1. **Open and navigate.** `session.open` returns a `session_id` and a full active-view snapshot. `session.push`, `session.pop` and `session.set_layout` return a fresh snapshot with a new `view_id` for each activation, including a return to a previous view. Preserve the prior query on the stack. `session.close` or disconnect releases the session and cancels outstanding reads.
 
-2. **Query.** For each committed edit, the client increments `revision` within the active view and sends `session.query` with the full text. The daemon rejects older revisions. The initial response is a snapshot at `sequence: 0`, possibly empty and loading. Only apply responses for the latest `(session_id, view_id, revision)`.
+2. **Query.** If the user types before `session.open` returns, keep the draft locally. When the matching session opens, preserve the draft and send its latest committed text once. Ignore a late open after dismissal and close the abandoned session. For each subsequent committed edit, increment `revision` within the active view and send `session.query` with the full text. The daemon rejects older revisions. The initial response is a snapshot at `sequence: 0`, possibly empty and loading. Only apply responses for the latest `(session_id, view_id, revision)`.
 
 3. **Update.** The daemon merges complete plugin snapshots into the active view. Each `view.patch` carries the same three identifiers, the next consecutive `sequence` and ordered operations: upsert or remove by stable item key, replace display order, or update loading, widget and error state. Keys include plugin, command and item ID. Apply each patch atomically. Ignore duplicates; on a gap, suspend actions and request `session.snapshot`. The replacement snapshot includes the last applied sequence; resume with the next sequence.
 

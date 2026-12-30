@@ -14,13 +14,26 @@ The daemon combines a local index with results from permitted providers.
 - **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
 - **Live providers:** A command may declare `[commands.root]` with `mode`, `prefix`, `min_chars`, `limit`, `deadline_ms` and `ranking`. Default `mode = "off"` indexes only metadata. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access.
 - **Routing:** Resolve the longest explicit prefix first (`= ` calculator, `f ` files, `: ` emoji, `> ` system commands). Reject duplicate trigger assignments. A prefix routes exclusively to that permitted provider; a denied or unavailable provider never falls through to another. Apply `min_chars` to the remaining text in grapheme clusters. For regular searches, apply policy before sending text to any live provider. Empty queries run only explicitly enabled widgets.
-- **Scheduling:** Call `query` with `scope = "root"`, the active root layout and the remaining budget. Here the provider supplies rows to Root Search; its own `supported_layouts` apply only when opening its dedicated view. Use defaults of two characters, ten items and 50 ms for declared providers unless overridden. Enforce the limit and deadline in the daemon, cancel superseded reads and discard late replies. Publish available results immediately. Mark `local_complete` once the manifest/app index and eligible local calculator have finished or hit their deadlines. External providers do not delay this marker or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
+
+### Scheduling live providers
+
+For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the selected local sources finish or hit their deadlines. External providers never delay this marker or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
+
+For unprefixed third-party searches, wait for **100 ms without another edit** before sharing the query. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
+
+Call `query` with `scope = "root"`, the active root layout and the remaining budget. The provider's `supported_layouts` apply when opening its dedicated view. The initial limits are:
+
+| Limit | Behavior |
+|---|---|
+| Per provider | Default to two characters, ten rows and 50 ms unless overridden. Start the deadline when the provider becomes eligible after any typing delay. Queue time counts. |
+| Third-party work per revision | Run at most four calls concurrently and merge at most 20 third-party rows. Dispatch in configured order. Enforce the cap in that order even when replies arrive out of order. |
+| Late work | Skip expired queued calls. Ignore stale replies and report partial results on timeout. A slow provider cannot hold up an app launch. |
 
 ### Ranking and fallback actions
 
 | `ranking` | Merge rule |
 |---|---|
-| `host` | Run `nucleo` once over title, aliases and keywords of unfiltered candidates. Apply SQLite frecency only for local clients with history enabled. |
+| `host` | Match titles, aliases and keywords with `nucleo`. Apply [local ranking history](#learning-from-selections) only to eligible app and command matches. |
 | `provider` | Preserve provider order in its labeled section, without re-filtering or comparing scores across plugins. |
 | `answer` | Accept at most one exact answer, including its original expression and value. Place it in the hero slot without fuzzy filtering. `32% of 540` therefore retains `172.8`. |
 
@@ -28,6 +41,26 @@ Show an exact answer first, then host matches, then provider sections in configu
 
 - **Root Widget Slot:** Optional compact cards at the top of Root Search when the input is empty (e.g., [Calendar](UTILITIES.md#calendar)’s next meeting countdown).
 - **Fallback Commands:** Configurable bottom fallback actions when no strong match exists (e.g., "Search Files for `<query>`", web search templates).
+
+### Matching a large catalog
+
+At index time, normalize searchable fields and precompute inexpensive character filters. At query time, discard only candidates that cannot match under the same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
+
+Apply the same approach to indexed filenames. Keep file contents, media decoding and remote lookups out of this pass. Verify the optimized order against an exhaustive match on the [benchmark fixtures](PERFORMANCE.md#benchmark-protocol), including accents, mixed case and non-Latin text.
+
+### Learning from selections
+
+For example, someone who regularly chooses Terminal for `ter` may prefer it over another matching app. Track two independent signals: **frecency** combines frequency and recency across queries; **query affinity** reflects which result the user chooses for a particular prefix. Both decay over time. An explicit alias match takes precedence over learned preferences.
+
+Only learn from successful, explicit desktop selections of installed apps and non-sensitive static commands. For affinity, store the matched catalog field ID and normalized prefix length, scoped to the selected item. Forget that association if the field changes. Skip free-form fuzzy input that cannot be represented this way. Do not retain raw queries, paths, arguments or private content. Keep ranking inputs in memory and persist updates to local SQLite off the input path.
+
+The local CLI receives personalized results for permitted catalog entries without training the ranker. MCP neither reads nor updates history. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes both signals from ranking. Clearing history also erases both stores and discards queued writes.
+
+### Explaining a ranking
+
+The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same matcher, ranking inputs and tie-breaks as local catalog search. For each returned row, show its stable ID, matched field, match class, priority, lexical score, frecency and affinity contributions, final score and tie-break key. Include the catalog generation so two runs can be compared. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
+
+Calculate these details from the actual scoring pass. Do not launch live providers, reveal filtered candidates, expose the stored history or record an explanation in logs. Scores apply within host-ranked results; exact answers and provider sections follow the [placement rules](#ranking-and-fallback-actions).
 
 ## App Launcher
 
@@ -56,6 +89,16 @@ Search by name, browse a directory or opt into content search.
 - **Root Search Integration:** Contributes top files/folders when query length ≥ 2. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
+
+### Rebuilding an index
+
+The app and filename indexes each have a published generation. A search reads one consistent snapshot of each index it uses. A filesystem rescan must leave the current generation searchable.
+
+1. A worker builds a replacement from the current roots and exclusions. Track changes that arrive during the scan in a bounded queue. Coalesce repeated rescan requests.
+2. Reconcile queued additions, renames and deletions before publishing. If the queue overflows, the scan fails or the scope changes, discard the incomplete replacement and schedule a fresh scan with backoff. Keep serving the last valid data under current permissions.
+3. Atomically replace the published generation and apply subsequent events to it. Drop late results from retired generations, refresh affected views and invalidate stale paging cursors. Keep the selected key when it still exists. Reclaim old snapshots when readers finish.
+
+Revocation takes effect immediately, even during a scan. Remove affected rows and cached previews, cancel pending actions and recheck targets on dispatch. If no index exists yet, report indexing progress and let other sources answer.
 
 ### Switching files during a lazy preview
 

@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.9** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.10** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The daemon, clients, built-in modules, configuration, SDK v2 and performance targets are planned.
 
@@ -17,6 +17,8 @@ One local daemon owns search and permissions. A native [Rune](https://github.com
 ![The Rune palette, CLI and MCP adapter share a local daemon that manages search, permissions, plugins and OS adapters.](docs/images/architecture.svg)
 
 [See how the three clients share `dwightd`](docs/ARCHITECTURE.md#three-clients-one-daemon), including a calculation with and without a desktop.
+
+The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette) while the daemon connects. The daemon searches in-memory snapshots and keeps the previous index available [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
 
 ### 2.2 Daemon & Transport Specification (`dwightd`)
 
@@ -88,6 +90,8 @@ One local daemon owns search and permissions. A native [Rune](https://github.com
 
 <a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) ranks commands, answers and files alongside <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[installed apps](docs/SEARCH.md#app-launcher).
 
+Local matches appear before slow providers finish. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
+
 ### 5.2 File Search (`plugins/file-search` — `@builtin/file-search`)
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
@@ -151,6 +155,8 @@ One local daemon owns search and permissions. A native [Rune](https://github.com
 [Configure shortcuts, plugins and MCP grants](docs/CONFIGURATION.md#example-configuration) while keeping [private state local](docs/CONFIGURATION.md#settings-and-local-data).
 
 ## 8. Performance Budgets & Non-Functional Targets
+
+Target a warm, input-ready palette in under 30 ms at P95. Measure local search while [providers are slow and indexes are rebuilding](docs/PERFORMANCE.md#responsiveness-under-load).
 
 [Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
 

@@ -16,7 +16,9 @@ Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#defau
 
 **Local data:** Install binaries and manifests under `plugins/<plugin-id>/` and give each plugin a separate `data/<plugin-id>/`. Keep approvals, live-query consent, UI-saved layout preferences, indexes and history in local state outside the dotfile. Copying a config file never transfers native plugin trust.
 
-**Private data:** `history_enabled` controls ranking history only. Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
+**Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). Clear Ranking History deletes both from memory and SQLite, including pending updates. This setting is independent of calculator and clipboard history.
+
+**Private data:** Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
 
 **Plugin settings:** A manifest may declare `settings_schema` and defaults. Merge overrides from `[plugins."<plugin-id>".settings]`, validate against the schema and send only that plugin's settings during initialization. Reject invalid overrides with field-level diagnostics. Reinitialize affected plugins after a valid settings change.
 

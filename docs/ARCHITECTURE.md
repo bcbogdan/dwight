@@ -4,7 +4,7 @@
 
 The [palette](PALETTE.md), [CLI](CLI.md) and [MCP adapter](MCP.md) share one local daemon. `dwightd` owns indexing, ranking, plugin execution, policy and configuration. It authorizes each operation, then routes it to the process that owns the OS integration.
 
-[Startup and recovery](#startup-and-recovery) · [OS ownership](#os-ownership) · [Cargo workspace](#cargo-workspace) · [Platform support](#platform-support)
+[Startup and recovery](#startup-and-recovery) · [Opening the palette](#opening-the-palette) · [OS ownership](#os-ownership) · [Cargo workspace](#cargo-workspace) · [Platform support](#platform-support)
 
 ## Three clients, one daemon
 
@@ -20,6 +20,20 @@ The clients use the same [local RPC protocol](PROTOCOL.md). Alternative clients 
 
 - **Lifecycle:** When launch at login is enabled, the OS starts `dwightd` and a hidden `dwight-ui` in the user's graphical session. The UI registers the shortcut as soon as it starts. Otherwise launch Dwight manually; CLI and MCP calls can start the daemon alone. `dwight ui open` may start the UI in an active desktop session. Ordinary headless calls never start it.
 - **Recovery:** Hold one daemon lock per user and one UI lock per graphical session. A second launch forwards its intent to the existing instance. The login supervisor restarts crashed processes with backoff, stopping after three failures in a minute. Disable automatic restart on intentional quit. On a daemon restart the UI reconnects; on a UI restart discard pending focus, paste and confirmation requests. Never repeat an interrupted mutation.
+
+## Opening the palette
+
+Press `Cmd+Space` and immediately type `term`. The palette must accept the four characters even if the app catalog is refreshing. The UI can draw and edit locally while the daemon establishes the session.
+
+1. **Show the first frame.** Keep the hidden Rune window, fonts and layout ready. On the shortcut, capture the focus target, request focus and draw a fresh search field. Start `session.open` in parallel. Never wait for RPC, disk, plugins or a network response to draw. Reuse presentation resources only; never show the previous session's rows, previews or private widgets.
+2. **Search the current snapshot.** `dwight-ui` owns input and selection. Once the session is ready, send the [current draft](PROTOCOL.md#session-state-and-streaming). `dwightd` searches the published in-memory catalog with the caller's current permissions. Only results for the active view and revision can be selected for execution.
+3. **Refresh in the background.** After the first frame, refresh stale sources such as running-app indicators and enabled widgets. Compare source versions or visible fields before sending patches. An unchanged refresh should produce no redraw. A change must preserve the caret and pinned selection.
+
+### Keeping work off the input path
+
+`dwightd` serializes updates to each session. Workers return versioned results; only the session owner can merge them and assign outgoing sequence numbers. Check the active revision and grants again when work completes. Never hold a session lock across a plugin call, filesystem scan or SQLite write.
+
+Reserve capacity for input, cancellation and explicit actions. Bound background concurrency for [live providers](SEARCH.md#scheduling-live-providers), previews and [index rebuilds](SEARCH.md#rebuilding-an-index). When the UI is hidden, stop frame production and wake for OS events or the next scheduled deadline. See [measurements under load](PERFORMANCE.md#responsiveness-under-load).
 
 ## OS ownership
 
@@ -78,6 +92,7 @@ macOS is the first desktop target. Linux is the next portability target, with Wa
 
 - **Shared Rust code:** Keep search, ranking, policy, sessions, command IDs, layout definitions and plugin behavior in the shared crates. The daemon, CLI and MCP adapter must build and run without Rune, a display server or an active desktop session. `dwight calc` must work over SSH with no desktop integration installed.
 - **Build-time selection:** `dwight-os` defines small interfaces for app catalogs, launch, file operations and system controls. Use target-specific Cargo dependencies and Rust `cfg` attributes in adapter modules and startup code. Inject implementations at startup. Keep native window handles, events and focus logic in the `dwight-ui` desktop bridge. Tests can supply fake implementations of either interface.
+- **Repeatable scenarios:** Run the same command and ranking code with real adapters, a demo catalog with simulated effects, or deterministic test adapters with a controlled clock. Test adapters can delay, reorder or fail replies. Demo and test runs use isolated data directories and never execute real desktop actions.
 - **Runtime selection:** The UI reports the active window backend and available operations when it connects. The daemon combines this with its own adapters per desktop session. On Linux, select Wayland or X11 using the window connection Rune actually opened. Probe portal and compositor support independently; the presence of `DISPLAY` alone is ambiguous under XWayland.
 
 ### Operation availability

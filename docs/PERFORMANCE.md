@@ -2,25 +2,43 @@
 
 [Dwight docs](README.md) · Targets and planned tests
 
-These are initial engineering targets. [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility) establishes reference measurements; record any target changes with the workload and rationale.
+These are proposed budgets. No desktop results have been measured yet. [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility) establishes reference measurements; record any target changes with the workload and rationale.
 
 ## Latency and resource targets
 
 | Metric | Initial target | Measurement |
 |---|---|---|
 | Warm overlay open | P95 < 30 ms | OS shortcut event to first visible, input-ready frame with warm daemon and UI |
+| Warm local RPC | P95 < 2 ms | Round trip on an established connection using a benchmark-only echo with 1 KiB of JSON each way, including framing, encoding and decoding |
+| App and command ranking | P95 < 5 ms | Daemon receives a decoded query to local catalog results ready for serialization, including queueing, policy and ranking over 500 entries |
 | Root search: submission | P95 < 12 ms | Committed input to GPU submission of the first frame containing current matches, excluding loading placeholders |
 | Root search: presentation | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | Same input event to actual presentation of that frame, including compositor and refresh delay |
+| Indexed filename search | P95 < 50 ms | Committed edit in File Search to first presented matching filename from 100,000 indexed paths, excluding content search and preview |
 | Scrolling and layout changes | Native display refresh rate | Report missed frames and P95 frame time at 60 Hz and 120 Hz where supported (16.7 ms and 8.3 ms frame intervals) |
 | Lazy text/code preview | P95 < 75 ms | Stable selection to first readable frame, including the 25 ms dwell, RPC, decoding and drawing |
 | `dwight calc "32% of 540"` | P95 < 20 ms | Launch a fresh CLI process against a warm daemon; measure through result output and process exit |
-| Idle footprint | Establish baseline before setting limits | Report daemon, UI and plugin RSS separately, plus GPU memory, idle CPU and wakeups after 60 seconds idle |
+| Hidden palette | Zero frames during 60 seconds of idle time | After dismissal and animation completion, leave the desktop undisturbed. Record wakeups, CPU, GPU memory and per-process RSS as baselines |
 
 ## Benchmark protocol
 
 Use release builds on a named reference machine. Record CPU, GPU, RAM, OS, display refresh rate, scale, Rune revision, enabled plugins and index sizes. Run at least 100 measured iterations per latency case after warm-up; report P50, P95 and failures separately per platform and refresh rate. Use a fixed query set against 500 app/command entries, then repeat with 100,000 indexed paths when file search ships. Use 64 KiB local UTF-8 files for previews. Measure cold daemon startup, initial indexing, uncached reads and simultaneous provider load separately.
 
-Measure both search intervals from the same monotonic timestamp using queries with known local matches. Record time to complete results separately. If presentation timing is unavailable, report it as unmeasured; a frame submission timestamp cannot stand in for presentation.
+**Trace a keystroke.** Use queries with known local matches. From one monotonic start in the UI, record input commit, request send, first current result received, GPU submission and presentation. Correlate daemon queueing, matching and serialization durations by request ID. Keep query text and result contents out of traces. Report `local_complete` and final provider completion separately.
+
+The RPC and ranking budgets help locate delays. Measure end-to-end percentiles directly; adding stage percentiles cannot predict them. Only a result for the latest revision counts. A cached shell can satisfy the opening target but cannot satisfy a search target. If presentation timing is unavailable, mark it unmeasured. Count timeouts, lost input and stale frames as failures.
+
+### Responsiveness under load
+
+Run each case separately against the same idle baseline. Report absolute P95, change from baseline, missed frames and failures. The opening and local Root Search targets still apply during refreshes, provider delays and index replacement. Measure cold startup and full rebuild duration separately.
+
+| Case | Procedure | Required observation |
+|---|---|---|
+| Delayed session | Delay `session.open` by 250 ms and type `term` immediately after the shortcut. | Opening stays within budget. The focused field receives all four characters once. Report first results separately from warm search. |
+| Slow providers | Delay a widget refresh by 500 ms. Configure eight eligible providers to respond after their deadlines. Type `term` with 40 ms between edits, then pause. | Only `term` reaches live providers. Local matches and `local_complete` arrive independently. Repeat with fast providers to check [dispatch and row limits](SEARCH.md#scheduling-live-providers). |
+| Full rescan | Rebuild 100,000 paths while searching the published generation. Inject creates, deletes and renames before handoff. | Filename search stays within budget. Compare the replacement with a clean walk after writes stop. Record peak RSS while both generations exist and settled RSS after readers finish. |
+| Rapid navigation | Move every 15 ms across 64 KiB text previews while another provider responds late, then stop. | Selection tracks input locally. Only the final stable selection triggers a lazy fetch. Measure from that selection, including dwell. |
+
+Use the [test adapters](ARCHITECTURE.md#shared-code-and-native-adapters) for repeatable correctness checks. Measure latency on real desktop builds with the same workloads. Record the fixture revision, query set, history state and sample count so a regression can be reproduced.
 
 ## Acceptance tests
 
@@ -28,6 +46,11 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 
 | Scenario | Expected result |
 |---|---|
+| Reopen after viewing clipboard history; leave all live sources unchanged | First frame contains no prior private content. An unchanged refresh schedules no extra frame. |
+| Type before session creation, dismiss, then receive the late open reply | Discard the draft and close the abandoned session. No text or action reaches a later session. |
+| Compare optimized and exhaustive ranking with a fixed clock, catalog and history | Result order and tie-breaks match, including Unicode queries. `dwight explain` accounts for the order without changing it. |
+| Choose one app repeatedly for `ter`, then disable and clear history | Affinity changes only eligible matches. Disabling restores unpersonalized order. Clearing survives restart. MCP results never change from this learning. |
+| Revoke a root during a rescan or overflow the watcher queue | No revoked rows or previews survive. Never publish an incomplete generation. Unaffected searches continue. |
 | Type `term` then `Enter` before local results arrive | Launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
 | Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |

@@ -20,6 +20,8 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
+The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input while the daemon connects. Keep edits in the focused field, including IME composition. If the user presses `Enter` before a search request exists, keep the draft and ask them to press it again when results arrive. The [100 ms activation window](#fast-typing-and-activation) applies only to a query already in flight.
+
 ## Keyboard shortcuts
 
 **Default navigation:** `Ctrl+K` moves the highlight up and `Ctrl+J` moves it down, just like `↑` and `↓`. Use Control on every platform, including macOS. These shortcuts work in search and results under every Vim navigation setting, including Off. They preserve focus, query text and caret position.

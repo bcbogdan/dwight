@@ -12,7 +12,7 @@ The six planning PRs below predate the five [desktop-only commands](DESKTOP.md).
 
 Pin a Rune revision. Test onboarding with Spotlight bound to `Cmd+Space`, then verify that the same shortcut toggles Dwight after reassignment. Exercise `Cmd+Space` → query → launch or copy → focus handoff on macOS using a fixture catalog and calculator. Check full-screen Spaces, multi-monitor positioning, resizing, accessibility, virtualized lists and headless rendering. Benchmark local RPC and run the Hello plugin through both existing SDK paths. Check the Wayland portal, X11 registration and Windows foreground activation for feasibility.
 
-**Exit:** Document tested OS versions, untested cases and fallback behavior. Capture preliminary [measurements](PERFORMANCE.md#benchmark-protocol), verify correct focus after launch and copy, and record a workaround or blocking decision for any missing Rune capability.
+**Exit:** Document tested OS versions, untested cases and fallback behavior. Capture preliminary [measurements](PERFORMANCE.md#benchmark-protocol) for the first frame, local RPC, ranking and presentation. Delay session creation to check immediate typing. Verify correct focus after launch and copy, and record a workaround or blocking decision for any missing Rune capability.
 
 ## Phase 1: First usable launcher
 
@@ -22,7 +22,9 @@ Build `dwightd`, [local RPC](PROTOCOL.md), [configuration](CONFIGURATION.md), pe
 
 Deliver `compact` in Rune, the Action Panel, [CLI](CLI.md), [app launcher](SEARCH.md#app-launcher) and [local calculator](SEARCH.md#calculator). Include all three [Vim navigation settings](PALETTE.md#vim-navigation) and the [accessibility and recovery requirements](PALETTE.md#focus-recovery-and-accessibility). Test layout-specific motions as each layout ships.
 
-**Exit:** Open → search → select → execute works for launching an app and copying a calculation. The CLI returns equivalent search and calculation data. Verify stale-result rejection, focus restoration and warm latency on the reference machine.
+Implement [first-frame rendering](ARCHITECTURE.md#opening-the-palette), background catalog refresh, [query affinity](SEARCH.md#learning-from-selections) and [ranking diagnostics](CLI.md#explain-a-search-result). Use the same ranking code with live, demo and test adapters.
+
+**Exit:** Open → search → select → execute works for launching an app and copying a calculation. The CLI returns equivalent permitted results. Verify stale-result rejection, focus restoration, deterministic ranking and warm latency on the reference machine.
 
 ## Phase 2: Native plugin hosting and SDK validation
 
@@ -30,7 +32,7 @@ Deliver `compact` in Rune, the Action Panel, [CLI](CLI.md), [app launcher](SEARC
 
 Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Port Hello to v2 and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
 
-**Exit:** Install, query, update and restart a trusted native plugin without recompiling the daemon. A failed or incompatible plugin leaves other providers available. Verify parity for invocation, errors, host calls and cancellation across both deployment modes, including a manifest change that requires reapproval.
+**Exit:** Install, query, update and restart a trusted native plugin without recompiling the daemon. A failed or incompatible plugin leaves other providers available. Check [provider scheduling](SEARCH.md#scheduling-live-providers) under load. Verify parity for invocation, errors, host calls and cancellation across both deployment modes, including a manifest change that requires reapproval.
 
 ## Phase 3: File navigation and previews
 
@@ -38,7 +40,7 @@ Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 
 
 Add indexed [file search](SEARCH.md#file-search), content search, `preview` and `miller`, layout switching, lazy previews, native renderers, paging and an interactive file-type filter. Exercise the [negotiated extensions](PLUGINS.md#view-model) through both deployment modes.
 
-**Exit:** Navigate and search the [file fixture](PERFORMANCE.md#benchmark-protocol), change selection mid-preview and recover from a missing file or denied directory. Verify that late results never replace the active selection's content. Review SDK stability only after Phase 3 and after at least one interactive control works end to end in an independently built plugin. Keep untested extensions experimental.
+**Exit:** Navigate and search the [file fixture during a full rescan](PERFORMANCE.md#responsiveness-under-load), verify [index replacement](SEARCH.md#rebuilding-an-index) and recover from a missing file or denied directory. Change selection mid-preview and verify that late results never replace the active selection's content. Review SDK stability only after Phase 3 and after at least one interactive control works end to end in an independently built plugin. Keep untested extensions experimental.
 
 ## Phase 4: MCP and system integrations
 

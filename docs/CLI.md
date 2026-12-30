@@ -12,6 +12,10 @@ The CLI connects to `dwightd` over the local socket. The canonical command ID is
 
 `dwight run` maps arguments to [`command.invoke`](PLUGINS.md#commands-views-and-host-operations) using the command's declared parameter names. `--args-json` accepts the full input object instead. `--json` writes only the validated result data to stdout. Return nonzero on errors, with diagnostics on stderr. A destructive operation requires a fresh interactive terminal confirmation showing the target and arguments. Piped or unattended calls fail with `confirmation_required`; no blanket `--yes` override.
 
+## Explain a search result
+
+Run `dwight explain ter` to see why Terminal ranks above another local match. `--json` returns [per-result score contributions](SEARCH.md#explaining-a-ranking) and the catalog generation. This read-only diagnostic covers the app and command catalog visible to the CLI. It never fires an action, queries a live provider or trains the ranker.
+
 ## Planned commands
 
 ```bash
