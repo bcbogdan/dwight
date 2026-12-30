@@ -66,7 +66,7 @@ Calculate these details from the actual scoring pass. Do not launch live provide
 
 Press `Enter` to open the selected app or switch to it.
 
-`plugins/app-launcher` — `@builtin/app-launcher`
+`plugins/app-launcher` — `@builtin/app-launcher` · [Plugin spec](plugins/APP-LAUNCHER.md)
 
 - **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
 - **Index:** The daemon watches the app catalog and issues a read-only `query` with `scope = "catalog"` on startup and changes. The launcher obtains the catalog through `ListApps` and returns stable app IDs and searchable metadata for host ranking. Typing searches this cached snapshot locally. No user text is passed to catalog queries.
@@ -79,7 +79,7 @@ Press `Enter` to open the selected app or switch to it.
 
 Search by name, browse a directory or opt into content search.
 
-`plugins/file-search` — `@builtin/file-search`
+`plugins/file-search` — `@builtin/file-search` · [Plugin spec](plugins/FILE-SEARCH.md)
 
 - **Default Layout:** `preview` (Telescope 2-pane)
 - **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
@@ -110,7 +110,7 @@ When the highlight moves from file A to file B, the palette immediately stops ac
 
 Type a natural-language expression. Press `Enter` to copy the answer or `Shift+Enter` to [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility).
 
-`plugins/calculator` — `@builtin/calculator`
+`plugins/calculator` — `@builtin/calculator` · [Plugin spec](plugins/CALCULATOR.md)
 
 - **Default Layout:** Inline Root Hero Card in `compact`; dedicated history/breakdown view in `list` or `preview`.
 - **Supported Layouts:** `compact`, `list`, `preview`

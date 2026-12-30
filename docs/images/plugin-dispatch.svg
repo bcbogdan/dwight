@@ -1,0 +1,60 @@
+<svg id="flowsvg" width="741" viewBox="0 0 741 522" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc" xmlns="http://www.w3.org/2000/svg" height="522" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Liberation Sans, Arial, sans-serif">
+  <title id="flowsvg-title">How Dwight calls a built-in</title>
+  <desc id="flowsvg-desc">The daemon routes permitted requests to the matching Rust handler.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#9eb3ce" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239" />
+    </pattern>
+  </defs>
+  <rect width="741" height="522" rx="14" fill="#070e1e" />
+  <rect width="741" height="522" rx="14" fill="url(#grid)" />
+  <g fill="none">
+    <path d="M153.5 78 V106 H202.5 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M363 78 L363.5 130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M580 78 V106 H531.5 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M202.5 178 V206 H133 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M363.5 178 V206 H361 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M531.5 178 V206 H598.5 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M133 278 V306 H141.5 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M361 278 V306 H363 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M598.5 278 V306 H592 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M141.5 378 V406 H131 V430" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M363 378 V406 H357.5 V430" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M592 378 V406 H597 V430" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+  </g>
+  <g text-anchor="middle">
+    <rect x="60" y="34" width="187" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="153.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Search inside a plugin</text>
+    <rect x="277" y="34" width="172" height="44" rx="8" fill="#201b3e" stroke="#7762b2" />
+    <text x="363" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Choose a row action</text>
+    <rect x="479" y="34" width="202" height="44" rx="8" fill="#082923" stroke="#34d399" />
+    <text x="580" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Run a headless command</text>
+    <rect x="137.5" y="134" width="130" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="202.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">session.query</text>
+    <rect x="297.5" y="134" width="132" height="44" rx="8" fill="#201b3e" stroke="#7762b2" />
+    <text x="363.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">action.execute</text>
+    <rect x="459.5" y="134" width="144" height="44" rx="8" fill="#082923" stroke="#34d399" />
+    <text x="531.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">command.invoke</text>
+    <rect x="34" y="234" width="198" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="133" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Check caller and grants</text>
+    <rect x="262" y="234" width="198" height="44" rx="8" fill="#201b3e" stroke="#7762b2" />
+    <text x="361" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Recheck item and action</text>
+    <rect x="490" y="234" width="217" height="44" rx="8" fill="#082923" stroke="#34d399" />
+    <text x="598.5" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Validate schema and scope</text>
+    <rect x="51.5" y="334" width="180" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="141.5" y="360" fill="#f1f5f9" font-size="14" font-weight="500">query returns a View</text>
+    <rect x="261.5" y="334" width="203" height="44" rx="8" fill="#201b3e" stroke="#7762b2" />
+    <text x="363" y="360" fill="#f1f5f9" font-size="14" font-weight="500">execute returns a result</text>
+    <rect x="494.5" y="334" width="195" height="44" rx="8" fill="#082923" stroke="#34d399" />
+    <text x="592" y="360" fill="#f1f5f9" font-size="14" font-weight="500">invoke returns a result</text>
+    <rect x="37.5" y="434" width="187" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="131" y="460" fill="#f1f5f9" font-size="14" font-weight="500">Update the active view</text>
+    <rect x="254.5" y="434" width="206" height="44" rx="8" fill="#201b3e" stroke="#7762b2" />
+    <text x="357.5" y="460" fill="#f1f5f9" font-size="14" font-weight="500">Deliver accepted effects</text>
+    <rect x="490.5" y="434" width="213" height="44" rx="8" fill="#082923" stroke="#34d399" />
+    <text x="597" y="460" fill="#f1f5f9" font-size="14" font-weight="500">Return validated data only</text>
+  </g>
+</svg>

@@ -4,6 +4,8 @@
 
 These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
 
+For a step-by-step account of each feature, open the [plugin specifications](plugins/README.md). Each pairs user actions with internal calls and includes [performance targets](PERFORMANCE.md#plugin-budgets).
+
 ## Planned features
 
 Start with the [command palette](PALETTE.md) for shortcut setup, [keyboard navigation](PALETTE.md#keyboard-shortcuts) and [layouts](PALETTE.md#layouts).

@@ -1,0 +1,96 @@
+# App Launcher
+
+[Plugin specs](README.md) · Planned · `@builtin/app-launcher` · [Product summary](../SEARCH.md#app-launcher)
+
+You’re editing a file and need a terminal. Open Dwight, type `term`, highlight Terminal and press `Enter`. If Terminal is already running, Dwight asks the desktop to bring it forward. To find the app on disk instead, press `Shift+Enter` when Reveal is available.
+
+## What owns the app list?
+
+An app’s name helps you find it. Its stable app ID determines what opens. A running indicator can change while you type.
+
+- **`dwightd`** watches the catalog, publishes searchable generations, ranks authorized results and owns the session, action targets and policy. Its `dwight-os` adapter discovers and launches apps.
+- **`plugins/app-launcher`** links into `dwightd` as a Rust `Plugin`. The daemon calls its proposed [SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) directly. `@builtin/app-launcher:open` has `kind = "both"` for an interactive view and a headless invocation. Privileged work goes through `ctx.host.call` under the current handler’s grants, deadline and cancellation token.
+- **`dwight-ui`** owns the draft, highlight, focus and rendering. It handles steps that need the originating window or compositor connection. Clients speak [client RPC v1](../PROTOCOL.md#connection-and-initialization) to `dwightd`. The experimental native plugin v1 stdio protocol is separate.
+
+The [first launcher](../ROADMAP.md#phase-1-first-usable-launcher) targets macOS, `compact` Root Search and CLI launch. The roadmap adds `list` in Phase 2, `preview` in Phase 3 and MCP in Phase 4.
+
+## Find an app
+
+1. **Start Dwight or install an app.** On startup and catalog changes, `dwightd` calls read-only `query` with `scope = "catalog"` and no user text. The plugin calls `ListApps` (`os:apps:read`) and returns a `View` with stable app IDs and searchable metadata. The daemon prepares the in-memory index off the input path.
+2. **Open the palette and type `term`.** The UI accepts edits during `session.open`, then sends the latest committed draft once via `session.query`. Each subsequent committed edit starts a new revision. For ordinary Root Search, the daemon matches the permitted snapshot locally with `nucleo`. Typing never rescans installed apps. An explicit provider prefix such as `= ` bypasses app matching.
+3. **Choose a match.** The UI applies the current snapshot and ordered `view.patch` updates. An exact calculator answer precedes host-ranked apps and commands. An explicit alias outranks learned preferences. `Ctrl+J` / `Ctrl+K` move the highlight locally and pin the selected key across reordering. Background updates refresh verified running indicators without moving the caret.
+4. **Inspect an app.** Open the dedicated launcher view and use `Mod+L` to cycle supported `list` and `preview` layouts. The daemon resolves the layout before `query` with `scope = "command"`. Show available metadata such as bundle ID and version; show PID or memory only when the adapter can associate them with that app and policy permits. Unknown running state stays unmarked.
+
+For a lazy detail pane, the UI requests `preview.fetch` after a 25 ms dwell. The daemon calls `preview` with the item’s scoped token. Moving away cancels the read; ignore chunks for the old request even if they arrive first. [Layout changes](../PALETTE.md#layout-resolution) preserve text and the selected key when possible.
+
+## Open or focus
+
+1. **Press `Enter`.** Capture the highlighted key and `launch` action on keydown. `action.execute` carries the session, view, revision, item key, item generation and action ID. The daemon checks the displayed target, current grants and `available_operations`, then calls `execute` with the resolved IDs. A changed target invalidates the action; a position change alone does not.
+2. **Request activation.** The plugin awaits `LaunchApp { app_id }` under `os:apps:launch`. The host resolves the current installation and asks the [platform adapter](../ARCHITECTURE.md#desktop-integrations) to open or activate it. A failure keeps the palette open with an explanation. Never retry by display name.
+3. **Hand off focus.** An accepted launch returns the app ID and focus disposition (`focused`, `not_focused` or `unknown`). The plugin returns an `ActionOutcome`; the daemon validates `CloseOverlay` and sends `session.effects` once for the current view. Dismiss without restoring the previous app. A refused or unobserved focus change never triggers a second launch.
+
+**Fast typing:** With no current result and a Root Search request already pending, retain one plain `Enter` for at most 100 ms. At `local_complete`, only an eligible top local result can run. For an app this means `@builtin/app-launcher:open:launch` without confirmation. Further typing, navigation, focus loss or expiry cancels it. Before a request exists, ask for another press when ready. [Full activation rules](../PALETTE.md#fast-typing-and-activation)
+
+![A pending Enter may launch a current local match once within 100 ms. Further typing cancels the request, and expiry requires a new keypress.](../images/pending-enter.svg)
+
+**Learning:** A successful explicit desktop app selection can update frecency and prefix affinity. Persist eligible field IDs and normalized prefix lengths locally, never raw queries, paths or arguments. [Disable or clear ranking history](../CONFIGURATION.md#settings-and-local-data) independently of the catalog.
+
+## Reveal, copy or manage an app
+
+Open `Mod+.` on the selected row. The plugin supplies registered action references; the host filters and rechecks each one for that app and desktop. Omit unavailable actions and their hints. Never substitute another operation for a missing shortcut.
+
+| Choice | What happens after validation |
+|---|---|
+| Reveal (`Shift+Enter`) | Ask the file manager to select the resolved installation. Require `os:open` and any grants for that target. Opening the application itself would be the wrong result. |
+| Copy Path or Copy Bundle/App ID | Resolve the requested field from authorized catalog data. Offer Path only for an available path. Await `CopyText { text }` (`clipboard:write`) from the originating UI before reporting success. |
+| Hide or Quit | For a verified running target, request hiding or a normal quit where supported. Respect cancellation, including an app declining to quit. Refresh observed state before changing the indicator. |
+| Force Quit | Treat as destructive. The [confirmation dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation) names the app and warns of lost work. Focus Cancel first. Provide no default shortcut. Cancel or a changed target stops dispatch. |
+| Restart | Proposed behavior: request a normal quit, wait for verified exit, then revalidate and launch once. If quit fails, stop. If reopening fails, report that the app exited and remains closed. |
+
+**Open contracts:** The [typed operations](../PLUGINS.md#typed-host-operations) define `Open { target }` but leave file-manager selection unspecified. Define Reveal semantics before offering it. Process controls need typed operations, target identity checks, results and confirmation rules under `os:process:manage`; relaunch also requires `os:apps:launch`. Define any additional runtime metadata reads before exposing them. A displayed PID alone cannot authorize an operation.
+
+## Desktop differences
+
+- **macOS:** Discover bundles through LaunchServices. Check activation across full-screen Spaces.
+- **Linux:** Resolve `.desktop` entries by desktop file ID in XDG precedence order, honor active-desktop visibility and use a desktop-entry-aware launch API. Respect Wayland compositor and X11 window-manager activation decisions. Probe the actual session backend.
+- **Windows:** Use Start Menu and registered applications. Respect foreground activation restrictions. [Platform qualification](../PERFORMANCE.md#platform-qualification) is separate for each desktop.
+
+## Terminal and MCP
+
+- **Find or explain:** `dwight search "visual studio" --json` searches permitted entries. `dwight explain ter --json` uses the same catalog scoring pass and reports the generation and contributions without live providers. The local CLI can read personalized order; neither request trains it.
+- **Launch:** `dwight run app-launcher:open "Ghostty"` expands the built-in ID and sends `command.invoke`. The host validates the declared input and authorizes `invoke_action = "launch"` for headless use. Resolve the name against the permitted catalog; stop on no match or ambiguity. `invoke` uses the same checked `LaunchApp` path. Return schema-validated data or a [CLI error](../CLI.md#arguments-output-and-confirmation), without opening the palette. A required desktop bridge that is missing yields `ui_unavailable`.
+- **List by agent:** [MCP defaults](../MCP.md#default-access) allow `dwight_apps_list` to return installed names and IDs only. Apply that scope to `dwight_search` too. `dwight://apps/running` needs separate resource and underlying read grants. MCP neither uses nor changes ranking history.
+- **Launch by agent:** `dwight_app_launch` starts off. Require publication eligibility, explicit tool and `@builtin/app-launcher:open:launch` action grants, and underlying authorization. A protected request needs desktop confirmation. The list tool’s command mapping and exact app invocation schemas remain to be specified.
+
+## Refresh and recovery
+
+Keep the last permitted generation searchable during a [rebuild](../SEARCH.md#rebuilding-an-index). Reconcile changes before atomic publication. On queue overflow or scan failure, discard the replacement and rescan with backoff. With no valid generation, show indexing progress while other sources answer. Drop retired results and invalidate revoked rows, previews and pending actions immediately.
+
+Cancel superseded reads and reject stale actions. On a patch gap, pause actions and fetch `session.snapshot`. After disconnection, reconnect and repeat only the current safe read. If launch or another mutation may have happened, report `outcome_unknown` and let the user verify. [Never replay actions](../PROTOCOL.md#session-state-and-streaming).
+
+## Performance
+
+Use the [shared targets](../PERFORMANCE.md#latency-and-resource-targets) and [benchmark protocol](../PERFORMANCE.md#benchmark-protocol): release builds, warm daemon and UI, fixed catalog, clock and history, at least 100 measured runs per case. Dispatch is an additional proposal. Measure each interval independently.
+
+| Workload | Measurement | Proposed P95 |
+|---|---|---|
+| Open the warm palette | OS shortcut event to first visible, input-ready frame | < 30 ms |
+| Type `term` against 500 app/command entries | Daemon receives decoded query to local catalog results ready for serialization, including queueing, policy and ranking | < 5 ms |
+| Same edits, current matches | UI input commit to first matching frame submitted to the GPU | < 12 ms |
+| Same edits, visible matches | UI input commit to first matching frame actually presented | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
+| `Enter` on a current Terminal row, no confirmation | Daemon receives decoded `action.execute` to entry into the launch adapter, including target and grant checks | < 5 ms |
+
+Repeat while refreshing the catalog and delaying other providers past their deadlines. Local matching and `local_complete` must proceed independently of those providers. Record OS acceptance, target startup and observed focus separately from daemon dispatch; mark unobservable focus as unknown.
+
+## Acceptance cases
+
+Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) for deterministic ordering and failures, then verify real focus on each desktop.
+
+| Scenario | Expected result |
+|---|---|
+| Delay session creation 250 ms; type `term` immediately | All four characters arrive once. No catalog request contains them. |
+| Press `Enter` during a pending search; return Terminal first locally and a late provider afterward | One eligible launch inside the window. Repeat with a further edit or expiry: zero launches. |
+| Remove the pinned app before dispatch or revoke launch permission | No other row opens. A denied launch leaves permitted search usable. |
+| Two visible apps named Ghostty; run the CLI example | Ambiguity error, nonzero exit, no launch. |
+| Return an accepted launch with `not_focused`; then test a failed launch | First case dismisses once without retry. Second keeps the palette open. |
+| Request a default MCP listing, then try to launch a listed ID | Only names and IDs are returned. The launch is denied without prompting. |

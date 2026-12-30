@@ -1,0 +1,47 @@
+<svg id="flowsvg" width="716" viewBox="0 0 716 436" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc" xmlns="http://www.w3.org/2000/svg" height="436" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Liberation Sans, Arial, sans-serif">
+  <title id="flowsvg-title">One agenda, independent sources</title>
+  <desc id="flowsvg-desc">Each permitted source contributes occurrences. A failed source leaves the others usable.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#9eb3ce" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239" />
+    </pattern>
+  </defs>
+  <rect width="716" height="436" rx="14" fill="#070e1e" />
+  <rect width="716" height="436" rx="14" fill="url(#grid)" />
+  <g fill="none">
+    <path d="M173.5 78 V106 H147.5 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M338 78 V106 H339 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M522.5 78 V106 H549.5 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M147.5 178 V206 H358 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M339 178 V206 H358 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M549.5 178 V206 H358 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M358 292 V320 H121.5 V344" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M358 292 V320 H337 V344" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M358 292 V320 H573.5 V344" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+  </g>
+  <g text-anchor="middle">
+    <rect x="103.5" y="34" width="140" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="173.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Native calendar</text>
+    <rect x="273.5" y="34" width="129" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="338" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Local ICS file</text>
+    <rect x="432.5" y="34" width="180" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="522.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Remote ICS or CalDAV</text>
+    <rect x="59" y="134" width="177" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="147.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">UI: os:calendar:read</text>
+    <rect x="266" y="134" width="146" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="339" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Daemon: fs:read</text>
+    <rect x="442" y="134" width="215" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="549.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Daemon: network:calendar</text>
+    <rect x="293" y="234" width="130" height="58" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="358" y="260" fill="#f1f5f9" font-size="14" font-weight="500"><tspan x="358">Group allowed</tspan><tspan x="358" dy="15">occurrences</tspan></text>
+    <rect x="34" y="348" width="175" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="121.5" y="374" fill="#f1f5f9" font-size="14" font-weight="500">Show agenda by date</text>
+    <rect x="239" y="348" width="196" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="337" y="374" fill="#f1f5f9" font-size="14" font-weight="500">Refresh enabled widget</text>
+    <rect x="465" y="348" width="217" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="573.5" y="374" fill="#f1f5f9" font-size="14" font-weight="500">Return scoped agenda data</text>
+  </g>
+</svg>

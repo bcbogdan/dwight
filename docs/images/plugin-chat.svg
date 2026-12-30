@@ -1,0 +1,46 @@
+<svg id="flowsvg" width="705" viewBox="0 0 705 536" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc" xmlns="http://www.w3.org/2000/svg" height="536" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Liberation Sans, Arial, sans-serif">
+  <title id="flowsvg-title">What happens to a reply after Stop?</title>
+  <desc id="flowsvg-desc">The daemon checks the conversation and request before updating an assistant turn.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#9eb3ce" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239" />
+    </pattern>
+  </defs>
+  <rect width="705" height="536" rx="14" fill="#070e1e" />
+  <rect width="705" height="536" rx="14" fill="url(#grid)" />
+  <g fill="none">
+    <path d="M352.5 78 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M352.5 192 V220 H258 V244" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M352.5 192 V220 H462.5 V244" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M258 292 V320 H244 V344" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M462.5 292 V320 H454.5 V344" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M244 392 V420 H132.5 V444" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M244 392 V420 H359 V444" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M454.5 392 V420 H579 V444" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+  </g>
+  <text x="124.5" y="439.0" fill="#c4d2e3" font-size="12" font-weight="600" text-anchor="end">Yes</text>
+  <text x="367.0" y="439.0" fill="#c4d2e3" font-size="12" font-weight="600" text-anchor="start">Stale</text>
+  <g text-anchor="middle">
+    <rect x="266.5" y="34" width="172" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="352.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Send after approval</text>
+    <rect x="276" y="134" width="153" height="58" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="352.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500"><tspan x="352.5">StartChat returns</tspan><tspan x="352.5" dy="15">a request ID</tspan></text>
+    <rect x="163" y="248" width="190" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="258" y="274" fill="#f1f5f9" font-size="14" font-weight="500">Provider sends a delta</text>
+    <rect x="383" y="248" width="159" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="462.5" y="274" fill="#f1f5f9" font-size="14" font-weight="500">User presses Stop</text>
+    <rect x="157" y="348" width="174" height="44" rx="8" fill="#201b3e" stroke="#7762b2" stroke-dasharray="4 3" />
+    <text x="244" y="374" fill="#f1f5f9" font-size="14" font-weight="500">Active and in order?</text>
+    <rect x="361" y="348" width="187" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="454.5" y="374" fill="#f1f5f9" font-size="14" font-weight="500">CancelChat for this ID</text>
+    <rect x="34" y="448" width="197" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="132.5" y="474" fill="#f1f5f9" font-size="14" font-weight="500">Patch the assistant turn</text>
+    <rect x="261" y="448" width="196" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="359" y="474" fill="#f1f5f9" font-size="14" font-weight="500">Ignore obsolete chunks</text>
+    <rect x="487" y="448" width="184" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="579" y="474" fill="#f1f5f9" font-size="14" font-weight="500">Keep the partial reply</text>
+  </g>
+</svg>

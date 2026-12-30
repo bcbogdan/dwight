@@ -19,6 +19,30 @@ These are proposed budgets. No desktop results have been measured yet. [Phase 0]
 | `dwight calc "32% of 540"` | P95 < 20 ms | Launch a fresh CLI process against a warm daemon; measure through result output and process exit |
 | Hidden palette | Zero frames during 60 seconds of idle time | After dismissal and animation completion, leave the desktop undisturbed. Record wakeups, CPU, GPU memory and per-process RSS as baselines |
 
+## Plugin budgets
+
+These are proposed P95 limits for warm runs. Each link opens the plugin's full workload, timing boundaries and failure checks. The table highlights one measurement per plugin so a slow operation can be traced to the right part of Dwight.
+
+| Plugin | Workload | Timed interval | Proposed P95 |
+|---|---|---|---|
+| [App Launcher](plugins/APP-LAUNCHER.md#performance) | `term`, 500 apps and commands | Decoded query to ranked results ready to serialize | < 5 ms |
+| [Calculator](plugins/CALCULATOR.md#performance) | `32% of 540` in Root Search | Decoded query to answer ready to serialize | < 5 ms |
+| [File Search](plugins/FILE-SEARCH.md#performance) | 100,000 indexed paths | Committed edit to first presented matching filename | < 50 ms |
+| [System Commands](plugins/SYSTEM-COMMANDS.md#performance) | Commit one level in a 32-app mixer | Decoded action to authorized OS adapter dispatch | < 5 ms |
+| [Window Management](plugins/WINDOW-MANAGEMENT.md#performance) | Left Half or Restore, two displays | Decoded action to authorized desktop bridge dispatch | < 5 ms |
+| [Calendar](plugins/CALENDAR.md#performance) | `review`, 1,000 occurrences | Decoded query to filtered agenda ready to serialize | < 15 ms |
+| [Contacts](plugins/CONTACTS.md#performance) | `Alex`, 10,000 contacts | Decoded query to matching contacts ready to serialize | < 20 ms |
+| [Emoji and symbols](plugins/EMOJI-PICKER.md#performance) | First 20 matches in the picker | Decoded query to results ready to serialize | < 10 ms |
+| [Clipboard History](plugins/CLIPBOARD-HISTORY.md#performance) | Filter 100 entries of 1 KiB each | Decoded entry list to filtered results ready to serialize | < 5 ms |
+| [Snippets](plugins/SNIPPETS.md#performance) | Fill one field used 20 times | Committed input to presented expansion | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
+| [Quicklinks](plugins/QUICKLINKS.md#performance) | Resolve `a&b` in a URL query value | Decoded submission to validated URL ready to serialize | < 2 ms |
+| [AI Chat](plugins/AI-CHAT.md#performance) | Stop a streaming reply | Stop activation to request invalidation in `dwightd` | < 5 ms |
+| [Hello example](plugins/HELLO.md#performance) | `HOL`, preview, choose over v1 stdio | Start encoding query to decoded action outcome | < 3 ms |
+
+**Separate dispatch from completion.** A fast handoff can still leave the user waiting. Record adapter acknowledgement, observed focus, provider time to first token and other external delays separately where applicable. Measure confirmations from approval onward and report time in the prompt separately. For intervals spanning processes, use a shared monotonic timebase or report the spans separately. Never subtract timestamps from unrelated clocks.
+
+**Exercise failure paths.** Use synthetic contacts, messages and clipboard data. Simulate destructive actions and remote model calls with isolated adapters. Record the fixture and delay profile alongside results. Recheck responsiveness with a slow adapter, revoked access and a newer request in flight. A stale result, leaked value or duplicate action fails the scenario regardless of timing.
+
 ## Benchmark protocol
 
 Use release builds on a named reference machine. Record CPU, GPU, RAM, OS, display refresh rate, scale, Rune revision, enabled plugins and index sizes. Run at least 100 measured iterations per latency case after warm-up; report P50, P95 and failures separately per platform and refresh rate. Use a fixed query set against 500 app/command entries, then repeat with 100,000 indexed paths when file search ships. Use 64 KiB local UTF-8 files for previews. Measure cold daemon startup, initial indexing, uncached reads and simultaneous provider load separately.

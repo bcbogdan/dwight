@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.10** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.11** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The daemon, clients, built-in modules, configuration, SDK v2 and performance targets are planned.
 
@@ -84,7 +84,7 @@ The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette
 
 ## 5. Core & First-Party Feature Modules
 
-[Browse all features by task](docs/README.md#planned-features) or review [how permissions work](docs/README.md#permissions).
+[Browse all features by task](docs/README.md#planned-features), follow [individual plugin flows](docs/plugins/README.md) or review [how permissions work](docs/README.md#permissions).
 
 ### 5.1 Root Search & App Launcher
 
@@ -158,7 +158,7 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 
 Target a warm, input-ready palette in under 30 ms at P95. Measure local search while [providers are slow and indexes are rebuilding](docs/PERFORMANCE.md#responsiveness-under-load).
 
-[Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
+[Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Plugin budgets](docs/PERFORMANCE.md#plugin-budgets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
 
 ## 9. Phased Implementation Roadmap
 

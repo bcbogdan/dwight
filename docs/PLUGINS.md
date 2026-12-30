@@ -4,6 +4,8 @@
 
 Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The daemon, built-ins and **v2** contract are planned. The [client protocol](PROTOCOL.md) has its own version.
 
+Follow [Hello's v1 request and reply](plugins/HELLO.md) or see [how the twelve built-ins use the proposed handlers](plugins/README.md#how-a-built-in-communicates-with-dwight).
+
 [Handlers](#commands-views-and-host-operations) · [View model](#view-model) · [Host operations](#typed-host-operations) · [Native transport](#native-transport-and-example) · [Host requirements](#host-requirements) · [Manifest](#example-v2-manifest)
 
 ## Public API and deployment

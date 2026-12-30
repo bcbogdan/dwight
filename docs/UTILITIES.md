@@ -8,7 +8,7 @@ Change a setting, join a meeting, insert a symbol or find a contact from the pal
 
 Type `volume 40` to change the volume or use `> ` to search only system commands.
 
-`plugins/system-commands` — `@builtin/system-commands`
+`plugins/system-commands` — `@builtin/system-commands` · [Plugin spec](plugins/SYSTEM-COMMANDS.md)
 
 - **Default Layout:** `compact` (inline in Root Search); `list` for interactive hubs (Audio Mixer, Bluetooth Devices, Power Menu).
 - **Supported Layouts:** `compact`, `list`, `preview`
@@ -24,7 +24,7 @@ Type `volume 40` to change the volume or use `> ` to search only system commands
 
 Open My Schedule or join the next meeting from a [Root Search widget](SEARCH.md#ranking-and-fallback-actions).
 
-`plugins/calendar` — `@builtin/calendar`
+`plugins/calendar` — `@builtin/calendar` · [Plugin spec](plugins/CALENDAR.md)
 
 - **Default Layout:** `list` (agenda grouped by Today / Tomorrow / Upcoming); `preview` shows full event notes, attendees, status, and meeting link.
 - **Supported Layouts:** `list`, `preview`, `compact`
@@ -37,7 +37,7 @@ Open My Schedule or join the next meeting from a [Root Search widget](SEARCH.md#
 
 Find a character by name or shortcode and [paste it into the original window](PALETTE.md#focus-recovery-and-accessibility).
 
-`plugins/emoji-picker` — `@builtin/emoji-picker`
+`plugins/emoji-picker` — `@builtin/emoji-picker` · [Plugin spec](plugins/EMOJI-PICKER.md)
 
 - **Default Layout:** `grid` (category tabs + dense tile matrix + footer inspection bar showing enlarged glyph, Unicode name, codepoint, and shortcode).
 - **Supported Layouts:** `grid`, `list`, `compact`
@@ -49,7 +49,7 @@ Find a character by name or shortcode and [paste it into the original window](PA
 
 Search for a person and choose which field to copy. [Live Root Search](SEARCH.md#root-search) requires permission before sending text to Contacts.
 
-`plugins/contacts` — `@builtin/contacts`
+`plugins/contacts` — `@builtin/contacts` · [Plugin spec](plugins/CONTACTS.md)
 
 - **Default Layout:** `preview` (left: searchable contact list; right: structured contact card with avatar/initials, organization, phone numbers, emails, addresses, quick actions).
 - **Supported Layouts:** `preview`, `list`, `compact`

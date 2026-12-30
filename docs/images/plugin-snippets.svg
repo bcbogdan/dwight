@@ -1,0 +1,43 @@
+<svg id="flowsvg" width="495" viewBox="0 0 495 622" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc" xmlns="http://www.w3.org/2000/svg" height="622" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Liberation Sans, Arial, sans-serif">
+  <title id="flowsvg-title">Filling a saved reply</title>
+  <desc id="flowsvg-desc">The preview is local. The plugin checks the saved definition again before producing the final text.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#9eb3ce" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239" />
+    </pattern>
+  </defs>
+  <rect width="495" height="622" rx="14" fill="#070e1e" />
+  <rect width="495" height="622" rx="14" fill="url(#grid)" />
+  <g fill="none">
+    <path d="M247.5 78 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M247.5 178 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M247.5 278 V306 H144 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M247.5 278 V306 H356 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M356 378 V406 H247.5 V430" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M247.5 478 V506 H125.5 V530" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M247.5 478 V506 H354 V530" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+  </g>
+  <text x="117.5" y="525.0" fill="#c4d2e3" font-size="12" font-weight="600" text-anchor="end">No</text>
+  <text x="362.0" y="525.0" fill="#c4d2e3" font-size="12" font-weight="600" text-anchor="start">Yes</text>
+  <g text-anchor="middle">
+    <rect x="154" y="34" width="187" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="247.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Select a saved snippet</text>
+    <rect x="153.5" y="134" width="188" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="247.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Fill each distinct field</text>
+    <rect x="139" y="234" width="217" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="247.5" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Review the expanded reply</text>
+    <rect x="50.5" y="334" width="187" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="144" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Cancel: discard inputs</text>
+    <rect x="267.5" y="334" width="177" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="356" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Submit Copy or Paste</text>
+    <rect x="148" y="434" width="199" height="44" rx="8" fill="#201b3e" stroke="#7762b2" stroke-dasharray="4 3" />
+    <text x="247.5" y="460" fill="#f1f5f9" font-size="14" font-weight="500">Definition still current?</text>
+    <rect x="34" y="534" width="183" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="125.5" y="560" fill="#f1f5f9" font-size="14" font-weight="500">Request fresh review</text>
+    <rect x="247" y="534" width="214" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="354" y="560" fill="#f1f5f9" font-size="14" font-weight="500">Check grants and dispatch</text>
+  </g>
+</svg>

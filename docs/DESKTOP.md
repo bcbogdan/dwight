@@ -8,7 +8,7 @@ The [desktop bridge](ARCHITECTURE.md#os-ownership) handles window and clipboard 
 
 ## Clipboard History
 
-`@builtin/clipboard-history`
+`@builtin/clipboard-history` · [Plugin spec](plugins/CLIPBOARD-HISTORY.md)
 
 **Find something copied earlier.** Open Clipboard History, filter local entries by text, and inspect the selected entry in `preview`. `Enter` copies it; the Paste action first verifies the [original destination](PALETTE.md#focus-recovery-and-accessibility). Offer Pin, Unpin, Delete, Pause Capture and Clear All. Confirm clearing pinned entries.
 
@@ -18,7 +18,7 @@ The [desktop bridge](ARCHITECTURE.md#os-ownership) handles window and clipboard 
 
 ## Window Management
 
-`@builtin/window-management`
+`@builtin/window-management` · [Plugin spec](plugins/WINDOW-MANAGEMENT.md)
 
 **Arrange the window that was active before Dwight opened.** Search for “Left Half”, “Top Right”, “Center”, “Maximize”, “Next Display” or “Restore”. Show the target app, window and display in the action subtitle. Support halves, quarters and moving between displays from the palette or a user-assigned shortcut.
 
@@ -28,7 +28,7 @@ The [desktop bridge](ARCHITECTURE.md#os-ownership) handles window and clipboard 
 
 ## Snippets
 
-`@builtin/snippets`
+`@builtin/snippets` · [Plugin spec](plugins/SNIPPETS.md)
 
 **Insert reusable text.** Create a named snippet with a body and optional keyword. Search names or keywords, then preview the expanded text. For `Hi {name}, thanks for the update!`, prompt for `name` once and substitute every occurrence. Keep field values local to this invocation.
 
@@ -38,7 +38,7 @@ The [desktop bridge](ARCHITECTURE.md#os-ownership) handles window and clipboard 
 
 ## Quicklinks
 
-`@builtin/quicklinks`
+`@builtin/quicklinks` · [Plugin spec](plugins/QUICKLINKS.md)
 
 **Open a saved destination with parameters.** Save a title, optional keyword and HTTPS URL template. For example, `issues` can open `https://github.com/bcbogdan/dwight/issues?q={query}`. Select the entry, supply the missing query, inspect the resolved host and URL, then press `Enter` to open it in the default browser. A fixed URL needs no prompt.
 
@@ -48,7 +48,7 @@ The [desktop bridge](ARCHITECTURE.md#os-ownership) handles window and clipboard 
 
 ## AI Chat
 
-`@builtin/ai-chat`
+`@builtin/ai-chat` · [Plugin spec](plugins/AI-CHAT.md)
 
 **Ask a question without leaving the palette.** Open a dedicated conversation view. Show the selected provider and model above the composer. `Enter` sends the message, `Shift+Enter` inserts a newline and Stop cancels the active reply. During composition the IME has priority. Offer Copy Response, Retry and New Chat.
 
