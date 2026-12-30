@@ -2,7 +2,7 @@
 
 *Assistant to the Regional Command Manager.*
 
-> **Design Status:** v2.2 (Minimal UI with Beet Enamel Pin Identity)\
+> **Design Status:** v2.3 (Minimal UI with Beet Enamel Pin Identity)\
 > **Design Lineage:** [`bcbogdan/macnkeys`](https://github.com/bcbogdan/macnkeys), with Obsidian and Paper themes and Mustard Gold and Beet accents.\
 > **Target Renderer:** [`anomalyco/rune`](https://github.com/anomalyco/rune) pure-Rust GPU SDF renderer with analytic springs at the display’s refresh rate (`apps/dwight-ui`).\
 > **Interactive Preview:** [dwight-ui-preview.html](dwight-ui-preview.html)\
@@ -18,8 +18,8 @@ This document defines appearance. [Command palette](../docs/PALETTE.md) defines 
 
 **Dwight** borrows `macnkeys`'s defining rule: *"Surfaces are told apart by tone; lines only separate items inside one."* Accent restraint keeps the command palette calm, with color reserved for position, focus and meaning.
 
-1. **Neutrals carry 95% of the interface:** Matte dark obsidian (`#131212` → `#1A1818` → `#221F1E`) in Dark and warm bond **Paper** (`#F5F1EB` → `#FDFBF7` → `#F9F5EE`) in Light. No frosted-glass blur, no colored mode pills and no box around the search input.
-2. **Muted Mustard Gold (`#C9A462`) is the sole active accent:** Use it for the **`3px` leading selection rail**, typing caret, focus treatments, matched characters, pressed keycaps and the matching line in a content-search preview. Selected rows use a **warm-neutral tonal lift** (`#322D2A` / `#E5DCCF`), never a colored wash.
+1. **Neutrals carry 95% of the interface:** In **Obsidian**, the list sits on a near-black base and the preview is a shade lighter. In **Paper**, a warm frame surrounds a bright list and a cream preview. No frosted-glass blur, colored mode pills or box around the search input.
+2. **Mustard Gold is the sole active accent:** Use bright brass (`#E7AA32`) on Obsidian and deep gold (`#996200`) on Paper for the **`3px` leading selection rail**, caret and running dots. Use the dedicated gold shades below for focus, matched characters, pressed keycaps and code highlights. Keep selected rows warm and neutral (`#3B3531` / `#DED3C3`).
 3. **Beet (`#B5533E`) stays scarce inside the interface (< 2% of pixels):** Use it for small brand details on identity surfaces such as About and Settings. The full-color app icon uses its own deeper Beet for its background. **True crimson (`#EC857D` / `#A8261E`) appears only for destructive actions (`Force Quit`, `Move to Trash`, `Shut Down`) and genuine errors.** Always pair it with a word or icon.
 4. **One bright tactile anchor per window:** Preserve `macnkeys`'s dual-squircle 3D keycap geometry (`Keycaps.swift`). Only the key that runs the current primary action wears warm `.ivory`; every other hint uses quiet `.obsidian`. See [the ivory rule](#43-footer-hints-and-the-ivory-rule).
 5. **Typography over badge clutter:** Counts, languages, permissions, categories, meeting services and rate ages render as plain muted text. See [badges and filters](#44-badges-and-filters). Icon tiles stay warm-stone monochrome until their row is selected.
@@ -44,14 +44,14 @@ The full-color icon stays the same in Obsidian and Paper. Its artwork palette is
 
 | Token | Role | Obsidian (Dark) | Paper (Light) | `macnkeys` Origin |
 | :--- | :--- | :---: | :---: | :--- |
-| `background` | Overlay chassis, header & footer base | `#131212` | `#F5F1EB` | `Theme.background` |
-| `surface` | Primary `ListSurface`, active `miller` column, icon tile on a selected row | `#1A1818` | `#FDFBF7` | `Theme.surface` |
-| `surface_open` | Preview pane, Calculator card, Action Panel, dialog | `#221F1E` | `#F9F5EE` | `Theme.surfaceOpen` |
+| `background` | Overlay chassis, header & footer base | `#100F10` | `#F1ECE5` | `Theme.background` |
+| `surface` | Primary `ListSurface`, active `miller` column, icon tile on a selected row | `#1D1B1B` | `#FFFEFA` | `Theme.surface` |
+| `surface_open` | Preview pane, Calculator card, Action Panel, dialog | `#272323` | `#FAF6EF` | `Theme.surfaceOpen` |
 | `well` | Code preview, text fields, segment track | `#151313` | `#EDE7DE` | `Theme.well` |
 | `bar` | Recessed `miller` parent column | `#171515` | `#EAE3D9` | `Theme.bar` |
 | `segment` | Active segmented control option | `#2C2826` | `#FDFBF7` | `Theme.segment` |
 | `raised` | `20–24px` monochrome icon tiles | `#262321` | `#EAE3D9` | `Theme.raised` |
-| `selection` | Neutral tonal lift for the highlighted item | `#322D2A` | `#E5DCCF` | `Theme.selection` |
+| `selection` | Warm neutral fill for the highlighted item | `#3B3531` | `#DED3C3` | `Theme.selection` |
 | `hover` | Pointer hover wash | `rgba(239,232,223,0.032)` | `rgba(35,31,29,0.030)` | `Theme.hover` |
 | `hairline` | Inset `1px` dividers inside `ListSurface` | `rgba(239,232,223,0.065)` | `rgba(35,31,29,0.075)` | `Theme.hairline` |
 | `window_rim` | Overlay SDF edge stroke | `rgba(239,232,223,0.085)` | `rgba(35,31,29,0.100)` | `Theme.highlight` |
@@ -63,10 +63,10 @@ The full-color icon stays the same in Obsidian and Paper. Its artwork palette is
 | `text` | Titles, search input, Calculator result (*Paper Ink*) | `#EFE8DF` | `#231F1D` | `4.5:1` |
 | `text_dim` | Subtitles, headers, paths, counts, file metadata, line numbers, placeholders (*Stone*) | `#A9A097` | `#5C534D` | `4.5:1` |
 | `faint` | Decoration only: chevrons beside an already labeled folder | `#6E6660` | `#ABA198` | Exempt |
-| `gold` | **`3px` selection rail**, caret, running dot, content-match line (*Mustard Gold*) | `#C9A462` | `#8F6620` | `3:1` |
-| `gold_text` | Matched characters | `#D9B778` | `#73500F` | `4.5:1` |
-| `focus` | Focus ring and search underline | `#E3C489` | `#73500F` | `3:1` |
-| `gold_line` | Content-match line wash | `rgba(201,164,98,0.085)` | `rgba(143,102,32,0.09)` | See pairs |
+| `gold` | **`3px` selection rail**, caret, running dot, content-match line (*Mustard Gold*) | `#E7AA32` | `#996200` | `3:1` |
+| `gold_text` | Matched characters | `#F3AF32` | `#824900` | `4.5:1` |
+| `focus` | Focus ring and search underline | `#E3C489` | `#835200` | `3:1` |
+| `gold_line` | Content-match line wash | `rgba(231,170,50,0.085)` | `rgba(153,98,0,0.09)` | See pairs |
 | `beet` | **Brand signature only**, never text | `#B5533E` | `#9C3B28` | Decorative |
 | `danger` | **Destructive & error only** | `#EC857D` | `#A8261E` | `4.5:1` |
 | `danger_tint` | Highlight for a destructive action, composited over `surface_open` in place of `selection` | `rgba(236,133,125,0.12)` | `rgba(168,38,30,0.09)` | See pairs |
@@ -77,7 +77,7 @@ Never use `faint` for information. If removing the text would lose a fact, use `
 
 | Look | Face (top → bottom) | Side Bevel (top → bottom) | Legend | Usage |
 | :--- | :--- | :--- | :---: | :--- |
-| **`.ivory`** *(Primary Anchor)* | `#EFE5D8` → `#DDD0C0` *(Dark)* / `#FAF4EC` → `#EDE1D2` *(Light)* | `#BEB09E` → `#8E7F6F` / `#D6C7B5` → `#B3A18D` | `#1F1B19` / `#231F1D` | `↵` for the current primary action; max 1 per window |
+| **`.ivory`** *(Primary Anchor)* | `#EFE5D8` → `#DDD0C0` *(Dark)* / `#FFFEF9` → `#FFF2D8` *(Light)* | `#BEB09E` → `#8E7F6F` / `#D6C7B5` → `#9D8566` | `#1F1B19` / `#231F1D` | `↵` for the current primary action; max 1 per window |
 | **`.obsidian`** *(Quiet Hints)* | `#2C2927` → `#221F1E` / `#EAE2D7` → `#E0D6C9` | `#181615` → `#0E0C0C` / `#CBC0B2` → `#B0A393` | `#C2B9B0` / `#554D47` | All other shortcuts (`⌘.`, `⇧↵`, `⌘L`, `←`, `→`) |
 | **`.pressed`** *(Mustard Gold Trigger)* | `#D4AE6A` → `#B58E4A` / `#D9B166` → `#C79C50` | `#8F6E35` → `#694F23` / `#9E7835` → `#785923` | `#1A140C` / `#1E160B` | Momentary press (`travel = front - rim`) |
 
@@ -87,10 +87,10 @@ Never use `faint` for information. If removing the text would lose a fact, use `
 | :--- | :---: | :---: |
 | Keywords (`pub`, `enum`, `fn`) — *Warm Copper* | `#CE836D` | `#994432` |
 | Types (`LayoutMode`, `Spring`) — *Pale Mustard* | `#D5B57B` | `#7A5615` |
-| Functions (`spring`, `ascend`) — *Slate Blue* | `#90A9BF` | `#355B80` |
+| Functions (`spring`, `ascend`) — *Blue* | `#82BBE8` | `#1C5689` |
 | Strings — *Soft Sage* | `#8BB395` | `#2C6843` |
-| Attributes (`#[derive]`) — *Dusty Violet* | `#B29AC4` | `#6C4A8A` |
-| Comments — *Ash* | `#968C84` | `#685E57` |
+| Attributes (`#[derive]`) — *Violet* | `#C3A1D8` | `#6D4093` |
+| Comments — *Ash* | `#968C84` | `#645A53` |
 
 ### 2.5 Contrast Pairs
 
@@ -98,16 +98,16 @@ Test these combinations in both themes before antialiasing. Composite translucen
 
 | Foreground | Allowed backgrounds | Required | Lowest: Obsidian / Paper |
 | :--- | :--- | :---: | :---: |
-| `text` | All §2.1 opaque surfaces | `4.5:1` | `11.19` / `12.04` |
-| `text_dim` | All §2.1 opaque surfaces | `4.5:1` | `5.28` / `5.53` |
-| `gold_text` | `surface`, `surface_open`, `selection` | `4.5:1` | `7.12` / `5.37` |
-| `danger` | `background`, `surface`, `surface_open`, `selection`, `danger_tint` over `surface_open` | `4.5:1` | `5.26` / `5.22` |
-| Syntax colors and `text_dim` | `well`, `gold_line` over `well` | `4.5:1` | `4.95` / `4.62` |
+| `text` | All §2.1 opaque surfaces | `4.5:1` | `9.93` / `11.06` |
+| `text_dim` | All §2.1 opaque surfaces | `4.5:1` | `4.69` / `5.08` |
+| `gold_text` | `surface`, `surface_open`, `selection` | `4.5:1` | `6.32` / `4.90` |
+| `danger` | `background`, `surface`, `surface_open`, `selection`, `danger_tint` over `surface_open` | `4.5:1` | `4.72` / `4.80` |
+| Syntax colors and `text_dim` | `well`, `gold_line` over `well` | `4.5:1` | `4.90` / `4.75` |
 | Keycap legends | Both ends of their own face gradient | `4.5:1` | `6.03` / `5.76` |
-| `gold` | `surface`, `surface_open`, `well`, `selection` | `3:1` | `5.81` / `3.78` |
-| `focus` | All §2.1 opaque surfaces | `3:1` | `8.11` / `5.37` |
+| `gold` | `surface`, `surface_open`, `well`, `selection` | `3:1` | `5.86` / `3.46` |
+| `focus` | All §2.1 opaque surfaces | `3:1` | `7.20` / `4.48` |
 
-`selection` is only about `1.3:1` against `surface`. The rail identifies the highlighted item, so never omit it. Hairlines, hover washes, `faint` and `beet` carry no meaning on their own.
+The selection fill contrasts with the list at `1.42:1` in Obsidian and `1.46:1` in Paper. Always draw the rail to identify the highlighted item. Hairlines, hover washes, `faint` and `beet` carry no meaning on their own.
 
 ### 2.6 High-Contrast Overrides
 
