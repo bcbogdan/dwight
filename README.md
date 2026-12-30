@@ -4,7 +4,15 @@
 
 Dwight is a keyboard-first desktop command palette in Rust. The goal is to press **⌘ Space** in place of Spotlight, type a few characters, and launch an app, copy a calculation, or preview a file without leaving the keyboard.
 
-**Status:** Early development. This repository contains the experimental Rust SDK and a working example plugin. The desktop app, daemon, CLI, and MCP adapter are planned.
+**Status:** Early development. You can [try the experimental Rust SDK](#try-the-sdk), native plugin protocol v1 and Hello example today. The desktop app, daemon, built-in commands, CLI and MCP adapter are planned.
+
+## Planned features
+
+- [Search and launch](docs/SEARCH.md): find apps and files, browse folders or type `32% of 540` and press `Enter` to copy `172.8`.
+- [Command palette](docs/PALETTE.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
+- [Everyday utilities](docs/UTILITIES.md): adjust the volume, join a meeting, insert an emoji or find a contact.
+- [Desktop-only commands](docs/DESKTOP.md): recall copied text, arrange windows, fill in snippets, open Quicklinks or chat with a model you choose.
+- [CLI](docs/CLI.md) and [MCP](docs/MCP.md): run commands from scripts or grant an agent access to selected tools.
 
 ## How Dwight will work
 
@@ -15,7 +23,7 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 | `dwight` and `dwight-mcp` | Make commands available to scripts and authorized MCP tools. |
 | Rust plugins | Supply results, previews and actions through one SDK, either in-process or as native executables. |
 
-macOS is the first target. The design keeps OS-specific work behind desktop and daemon interfaces for future Windows and Linux support.
+The first launcher targets macOS. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows, with Windows tracked separately.
 
 ## Try the SDK
 
@@ -28,6 +36,6 @@ cargo test --workspace --locked
 
 The [Hello plugin](examples/hello/src/lib.rs) filters greetings and returns a preview and an action. Its [integration test](examples/hello/tests/plugin.rs) runs it both in-process and as a separate executable over stdio, then compares the results. No desktop session is required.
 
-## Design and roadmap
+## Documentation
 
-Read the [product and technical specification](spec.md) for the architecture, [SDK contract](spec.md#6-dwight-rust-sdk) and [six development phases](spec.md#9-phased-implementation-roadmap). The [planning pull requests](https://github.com/bcbogdan/dwight/pulls?q=is%3Apr+in%3Atitle+%22Plan+phase%22) cover implementation order, trade-offs and acceptance tests.
+Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). For implementation details, see the [architecture](docs/ARCHITECTURE.md), [plugin SDK](docs/PLUGINS.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.

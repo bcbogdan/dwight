@@ -1,0 +1,113 @@
+# Architecture and platform support
+
+[Dwight docs](README.md) · Planned
+
+The [palette](PALETTE.md), [CLI](CLI.md) and [MCP adapter](MCP.md) share one local daemon. `dwightd` owns indexing, ranking, plugin execution, policy and configuration. It authorizes each operation, then routes it to the process that owns the OS integration.
+
+[Startup and recovery](#startup-and-recovery) · [OS ownership](#os-ownership) · [Cargo workspace](#cargo-workspace) · [Platform support](#platform-support)
+
+## Three clients, one daemon
+
+![The Rune palette, CLI and MCP adapter share one local daemon. It manages sessions, ranks results, checks grants and connects built-in plugins, custom Rust executables and OS adapters.](images/architecture.svg)
+
+For example, the palette and CLI both send calculations to `dwightd`, which runs the same built-in calculator for each. The CLI can print the result without a desktop session. If the user chooses Copy in the palette, the daemon checks permission and sends the clipboard request back to that desktop client.
+
+The daemon applies the caller's policy to discovery, queries, previews and execution. Commands declare which clients they support. Headless callers receive structured data or an explicit error if interaction is required.
+
+The clients use the same [local RPC protocol](PROTOCOL.md). Alternative clients can use it too.
+
+## Startup and recovery
+
+- **Lifecycle:** When launch at login is enabled, the OS starts `dwightd` and a hidden `dwight-ui` in the user's graphical session. The UI registers the shortcut as soon as it starts. Otherwise launch Dwight manually; CLI and MCP calls can start the daemon alone. `dwight ui open` may start the UI in an active desktop session. Ordinary headless calls never start it.
+- **Recovery:** Hold one daemon lock per user and one UI lock per graphical session. A second launch forwards its intent to the existing instance. The login supervisor restarts crashed processes with backoff, stopping after three failures in a minute. Disable automatic restart on intentional quit. On a daemon restart the UI reconnects; on a UI restart discard pending focus, paste and confirmation requests. Never repeat an interrupted mutation.
+
+## OS ownership
+
+| Responsibility | Executor | Contract |
+|---|---|---|
+| Global shortcut, foreground window, display, focus restoration | `dwight-ui` | Own the registration and saved target for this desktop session. On Wayland use the desktop portal where available and respect its consent and remapping decisions. |
+| Clipboard and paste | `dwight-ui` | Execute approved requests against the originating desktop only. Paste requires a live target [captured on open](PALETTE.md#focus-recovery-and-accessibility). |
+| Clipboard monitoring and window placement | `dwight-ui` | Observe permitted clipboard changes only while capture is enabled. Resolve window handles and apply bounds in the originating graphical session. Never send native handles to plugins. |
+| Native calendar and contacts | `dwight-ui` | The desktop app owns OS consent and calls the native APIs. Ask for initial consent only in an explicit user flow. Headless reads require a running, authorized bridge. |
+| App discovery and launch, files, remote calendar feeds, system controls | `dwightd` | Use `dwight-os` under the user's grants. Delegate steps requiring a window or compositor connection to the originating UI. Report launch success separately from [observed focus](#desktop-integrations). |
+| Confirmation | `dwight-ui` or interactive CLI | The daemon creates a single-use request bound to the operation, target, arguments and caller. Only the local CLI may use its own terminal; MCP always needs the desktop confirmation surface. |
+
+`dwightd` checks grants for every operation and routes desktop work over the connected UI's bidirectional RPC channel. A missing bridge returns `ui_unavailable`, missing OS consent returns `permission_denied`, and an unavailable confirmation surface returns `confirmation_required`. No silent fallback to a different process or desktop.
+
+## Cargo workspace
+
+This is the target layout. The [SDK crates and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party plugins and Rune integration are planned.
+
+```text
+dwight/
+├── Cargo.toml                        # Workspace manifest (pins anomalyco/rune commit)
+├── crates/
+│   ├── dwight-protocol/              # Shared request, view, action and preview data
+│   ├── dwight-sdk/                   # Public Plugin trait, UI API and stdio adapter
+│   ├── dwight-ui-sdk/                # Declarative layout and item builders
+│   ├── dwight-core/                  # Root search aggregator, nucleo fuzzy/frecency, permissions, config
+│   ├── dwight-os/                    # Platform-specific native OS bridges (macOS/Windows/Linux)
+│   └── dwight-runtime/               # Daemon-side native Rust plugin supervisor
+├── examples/hello/                   # One plugin exercised in-process and over stdio
+├── apps/
+│   ├── dwightd/                      # Background core daemon server
+│   ├── dwight-ui/                    # Native GPU client built on anomalyco/rune
+│   ├── dwight-cli/                   # CLI client binary (`dwight`)
+│   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
+├── plugins/                          # First-party modules (dogfooded via dwight-sdk)
+│   ├── app-launcher/
+│   ├── file-search/
+│   ├── calculator/
+│   ├── system-commands/
+│   ├── calendar/
+│   ├── emoji-picker/
+│   ├── contacts/
+│   ├── clipboard-history/
+│   ├── window-management/
+│   ├── snippets/
+│   ├── quicklinks/
+│   └── ai-chat/
+└── docs/                             # Product and technical guides; start at README.md
+```
+
+## Platform support
+
+macOS is the first desktop target. Linux is the next portability target, with Wayland and X11 tested separately. Windows remains planned. These are design requirements; desktop support is advertised only after the [platform qualification checks](PERFORMANCE.md#platform-qualification) pass for a named environment.
+
+### Shared code and native adapters
+
+- **Shared Rust code:** Keep search, ranking, policy, sessions, command IDs, layout definitions and plugin behavior in the shared crates. The daemon, CLI and MCP adapter must build and run without Rune, a display server or an active desktop session. `dwight calc` must work over SSH with no desktop integration installed.
+- **Build-time selection:** `dwight-os` defines small interfaces for app catalogs, launch, file operations and system controls. Use target-specific Cargo dependencies and Rust `cfg` attributes in adapter modules and startup code. Inject implementations at startup. Keep native window handles, events and focus logic in the `dwight-ui` desktop bridge. Tests can supply fake implementations of either interface.
+- **Runtime selection:** The UI reports the active window backend and available operations when it connects. The daemon combines this with its own adapters per desktop session. On Linux, select Wayland or X11 using the window connection Rune actually opened. Probe portal and compositor support independently; the presence of `DISPLAY` alone is ambiguous under XWayland.
+
+### Operation availability
+
+The daemon tracks **support**, **authorization** and **current availability** separately. For example, a desktop may support clipboard writes while lacking a way to paste into a verified target. Both actions still require their own grants.
+
+| Condition | User-facing behavior | Direct request |
+|---|---|---|
+| No implementation for the current OS or desktop | Omit the unavailable action and expose any supported alternative, such as Copy | `unsupported_platform` |
+| Policy or OS consent denies the operation | Explain the restriction in settings; offer consent only when permitted | `permission_denied` |
+| Operation needs a desktop but no matching UI is connected | Keep headless commands usable and offer to open Dwight locally | `ui_unavailable` |
+| A desktop service is temporarily unavailable | Preserve the current view and offer retry for safe reads | `service_unavailable` |
+
+Expose available operation names through the proposed v2 `Context` alongside [effective grants](PLUGINS.md#commands-views-and-host-operations). Plugins use these names to build actions. `dwightd` filters unavailable actions and MCP tools before discovery and rechecks every request at dispatch. On UI disconnect, permission revocation or service changes, refresh affected views and invalidate pending activations. Never silently substitute one action for another or route desktop work to a different login session.
+
+### Desktop integrations
+
+| Area | macOS | Linux | Windows |
+|---|---|---|---|
+| Launch at login | Per-user login item or LaunchAgent | XDG autostart for the UI; optional systemd user service for the daemon, with lazy startup available | Per-user startup registration |
+| Applications | LaunchServices and app bundles | XDG desktop entries and desktop launch services | Start Menu and registered applications |
+| Filename search | Spotlight metadata plus the shared walker | Shared walker and filesystem notifications; no desktop indexer required | Windows Search plus the shared walker |
+| Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |
+| Optional integrations | EventKit, Contacts and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |
+
+**Linux behavior:**
+
+1. **Wayland:** Request the shortcut through the [XDG Global Shortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html). Display the granted binding and follow remapping events. If the portal supplies an activation token, use [XDG activation](https://wayland.app/protocols/xdg-activation-v1) to request focus. The compositor controls placement and activation. Accept a normal focused window when overlay positioning is unavailable.
+2. **X11:** Register the shortcut on the active X display. Report conflicts, release the binding on exit and request activation through the window manager. Do not assume an X11 shortcut works globally under Wayland.
+3. **Manual invocation:** If a shortcut is unavailable or declined, keep the application launcher entry and `dwight ui open` usable. Show how to assign that command to a desktop or compositor shortcut. Respect a refusal to grant focus; never repeatedly raise the window.
+4. **Launch and paste:** Report launch acceptance separately from focus (`focused`, `not_focused` or `unknown`). Never repeat an accepted launch to obtain focus. If the desktop cannot identify and restore a paste target, leave Paste unavailable and offer explicit Copy. `Escape` dismisses even when the compositor handles focus restoration.
+
+For example, a Wayland user without a shortcut portal can bind `dwight ui open`, search installed apps, launch one and copy a calculation. Lack of automatic paste affects only Paste.
