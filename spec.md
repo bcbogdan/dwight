@@ -1,8 +1,8 @@
 # Dwight — Product & Technical Specification
 
-> **Document Status:** Draft v2.8 (Rust · Client–Server Architecture · `anomalyco/rune` UI · Dwight Plugin SDK)
+> **Document Status:** Draft v2.9 (Rust · Client–Server Architecture · `anomalyco/rune` UI · Dwight Plugin SDK)
 >
-> **Scope:** Core Daemon Server (`dwightd`), Multi-Client Protocol (Native UI, CLI, MCP), Rune Command Palette Client (`dwight-ui`), Dwight's Rust SDK (`dwight-sdk` and `dwight-ui-sdk` for built-in crates and native binaries), and First-Party Modules (Root Search & App Launcher, File Search, Natural-Language Calculator, System Commands, and Built-in Micro-Utilities).
+> **Scope:** Core daemon (`dwightd`), Rune command palette (`dwight-ui`), CLI, MCP, Dwight's Rust SDK and first-party modules: Root Search, App Launcher, File Search, Calculator, System Commands, Calendar, Emoji, Contacts, Clipboard History, Window Management, Snippets, Quicklinks and AI Chat.
 >
 > **Implementation status:** The workspace contains an experimental SDK, native plugin protocol v1 and the Hello example. §6 distinguishes this baseline from the proposed v2 contract. The daemon, clients, built-in modules, configuration and performance targets are planned.
 
@@ -16,7 +16,7 @@ Four architectural principles drive the design:
 
 1. **Client–Server Separation:** `dwightd` owns indexing, ranking, plugin execution, policy and configuration. The GUI, CLI and MCP adapter share a local RPC protocol. The daemon authorizes host operations; the process that owns the relevant OS integration executes them (§2.2).
 2. **Native Performance with `anomalyco/rune`:** The desktop client uses [Rune](https://github.com/anomalyco/rune) for GPU rendering, text, spring animations at the display's refresh rate, and headless rendering and tree inspection. Alternative clients can use the same daemon protocol.
-3. **Microkernel Server, Plugin-First Features:** Nearly all product capabilities—App Launcher, File Search, Natural-Language Calculator, System Commands, and Micro-Utilities—are implemented as **first-party Rust plugins inside the main monorepo** against the canonical Plugin Protocol & SDK (`dwight-sdk`). Custom user plugins plug into the exact same contract without needing to recompile the daemon.
+3. **Plugin-first features:** First-party modules use Dwight's Rust SDK (`dwight-sdk`) in the main workspace. Custom Rust plugins use the same contract without recompiling the daemon. The daemon owns routing, policy and shared state.
 4. **Adaptive Multi-Layout Interface:** The command palette dynamically morphs between multiple layout modes—from a minimal Raycast-style command bar (`compact`), to a structured list (`list`), to split-pane preview layouts inspired by **Telescope** (`preview`) and **Yazi** (`miller`), plus a `grid` layout for visual pickers. Plugins declare their default layout upon registration and can transition layouts dynamically when executing actions.
 
 ---
@@ -47,6 +47,7 @@ For example, the palette and CLI both send calculations to `dwightd`, which runs
 |---|---|---|
 | Global shortcut, foreground window, display, focus restoration | `dwight-ui` | Own the registration and saved target for this desktop session. On Wayland use the desktop portal where available and respect its consent and remapping decisions. |
 | Clipboard and paste | `dwight-ui` | Execute approved requests against the originating desktop only. Paste requires a live target captured on open (§4.1). |
+| Clipboard monitoring and window placement | `dwight-ui` | Observe permitted clipboard changes only while capture is enabled. Resolve window handles and apply bounds in the originating graphical session. Never send native handles to plugins. |
 | Native calendar and contacts | `dwight-ui` | The desktop app owns OS consent and calls the native APIs. Ask for initial consent only in an explicit user flow. Headless reads require a running, authorized bridge. |
 | App discovery and launch, files, remote calendar feeds, system controls | `dwightd` | Use `dwight-os` under the user's grants. Delegate steps requiring a window or compositor connection to the originating UI. Report launch success separately from observed focus (§2.4). |
 | Confirmation | `dwight-ui` or interactive CLI | The daemon creates a single-use request bound to the operation, target, arguments and caller. Only the local CLI may use its own terminal; MCP always needs the desktop confirmation surface. |
@@ -103,7 +104,12 @@ dwight/
 │   ├── system-commands/
 │   ├── calendar/
 │   ├── emoji-picker/
-│   └── contacts/
+│   ├── contacts/
+│   ├── clipboard-history/
+│   ├── window-management/
+│   ├── snippets/
+│   ├── quicklinks/
+│   └── ai-chat/
 └── docs/
     ├── protocol.md
     └── plugin-authoring.md
@@ -207,6 +213,7 @@ The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is
 | `dwight_calendar_agenda`, `dwight_contacts_search` | Off | Per-tool opt-in, limited to selected calendars or contact fields |
 | `dwight://plugins`, `dwight://apps/running`, `dwight://calendar/today` | Off | Per-resource grant plus permission to read the underlying data |
 | `dwight_app_launch`, `dwight_clipboard_copy`, `dwight_ui_open`, `dwight_system_command` | Off | Explicit tool and action grants; UI control also requires `allow_ui_control` |
+| Clipboard History, Window Management, Snippets, Quicklinks and AI Chat | Unavailable initially | Desktop-only commands. Exclude their private data, action targets and results from MCP search, resources and follow-up actions. `dwight_clipboard_copy` confers no read access. |
 | Third-party commands | Off | Trusted plugin plus an explicit grant for that plugin ID and command |
 
 **Enforcement:** `expose_to_mcp = true` makes an invokable command eligible for publication. Require input and output schemas (§6.2). `dwightd` intersects global MCP grants, enabled plugins, command capabilities, OS permissions and resource scope. Explicit denials win. Missing or unknown grants deny access. Trusting a native binary is separate from granting MCP access. Show the native privilege warning when approving a third-party command.
@@ -234,7 +241,7 @@ The global shortcut is configurable and can be disabled. Windows and Linux retai
 | Context | Keys and behavior |
 |---|---|
 | Active IME composition | Let the IME handle text, arrows, `Enter` and `Escape`. Send only committed text. Edit by grapheme cluster. |
-| Dialog, Action Panel or inline control | Use the control's own navigation and activation. In the Action Panel, `Ctrl+K` / `Ctrl+J` move the action highlight only. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
+| Dialog, Action Panel or inline control | Use the control's own navigation and activation. In the Action Panel, `Ctrl+K` / `Ctrl+J` move the action highlight only. Snippet fields, Quicklink prompts and the chat composer own their text input, including plain Vim keys. `Escape` cancels or closes the innermost transient surface and restores its previous focus. |
 | Search field | `←` / `→` move the caret. `↑` / `↓` and `Ctrl+K` / `Ctrl+J` move the result highlight. These bindings take precedence over platform editing commands in search. Preserve other editing shortcuts. |
 | Results | Arrows navigate rows or grid cells. In Miller columns, `←` ascends and `→` descends or opens a leaf. `Space` toggles Quick Preview where supported. Apply the Vim navigation setting below before routing printable input to search. |
 | `Escape` in search or results | In Modal, leave Insert first. Otherwise follow the standard sequence below. |
@@ -443,6 +450,8 @@ All features below—except the minimal Core Root Search Aggregator inside `dwig
 
 Each module lists the union of capabilities it can request. The daemon checks the subset needed for the current operation. For example, searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write`, and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available. Opening or revealing a resource uses `os:open`; copying uses `clipboard:write`; temporary clipboard-based paste also uses `clipboard:read` and `os:paste`. Platform-specific operations require OS support and consent. MCP adds the restrictions in §3.3.
 
+Clipboard History, Window Management, Snippets, Quicklinks and AI Chat initially require the desktop client. Exclude their commands and private data from CLI and MCP discovery, search and invocation.
+
 ### 5.1 Root Search & App Launcher
 
 #### Core Root Search Aggregator (`@core/root-search`)
@@ -552,6 +561,46 @@ When the highlight moves from file A to file B, the palette immediately stops ac
 - **Actions:** Copy Email, Copy Phone, Compose Email (`mailto:`), Call/Message, Open in Native Contacts App.
 - **CLI / MCP:** `dwight run contacts:search "Alex" --json` · `dwight_contacts_search`.
 
+### 5.6 Clipboard History (`@builtin/clipboard-history`)
+
+**Find something copied earlier.** Open Clipboard History, filter local entries by text, and inspect the selected entry in `preview`. `Enter` copies it; the Paste action first verifies the original destination (§4.1). Offer Pin, Unpin, Delete, Pause Capture and Clear All. Confirm clearing pinned entries.
+
+- **Capture:** Off by default. Require separate `clipboard:monitor` consent in the desktop app. Observe plain text only, skip Dwight's own temporary writes and entries marked confidential or transient, and honor app exclusions before storing anything. If the desktop cannot enforce an exclusion, suspend capture and explain why. Warn users that some applications leave sensitive text unmarked.
+- **Retention:** Keep a per-session memory buffer of up to 100 entries, including pins. Move duplicate text to the front and evict the oldest unpinned item first. If all slots are pinned, skip new entries. Pause preserves existing entries. Disabling capture, revoking consent or ending the desktop session clears the buffer, including pins. Do not write contents to disk, logs or Root Search.
+- **Access:** Only the dedicated desktop view can search history. Copy requires `clipboard:write`; Paste requires `os:paste` and the clipboard grants in §4.1. A desktop that cannot monitor the clipboard can still support explicit Copy.
+
+### 5.7 Window Management (`@builtin/window-management`)
+
+**Arrange the window that was active before Dwight opened.** Search for “Left Half”, “Top Right”, “Center”, “Maximize”, “Next Display” or “Restore”. Show the target app, window and display in the action subtitle. Support halves, quarters and moving between displays from the palette or a user-assigned shortcut.
+
+- **Target:** The desktop bridge captures a session-scoped window reference before showing the overlay. Require `os:windows:read` to inspect it and `os:windows:manage` to change it. Revalidate the same window and display at execution. If either disappears, cancel and ask the user to select a target again.
+- **Placement:** Compute bounds in logical coordinates within the display's usable area. Respect minimum sizes, scaling, docks and menu bars. Save the previous bounds only after a successful change. Restore applies to that window and clamps the saved bounds to a remaining display.
+- **Availability:** On macOS explain Accessibility consent before requesting it. On Linux probe the window manager or compositor; omit unsupported placements. A refusal leaves the target unchanged and the palette usable. Never move Dwight itself.
+
+### 5.8 Snippets (`@builtin/snippets`)
+
+**Insert reusable text.** Create a named snippet with a body and optional keyword. Search names or keywords, then preview the expanded text. For `Hi {name}, thanks for the update!`, prompt for `name` once and substitute every occurrence. Keep field values local to this invocation.
+
+- **Editing:** Support create, edit, duplicate and delete in the dedicated view. Require unique keywords. Treat placeholders as plain text fields; reject malformed templates with a field-level error. Never evaluate code or expand text from global keystrokes.
+- **Actions:** `Enter` copies the finished text with `clipboard:write`. Offer Paste with `os:paste` and the clipboard grants in §4.1 only when the target can be verified. Cancelling a prompt leaves the clipboard unchanged.
+- **Storage:** Keep definitions in the module's local data directory. Expose only opted-in names and keywords to desktop Root Search. Exclude snippet bodies and field values from ranking history, logs and other clients.
+
+### 5.9 Quicklinks (`@builtin/quicklinks`)
+
+**Open a saved destination with parameters.** Save a title, optional keyword and HTTPS URL template. For example, `issues` can open `https://github.com/bcbogdan/dwight/issues?q={query}`. Select the entry, supply the missing query, inspect the resolved host and URL, then press `Enter` to open it in the default browser. A fixed URL needs no prompt.
+
+- **Resolution:** Validate the template on save. Allow placeholders only in path segments and query values. Encode each supplied value for its position so `a&b` remains one search term. Parse the final URL again and require the original scheme, host and port. Reject embedded credentials, script URLs and shell commands.
+- **Actions:** Open requires `os:open`; Copy URL requires `clipboard:write`. Typing, previewing and cancelling never contact the destination. Report browser handoff failures without retrying.
+- **Storage:** Keep definitions local. Only opted-in titles and keywords appear in desktop Root Search. Never log resolved URLs or retain prompt values in search history.
+
+### 5.10 AI Chat (`@builtin/ai-chat`)
+
+**Ask a question without leaving the palette.** Open a dedicated conversation view. Show the selected provider and model above the composer. `Enter` sends the message, `Shift+Enter` inserts a newline and Stop cancels the active reply. During composition the IME has priority. Offer Copy Response, Retry and New Chat.
+
+- **Setup and scope:** Off by default. Choose a local or remote model endpoint and grant `network:ai` for that provider. Store credentials in the OS credential store. Before the first remote send, explain that the provider receives the submitted message and prior turns in this conversation. Changing providers starts a fresh conversation.
+- **Privacy:** Root Search never sends text to a model. Include only messages submitted in this chat. No automatic clipboard, file, contact or history access. Treat replies as display text; never invoke commands, plugins or MCP tools from model output. Copy requires `clipboard:write`.
+- **Streaming:** The daemon starts generation only on explicit Send or Retry. Bind each stream to its conversation and request ID. Render ordered deltas, mark partial responses on interruption and discard late chunks after Stop, dismissal or New Chat. Never silently retry a billable request. Keep turns in memory until the view closes; omit message bodies and credentials from logs.
+
 ---
 
 ## 6. Dwight Rust SDK
@@ -602,6 +651,7 @@ fn greetings() -> View {
 - **Phase 1:** `View` has optional `hero`, ordered `sections`, `parent` rows for hierarchies and optional `next_cursor`. Each section has a stable ID, optional heading and rows. A flat list maps to one untitled section. The hero is an actionable item with `expression` and `value`. Items have stable IDs, title, optional subtitle and icon, keywords, ordered text/badge accessories, child indicator, optional inline or lazy preview and ordered action references. First and second actions are primary and secondary. Validate IDs across the entire command, including the hero.
 - **Phase 3:** Negotiate `filters`, `preview_media` and pagination. A filter has an ID, label, options and selected value; changing it sends a new query revision with validated filter values. Use opaque cursors bound to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
 - **Later extensions:** Sliders, tabs and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
+- **Text input and chat:** Negotiate text fields for Snippets and Quicklinks and a multiline composer for AI Chat. Render conversations as a `list` of turns with stable IDs. Keep drafts in the UI and pass submitted values through `execute`, outside the search pipeline. The host applies ordered reply events to the active assistant turn through `view.patch`. Require composer support before offering chat.
 
 #### Typed host operations
 
@@ -615,6 +665,9 @@ Both deployment modes use the same async `ctx.host.call(operation)` API. In-proc
 | `CopyText { text }` | `clipboard:write` | Copy acknowledgement |
 | `Paste { text }` | `os:paste` plus clipboard grants when needed | Paste acknowledgement for the UI's verified target |
 | `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records |
+| `ListClipboardEntries`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Session entries or confirmation of a local change; no clipboard write |
+| `GetWindowTarget`, `PlaceWindow` | `os:windows:read`; placement also requires `os:windows:manage` | Opaque target reference or applied bounds |
+| `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Request ID and ordered reply events, or cancellation acknowledgement |
 
 The host handles confirmations before dispatching a protected operation (§2.2). A plugin cannot assert that the user approved it. Return a typed result or error per call; never apply view effects as a substitute for OS work. Additional filesystem and system operations must define their capabilities, argument checks and result types before the corresponding module ships.
 
@@ -693,6 +746,8 @@ Settings live in `~/.config/dwight/config.toml` on macOS, `$XDG_CONFIG_HOME/dwig
 
 **Local data:** Use `~/Library/Application Support/Dwight` on macOS, `$XDG_DATA_HOME/dwight` (default `~/.local/share/dwight`) on Linux and `%LOCALAPPDATA%\Dwight` on Windows. Install binaries and manifests under `plugins/<plugin-id>/` and give each plugin a separate `data/<plugin-id>/`. Keep approvals, live-query consent, UI-saved layout preferences, indexes and history in local state outside the dotfile. Copying a config file never transfers native plugin trust.
 
+**Private data:** `history_enabled` controls ranking history only. Enabling Clipboard History makes its setup available; capture still requires local consent. Configure AI provider credentials through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
+
 **Plugin settings:** A manifest may declare `settings_schema` and defaults. Merge overrides from `[plugins."<plugin-id>".settings]`, validate against the schema and send only that plugin's settings during initialization. Reject invalid overrides with field-level diagnostics. Reinitialize affected plugins after a valid settings change.
 
 Example with the default macOS shortcut. `Mod` resolves per platform (§4.1). The MCP section shows the default grants for an explicitly launched adapter.
@@ -735,6 +790,12 @@ trigger_prefix = "f "
 
 [plugins."@builtin/contacts"]
 enabled = false                         # Any built-in plugin can be turned off cleanly
+
+[plugins."@builtin/clipboard-history"]
+enabled = false
+
+[plugins."@builtin/ai-chat"]
+enabled = false
 ```
 
 For compatibility with the earlier Vim setting, accept `false` as `"off"` and `true` as `"results"`. Changing the setting preserves the query and focus. When enabling Modal, derive the mode from current focus (§4.1).
@@ -779,6 +840,11 @@ Measure both search intervals from the same monotonic timestamp using queries wi
 | Run the CLI on Linux without a display or session bus | Local calculation and permitted file reads work. A desktop-only request returns `ui_unavailable`. |
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |
 | Lose paste support while a result is highlighted | Invalidate pending activation. Copy remains available when authorized and requires explicit selection. |
+| Copy excluded text, pause capture, then revoke access | Excluded and paused writes never appear. Revocation clears all entries and pins. |
+| Close the target window before choosing Left Half | No other window moves. A new invocation captures a fresh target. |
+| Cancel a snippet prompt, then reuse the snippet | Clipboard stays untouched. The new prompt starts empty. |
+| Supply `a&b` to the example Quicklink | Preview shows `q=a%26b` on the saved host. Only Open launches a browser. |
+| Stop a chat stream, start a new chat and receive an old chunk | Discard the chunk. No automatic retry or previous messages reach the new chat. |
 
 **Platform qualification:** Run shared Rust and SDK tests on macOS and Linux from Phase 0. Exercise the same host-operation contracts with fake adapters for success, missing support, revoked consent and service loss. Before declaring Linux desktop support, test GNOME Wayland, KDE Plasma Wayland and an X11 session separately. Record distribution, architecture, desktop/compositor and portal versions. Publish each capability as supported, limited, unsupported or untested, including manual alternatives. A successful headless build alone does not qualify a desktop.
 
@@ -814,12 +880,12 @@ Add indexed file search, content search, `preview` and `miller`, layout switchin
 
 ### Phase 4 — MCP and system integrations
 
-Implement the stdio MCP adapter, policy settings, scoped resources, consent flow and platform-supported system commands. Gate optional local HTTP on the transport requirements in §3.3.
+Implement the stdio MCP adapter, policy settings, scoped resources, consent flow, system commands and Window Management. Gate optional local HTTP on the transport requirements in §3.3. Test placement and restore across displays independently of MCP.
 
 **Exit:** Verify default grants, opt-in and revocation across direct calls, root search, previews and resources. A denied operation or unavailable confirmation UI must never execute a mutation.
 
 ### Phase 5 — Utilities and platform expansion
 
-Add Calendar and its root widget, Contacts, Emoji Picker and `grid`. Qualify the Linux desktop launcher, indexing, clipboard and manual invocation paths using §2.4. Track Windows qualification independently so it does not block Linux.
+Add Calendar and its root widget, Contacts, Emoji Picker and `grid`. Deliver Clipboard History, Snippets, Quicklinks and AI Chat independently, with the data handling checks in §8. Qualify the Linux desktop launcher, indexing, clipboard and manual invocation paths using §2.4. Track Windows qualification independently so it does not block Linux.
 
 **Exit:** Verify each integration with and without OS permissions, including its MCP defaults. Repeat §8 measurements and desktop checks before declaring support for each additional OS.
