@@ -6,9 +6,9 @@ Launch `dwight-mcp` or `dwight mcp` to expose selected commands to an agent. The
 
 ## Transport and trust
 
-The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is disabled by default; enabling it requires loopback binding, authentication and origin validation. Starting `dwightd` alone opens no HTTP listener.
+The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is disabled by default; enabling it requires loopback binding, mandatory bearer authentication, `Origin` validation and `Host` header validation (to block DNS rebinding). Starting `dwightd` alone opens no HTTP listener.
 
-**Trust boundary:** One global `[mcp]` policy applies to all adapter clients and transports in this release. It limits operations available through Dwight's MCP interface. Local IPC identifies the OS user; it cannot establish that a same-user process really is the CLI or adapter. Software with independent shell or configuration access retains the user's privileges outside this policy. Native plugins run with the same [trust limitation](PLUGINS.md#host-requirements).
+**Trust boundary:** One global `[mcp]` policy applies to all adapter clients and transports in this release. It limits operations available through Dwight's MCP interface. Local IPC identifies the OS user; it cannot establish that a same-user process really is the CLI or adapter. Software with independent shell or configuration access retains the user's privileges outside this policy. Native plugins run with the same [trust limitation](PLUGINS.md#host-requirements). For desktop confirmation bridges, `dwightd` additionally applies [peer-credential verification](PROTOCOL.md#desktop-bridge-reverse-rpc) where available so a stray same-user process cannot impersonate `dwight-ui` when the UI is not running.
 
 ## Default access
 
@@ -31,5 +31,5 @@ The adapter runs over `stdio` when explicitly launched. Local Streamable HTTP is
 ![Three MCP examples: reject a missing grant without prompting, require fresh desktop confirmation for a permitted protected action, or return only names and IDs for an app listing.](images/mcp-policy.svg)
 
 - Apply policy before provider fan-out, including aliases, fallbacks and widgets. Filter tool listings, returned fields, counts, previews, resources and follow-up actions using the same scope. Resolve paths including symlinks before checking allowed roots. Recheck on each use and invalidate affected cached results and preview tokens on revocation.
-- For destructive actions such as power changes, trash operations and shell execution, require both an explicit grant and a fresh user confirmation bound to the exact operation and arguments. If no UI can confirm, return `confirmation_required` without executing. A prompt cannot override a denial.
+- For destructive actions such as power changes, trash operations and shell execution, require both an explicit grant and a fresh user confirmation bound to the exact operation and arguments. Agent-initiated desktop confirmation prompts must guard against accidental approval: focus Cancel first, provide no default Confirm accelerator, and enforce a brief (~400 ms) input guard before Confirm accepts keyboard activation so focus-stealing cannot turn a stray `Enter` into approval. If no UI can confirm, return `confirmation_required` without executing. A prompt cannot override a denial.
 - Exclude raw queries, paths, preview bodies, contact details, clipboard contents and calendar data from default logs. MCP requests do not update personal search or calculator history. Keep interactive frecency and history local, with controls to disable collection and clear stored data.

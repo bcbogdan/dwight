@@ -10,7 +10,15 @@ The six planning PRs below predate the five [desktop-only commands](DESKTOP.md).
 
 [Planning PR #1](https://github.com/bcbogdan/dwight/pull/1)
 
-Pin a Rune revision. Test onboarding with Spotlight bound to `Cmd+Space`, then verify that the same shortcut toggles Dwight after reassignment. Exercise `Cmd+Space` → query → launch or copy → focus handoff on macOS using a fixture catalog and calculator. Check full-screen Spaces, multi-monitor positioning, resizing, accessibility, virtualized lists and headless rendering. Benchmark local RPC and run the Hello plugin through both existing SDK paths. Check the Wayland portal, X11 registration and Windows foreground activation for feasibility.
+Pin a Rune revision. Test onboarding with Spotlight bound to `Cmd+Space`, then verify that the same shortcut toggles Dwight after reassignment. Exercise `Cmd+Space` → query → launch or copy → focus handoff on macOS using a fixture catalog and calculator. Benchmark local RPC and run the Hello plugin through both existing SDK paths. Check the Wayland portal, X11 registration and Windows foreground activation for feasibility.
+
+**Explicit Phase 0 feasibility gates (must pass or record a blocking decision before Phase 1):**
+
+1. **macOS non-activating `NSPanel`:** Verify `LSUIElement` + `fullScreenAuxiliary` overlay behavior over full-screen Spaces with working IME composition and AccessKit accessibility.
+2. **120 Hz window-resize strategy:** Verify layout transitions (`compact` ↔ `list` ↔ `preview`) at 120 Hz without swapchain-reallocation jank (e.g., fixed transparent canvas vs. inner-content animation).
+3. **Color emoji glyph rendering:** Verify color emoji and fallback font rendering in Rune.
+4. **Native display-handle exposure:** Verify Rune exposes its active Wayland/X11 connection handles to the `dwight-ui` desktop bridge.
+5. **macOS `Dwight.app` packaging & TCC attribution:** Verify bundling `dwightd` inside `Dwight.app` and activating it via `SMAppService`/LaunchAgent attributes TCC prompts consistently to `Dwight.app`.
 
 **Exit:** Document tested OS versions, untested cases and fallback behavior. Capture preliminary [measurements](PERFORMANCE.md#benchmark-protocol) for the first frame, local RPC, ranking and presentation. Delay session creation to check immediate typing. Verify correct focus after launch and copy, and record a workaround or blocking decision for any missing Rune capability.
 
@@ -18,11 +26,15 @@ Pin a Rune revision. Test onboarding with Spotlight bound to `Cmd+Space`, then v
 
 [Planning PR #2](https://github.com/bcbogdan/dwight/pull/2)
 
-Build `dwightd`, [local RPC](PROTOCOL.md), [configuration](CONFIGURATION.md), permission checks, [Root Search](SEARCH.md#root-search), `nucleo` ranking and SQLite frecency on the primary OS. Implement the [in-process v2 contract](PLUGINS.md#commands-views-and-host-operations) for invocation, typed host calls, sections, hero items, accessories and action metadata.
+### Phase 1a: Daily-driver MVP
 
-Deliver `compact` in Rune, the Action Panel, [CLI](CLI.md), [app launcher](SEARCH.md#app-launcher) and [local calculator](SEARCH.md#calculator). Include all three [Vim navigation settings](PALETTE.md#vim-navigation) and the [accessibility and recovery requirements](PALETTE.md#focus-recovery-and-accessibility). Test layout-specific motions as each layout ships.
+Build `dwightd`, [client RPC v1](PROTOCOL.md) (including the reverse RPC desktop bridge), [configuration](CONFIGURATION.md), permission checks, [Root Search](SEARCH.md#root-search), `nucleo` ranking and SQLite frecency on the primary OS. Implement the lean [in-process v2 contract](PLUGINS.md#commands-views-and-host-operations) for invocation, typed host calls, sections, hero items, accessories and action metadata.
 
-Implement [first-frame rendering](ARCHITECTURE.md#opening-the-palette), background catalog refresh, [query affinity](SEARCH.md#learning-from-selections) and [ranking diagnostics](CLI.md#explain-a-search-result). Use the same ranking code with live, demo and test adapters.
+Deliver `compact` in Rune, the Action Panel, synchronous [CLI](CLI.md), [app launcher](SEARCH.md#app-launcher), core arithmetic and percentage [calculator](SEARCH.md#calculator), default `off` [Vim navigation](PALETTE.md#vim-navigation), [first-frame rendering](ARCHITECTURE.md#opening-the-palette), background catalog refresh and the [accessibility and recovery requirements](PALETTE.md#focus-recovery-and-accessibility).
+
+### Phase 1b: Expanded launcher & diagnostics
+
+Add Results-only and Modal [Vim navigation](PALETTE.md#vim-navigation), [`dwight explain`](CLI.md#explain-a-search-result), config hot-reload, [query affinity](SEARCH.md#learning-from-selections), scientific/units/currency/timezone [calculator](SEARCH.md#calculator) extensions and the full live, demo and deterministic test adapter suite. Test layout-specific motions as each layout ships.
 
 **Exit:** Open → search → select → execute works for launching an app and copying a calculation. The CLI returns equivalent permitted results. Verify stale-result rejection, focus restoration, deterministic ranking and warm latency on the reference machine.
 

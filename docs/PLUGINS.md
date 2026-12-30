@@ -20,9 +20,9 @@ Dwight owns the plugin API. Authors depend on `dwight-sdk`, implement its async 
 
 ### Planned deployment
 
-Built-in crates link into `dwightd` and implement `Plugin` directly. Custom plugins ship as native Rust executables per OS and architecture. Their `main` calls `dwight_sdk::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
+Built-in crates link into `dwightd` and emit the same declarative `View` and action model. Third-party plugins use the lean, stable public `dwight-sdk` and general host operations (`CopyText`, `Paste`, `Open` and scoped plugin storage), whereas tightly coupled stateful first-party modules (the 100k-path File Search index, AI Chat conversation/streaming engine, Clipboard History buffer, Window Management and System Mixer) may call internal daemon and bridge services directly instead of expanding the public SDK surface. Custom plugins ship as native Rust executables per OS and architecture. Their `main` calls `dwight_sdk::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
 
-Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and protocol negotiation. Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
+Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and protocol negotiation. Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
 
 ## Commands, views and host operations
 
@@ -44,7 +44,7 @@ fn greetings() -> View {
 |---|---|---|
 | `query(ctx, query)` | `text`, `scope` (`root`, `command` or `catalog`), resolved `layout`, `limit`, optional `cursor` and `filters` | Read-only `View` snapshot; required for `view` and `both` |
 | `preview(ctx, token)` | Opaque token scoped to the source item and revision | Read-only `Preview`; required for lazy previews |
-| `execute(ctx, action)` | Host-resolved `item_id`, `action_id` and validated control input, if any | `ActionOutcome`; required for actionable rows |
+| `execute(ctx, action)` | Host-resolved target (`item_id` or view-level target for view-wide / empty-view actions), `action_id` and validated control input, if any | `ActionOutcome`; required for actionable rows or view-level actions |
 | `invoke(ctx)` | Structured `ctx.args` without a view or item ID | `ActionOutcome`; required for `invoke` and `both` |
 
 `command.invoke { command_id, args }` dispatches directly to `invoke`. Require JSON Schema `input_schema` and `output_schema` for every invokable command. Validate input before dispatch and `ActionOutcome.data` before delivery. A view-only command returns `not_invokable`. No synthetic query, guessed primary action or UI session is needed. A mutating command must bind to a declared headless action via `invoke_action`; resolve and authorize it before dispatch. Plain invocations are read-only by default.
@@ -54,13 +54,13 @@ fn greetings() -> View {
 ### View model
 
 - **Phase 1:** `View` has optional `hero`, ordered `sections`, `parent` rows for hierarchies and optional `next_cursor`. Each section has a stable ID, optional heading and rows. A flat list maps to one untitled section. The hero is an actionable item with `expression` and `value`. Items have stable IDs, title, optional subtitle and icon, keywords, ordered text/badge accessories, child indicator, optional inline or lazy preview and ordered action references. First and second actions are primary and secondary. Validate IDs across the entire command, including the hero.
-- **Phase 3:** Negotiate `filters`, `preview_media` and pagination. A filter has an ID, label, options and selected value; changing it sends a new query revision with validated filter values. Use opaque cursors bound to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
-- **Later extensions:** Sliders, tabs and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
-- **Text input and chat:** Negotiate text fields for Snippets and Quicklinks and a multiline composer for AI Chat. Render conversations as a `list` of turns with stable IDs. Keep drafts in the UI and pass submitted values through `execute`, outside the search pipeline. The host applies ordered reply events to the active assistant turn through [`view.patch`](PROTOCOL.md#session-state-and-streaming). Require composer support before offering chat.
+- **Phase 3:** Negotiate `filters`, `preview_media` and pagination. A filter has an ID, label, options, presentation hint (e.g. menu or category tabs) and selected value; changing it sends a new `session.query` revision with validated filter values rather than routing read-only filter or tab switches through `execute`. Use opaque cursors bound to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
+- **Later extensions:** Sliders and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
+- **Forms, live preview and chat:** Negotiate one shared declarative form/live-preview view capability for parameterized inputs (used by both Snippets and Quicklinks) and a multiline composer for AI Chat. The form/preview contract lets plugins declare labeled fields and a generic template/encoding preview specification without plugin-specific code in `dwight-ui`; `dwightd` always re-validates and re-resolves submitted values in `execute`. Render conversations as a `list` of turns with stable IDs. Keep drafts in the UI and pass submitted values through `execute`, outside the search pipeline. The host applies ordered reply deltas to the active assistant turn via incremental `append_text` operations in [`view.patch`](PROTOCOL.md#session-state-and-streaming). Require composer support before offering chat.
 
 ### Typed host operations
 
-Both deployment modes use the same async `ctx.host.call(operation)` API. In-process calls enter the daemon's policy dispatcher directly. Native plugins use `host.call` over the [stdio channel](#native-transport-and-example). The daemon associates each call with a live parent handler and checks the actual operation, its arguments, capability grants, resource scope and confirmation requirement. Queries and previews have read-only access. Built-ins must use this interface for privileged work; a trusted external binary can [independently access the OS](#host-requirements).
+Both deployment modes use the same async `ctx.host.call(operation)` API for general host operations (`CopyText`, `Paste`, `Open` and scoped plugin storage). In-process calls enter the daemon's policy dispatcher directly. Native plugins use `host.call` over the [stdio channel](#native-transport-and-example). Tightly coupled stateful first-party modules may use internal daemon/bridge services for specialized operations below while enforcing the exact same capability grants, resource scope and confirmation checks. The daemon associates each call with a live parent handler and checks the actual operation, its arguments, capability grants, resource scope and confirmation requirement. Queries and previews have read-only access. Built-ins must use this interface for privileged work; a trusted external binary can [independently access the OS](#host-requirements).
 
 | Operation | Required capability | Success result |
 |---|---|---|
@@ -69,10 +69,11 @@ Both deployment modes use the same async `ctx.host.call(operation)` API. In-proc
 | `Open { target }` | `os:open` plus grants for the resolved target | Opened target and focus disposition |
 | `CopyText { text }` | `clipboard:write` | Copy acknowledgement |
 | `Paste { text }` | `os:paste` plus clipboard grants when needed | Paste acknowledgement for the UI's verified target |
-| `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records |
-| `ListClipboardEntries`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Session entries or confirmation of a local change; no clipboard write |
+| `StoreGet`, `StorePut`, `StoreDelete` | Plugin-scoped (no general `fs:write` needed) | Atomic KV/blob reads and writes under `data/<plugin-id>/` |
+| `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records (with push-down query/field filtering) |
+| `ListClipboardEntries`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Filtered metadata/snippet rows or local-change confirmation; no clipboard write |
 | `GetWindowTarget`, `PlaceWindow` | `os:windows:read`; placement also requires `os:windows:manage` | Opaque target reference or applied bounds |
-| `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Request ID and ordered reply events, or cancellation acknowledgement |
+| `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Async stream handle (`request_id`) owned by the daemon's chat session (returns immediately without holding `execute` open), or cancellation acknowledgement |
 
 The host handles [confirmations](ARCHITECTURE.md#os-ownership) before dispatching a protected operation. A plugin cannot assert that the user approved it. Return a typed result or error per call; never apply view effects as a substitute for OS work. Additional filesystem and system operations must define their capabilities, argument checks and result types before the corresponding module ships.
 
@@ -87,7 +88,7 @@ These examples specify the in-process contract. The MCP adapter that exposes `dw
 
 **Current v1:** JSON-RPC 2.0 over stdio, four-byte big-endian length and up to 8 MiB of UTF-8 JSON per frame. Stdout is protocol-only; diagnostics go to stderr. `plugin.version` returns `1`. `plugin.query`, `plugin.preview` and `plugin.execute` run sequentially. Handler errors share `-32000`. See the [Hello implementation](../examples/hello/src/lib.rs), [entrypoint](../examples/hello/src/main.rs) and [v1 manifest](../examples/hello/plugin.toml). `cargo test -p dwight-plugin-hello` exercises both deployment modes.
 
-**Proposed v2:** Keep the framing and replace `plugin.version` with `plugin.initialize`. The plugin protocol evolves independently of client RPC. The v1 example remains a test fixture until ported; the v2 host rejects v1-only manifests with `unsupported_version` and an upgrade instruction. Never silently downgrade or infer support from the package version.
+**Proposed v2:** Keep the framing and replace `plugin.version` with `plugin.initialize`. To prevent stray dependency `println!` calls from corrupting length-prefixed frames, `serve()` isolates the protocol channel at startup—duplicating FD 1 for protocol writes and redirecting FD 1 → FD 2 (or using a host-inherited dedicated socketpair FD). The plugin protocol evolves independently of client RPC. The v1 example remains a test fixture until ported; the v2 host rejects v1-only manifests with `unsupported_version` and an upgrade instruction. Never silently downgrade or infer support from the package version.
 
 1. **Initialize.** After trust approval, the host offers versions, features, validated plugin settings, plugin data directory and maximum grants. The plugin selects the highest common version and supported feature subset and declares its concurrency limit. Reject incompatible versions or missing required features before dispatch. Grants are ceilings; recheck every operation against current policy.
 
@@ -148,4 +149,13 @@ capabilities = ["clipboard:write"]
 destructive = false
 headless = false
 allow_pending_enter = true
+```
+
+For native external v2 plugins distributed across platforms, map target triples to relative executable paths under `[targets]`:
+
+```toml
+[targets]
+"aarch64-apple-darwin" = "bin/dwight-plugin-example-macos-arm64"
+"x86_64-unknown-linux-gnu" = "bin/dwight-plugin-example-linux-x86_64"
+"x86_64-pc-windows-msvc" = "bin/dwight-plugin-example-windows-x86_64.exe"
 ```

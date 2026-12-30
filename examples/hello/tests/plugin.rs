@@ -94,12 +94,14 @@ fn bad_requests_do_not_break_later_calls() {
         json!({"jsonrpc":"2.0","id":3,"method":"plugin.preview","params":{
             "context":{"command":"greet","cwd":"."},"token":"missing"}}),
         json!({"jsonrpc":"2.0","id":4,"method":"plugin.version"}),
+        json!({"jsonrpc":"2.0","id":5,"method":"plugin.version","params":null}),
     ]);
-    assert_eq!(replies.len(), 4);
+    assert_eq!(replies.len(), 5);
     for (reply, code) in replies.iter().zip([-32601, -32602, -32000]) {
         assert_eq!(reply["error"]["code"], code);
     }
     assert_eq!(replies[3]["result"], 1);
+    assert_eq!(replies[4]["result"], 1);
 }
 
 #[test]

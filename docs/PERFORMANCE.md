@@ -16,7 +16,7 @@ These are proposed budgets. No desktop results have been measured yet. [Phase 0]
 | Indexed filename search | P95 < 50 ms | Committed edit in File Search to first presented matching filename from 100,000 indexed paths, excluding content search and preview |
 | Scrolling and layout changes | Native display refresh rate | Report missed frames and P95 frame time at 60 Hz and 120 Hz where supported (16.7 ms and 8.3 ms frame intervals) |
 | Lazy text/code preview | P95 < 75 ms | Stable selection to first readable frame, including the 25 ms dwell, RPC, decoding and drawing |
-| `dwight calc "32% of 540"` | P95 < 20 ms | Launch a fresh CLI process against a warm daemon; measure through result output and process exit |
+| `dwight calc "32% of 540"` | P95 < 20 ms | Launch a fresh synchronous CLI process (`UnixStream` / blocking I/O, no `tokio` runtime startup) against a warm daemon; measure through result output and process exit |
 | Hidden palette | Zero frames during 60 seconds of idle time | After dismissal and animation completion, leave the desktop undisturbed. Record wakeups, CPU, GPU memory and per-process RSS as baselines |
 
 ## Plugin budgets

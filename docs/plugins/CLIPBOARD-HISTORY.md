@@ -8,7 +8,7 @@ Press `Enter` to copy the whole number again. Pin it if you’ll need it later i
 
 ## What survives closing the palette?
 
-History is a list of up to **100 plain-text entries per graphical session**, including pins. Closing the palette releases the search and preview. Capture can continue while the palette is hidden. Pinning protects an entry from eviction until you unpin it; all pins expire with the buffer.
+History is a list of up to **100 plain-text entries per graphical session**, including pins, capped at **256 KiB per entry** and **4 MiB total per session** so clipboard state stays well within the 8 MiB `MAX_FRAME_BYTES` IPC frame limit. Closing the palette releases the search and preview. Capture can continue while the palette is hidden. Pinning protects an entry from eviction until you unpin it; all pins expire with the buffer.
 
 This is a [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) desktop feature. The proposed division of work is:
 
@@ -34,7 +34,7 @@ Exclude the command and its data from [CLI](../CLI.md) and [MCP](../MCP.md#defau
 ## Find and inspect an entry
 
 1. **Open Clipboard History.** The UI saves the original focus target on palette open. After `initialize` and `session.open`, entering the command activates a new view. The daemon resolves `preview` and calls the built-in’s read-only `query` with `scope = "command"`.
-2. **Type part of the text.** Each committed edit sends the full filter in `session.query` with a new revision. `ListClipboardEntries` requires both `clipboard:monitor` and an active Clipboard History view. The host obtains entries from this desktop only. The plugin filters the text and returns stable keys, short row labels, pin status and available actions. Distinguish an empty buffer, no matches, paused capture and a failed read.
+2. **Type part of the text.** Each committed edit sends the full filter in `session.query` with a new revision. `ListClipboardEntries` (over reverse RPC `ui.clipboard_query`) requires both `clipboard:monitor` and an active Clipboard History view. Rather than transferring the entire buffer on every keystroke, `dwightd` pushes the filter query down to the originating desktop bridge, which filters in memory and returns bounded metadata/snippet rows; full entry text is fetched only on lazy preview or Copy/Paste. The plugin builds stable keys, short row labels, pin status and available actions. Distinguish an empty buffer, no matches, paused capture and a failed read.
 3. **Move with `↑` / `↓`.** Highlight locally. Show the selected plain text alongside the results. At [narrow widths](../../design/dwight-ui-design.md#52-responsive-collapse), focus results and press `Space` for Quick Preview. For lazy previews, `preview.fetch` after 25 ms invokes `preview` with an item- and revision-bound token. Accept only ordered chunks for the current selection.
 4. **Keep browsing as entries change.** Refresh the active query when the buffer changes. Apply [ordered patches](../PROTOCOL.md#session-state-and-streaming) by key, preserving the user’s selection across reordering. On a gap, suspend actions and fetch `session.snapshot`. If the selected entry disappears, clear its preview and highlight the nearest remaining row without running it.
 
@@ -42,7 +42,7 @@ On dismissal, cancel unfinished reads and drop transient copies. The next openin
 
 ## Manage the list
 
-Open Actions with `Mod+.`. For each action, `action.execute` identifies the session, view, revision, stable item key, generation and declared action. `dwightd` [revalidates the target](../PROTOCOL.md#action-validation-and-errors) before calling `execute`. Never queue `Enter` for this plugin or substitute a new row for a stale selection.
+Open Actions with `Mod+.`. For item actions (`Pin` / `Unpin`, `Delete`, `Copy`, `Paste`), `action.execute` identifies the session, view, revision, stable item key, item generation and declared action; for view-wide and empty-view actions (`Clear All`, `Pause Capture`), `action.execute` uses a view-level target (`view_generation`). `dwightd` [revalidates the target](../PROTOCOL.md#action-validation-and-errors) before calling `execute`. Never queue `Enter` for this plugin or substitute a new row for a stale selection.
 
 | Choice | Result after host approval |
 |---|---|
@@ -53,7 +53,7 @@ Open Actions with `Mod+.`. For each action, `action.execute` identifies the sess
 History changes require `clipboard:monitor` and the active dedicated view. They confer no clipboard write permission.
 Keep destructive choices last, with [no default accelerator](../PALETTE.md#keyboard-shortcuts). Recheck the affected entries at commit; a changed target needs fresh approval.
 
-**Open contract:** [Host operations](../PLUGINS.md#typed-host-operations) name the list and update calls. The update arguments, whole-buffer confirmation scope, presentation of view-wide actions with no rows, and bridge notifications for capture state and buffer changes still need definition. Background observation belongs to the UI; it cannot use a plugin call outside a live handler.
+**Open contract:** [Host operations](../PLUGINS.md#typed-host-operations) name the query and update calls. The exact update arguments, whole-buffer confirmation scope and bridge notifications for capture state and buffer changes still need definition. Background observation belongs to the UI; it cannot use a plugin call outside a live handler.
 
 ## Copy or paste
 

@@ -36,7 +36,7 @@ Take the [Calculator](CALCULATOR.md). Typing `32% of 540` asks for a view. Press
 3. **The host authorizes work.** For Copy, `execute` requests `CopyText`. The daemon checks `clipboard:write` and routes it to the originating desktop. Only an acknowledgement establishes success. [OS ownership](../ARCHITECTURE.md#os-ownership) differs by operation.
 4. **The client sees the outcome.** The daemon merges current reads and sends [accepted effects](../PROTOCOL.md#action-effects-and-navigation) once. A failed copy leaves the answer visible. CLI and MCP callers get validated data or an error.
 
-The [SDK](../PLUGINS.md#typed-host-operations) defines shared host calls. When a spec describes an operation whose Rust type is still open, the implementation must define its arguments, grants and result before shipping. The same checks apply to built-ins and external plugins using the host.
+The [SDK](../PLUGINS.md#typed-host-operations) defines lean, general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage) for third-party plugins. Tightly coupled stateful first-party modules (such as File Search indexing, AI Chat streaming, Clipboard History, Window Management and System Mixer) may use internal daemon and bridge services while emitting the exact same declarative `View` and action model. When a spec describes an operation whose Rust type is still open, the implementation must define its arguments, grants and result before shipping. The same policy checks apply to built-ins and external plugins using the host.
 
 ## Reading the performance targets
 

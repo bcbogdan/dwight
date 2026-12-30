@@ -18,7 +18,7 @@ Root Search can find the enabled command. It never sends search text to a model.
 | `dwightd` | Own the session, in-memory conversation, active request, provider authorization and ordered updates to the assistant turn. |
 | OS credential store | Keep provider credentials on the machine. Keep secrets out of the conversation, view data, logs and shared dotfile. |
 
-The [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in links into `dwightd` and implements the proposed [SDK v2 `Plugin` trait](../PLUGINS.md#commands-views-and-host-operations).
+The [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in links into `dwightd` and emits the exact same declarative `View` and action model as [SDK v2 `Plugin`](../PLUGINS.md#commands-views-and-host-operations) plugins while using internal daemon chat/streaming services for its stateful conversation engine.
 The daemon calls its handlers in process. The experimental v1 SDK and native plugin stdio example do not implement chat.
 `dwight-ui` uses the planned, independently versioned [client RPC v1](../PROTOCOL.md#connection-and-initialization). Negotiate the multiline composer during `initialize` before offering chat.
 Exclude the command, turns, previews and actions from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, resources and invocation.
@@ -28,7 +28,7 @@ Exclude the command, turns, previews and actions from [CLI](../CLI.md) and [MCP]
 1. **Enable AI Chat** in [desktop settings](../CONFIGURATION.md#settings-and-local-data). It starts off. Select a local or remote endpoint and model, configure any credential and grant `network:ai` for that provider. A local endpoint also requires the scoped grant.
 2. **Open the conversation.** Within the desktop session, `dwightd` resolves `list` and calls read-only `query` with `scope = "command"`. The initial snapshot shows the chosen destination and an empty conversation. Opening or highlighting a row starts no generation.
 3. **Write a message.** `Shift+Enter` inserts a newline. During composition the [IME has priority](../PALETTE.md#keyboard-shortcuts), including for `Enter` and `Escape`. Plain Vim keys edit text. Draft changes remain local; they never become `session.query` requests.
-4. **Press `Enter` to send.** The UI submits the committed message via `action.execute`. `dwightd` [validates](../PROTOCOL.md#action-validation-and-errors) the session, view, revision, item key, generation, declared action and control input before calling `execute`. No queued Root Search activation can send a message.
+4. **Press `Enter` to send.** The UI submits the committed message via `action.execute` using a view-level target (`view_generation`). `dwightd` [validates](../PROTOCOL.md#action-validation-and-errors) the session, view, revision, view generation, declared action and control input before calling `execute`. No queued Root Search activation can send a message.
 
 ### First remote send
 
@@ -41,15 +41,15 @@ Never add other chats, search history, clipboard contents, files or contacts aut
 
 ## Send and read a reply
 
-1. **Start.** `execute` requests `StartChat` through [`ctx.host.call`](../PLUGINS.md#typed-host-operations). The daemon rechecks the chosen provider and `network:ai` grant. Bind the returned request ID to this conversation and assistant turn. Replace Send with **Stop** while streaming.
-2. **Stream.** The host applies ordered reply events only to that active turn. `dwightd` publishes `view.patch` updates keyed to the current session, view and revision. The `StartChat` request ID identifies the generation; the patch sequence orders updates to the whole view.
+1. **Start.** `execute` requests `StartChat` through [`ctx.host.call`](../PLUGINS.md#typed-host-operations). The daemon rechecks the chosen provider and `network:ai` grant, spawns the generation task owned by the daemon's chat session, and immediately returns an async stream handle (`request_id`) without holding `execute` open for the entire generation duration. Bind that `request_id` to this conversation and assistant turn. Replace Send with **Stop** while streaming.
+2. **Stream.** The host applies ordered reply deltas only to that active turn. `dwightd` publishes `view.patch` updates keyed to the current session, view and revision using incremental `append_text` operations keyed by item ID (keeping streaming O(N) instead of O(N²) full-turn upserts). The `StartChat` request ID identifies the generation; the patch sequence orders updates to the whole view.
 3. **Read.** Wrap reply text and preserve the caret, pinned selection and scroll anchor. Render model output as text. A command, link or tool request in a reply never launches an app, runs a plugin or calls an MCP tool.
 4. **Recover a missing update.** Ignore stale and duplicate patches. On a sequence gap, pause actions and fetch `session.snapshot`. Resume at the next sequence from the replacement snapshot. This [resynchronizes the view](../PROTOCOL.md#session-state-and-streaming) without starting another request.
 5. **Finish.** Mark the reply complete and restore Send. A completed request cannot append more text. The next explicit submission continues this conversation.
 
 ## Stop, retry, copy or start over
 
-Stop, Retry, Copy Response and New Chat use the same validated `action.execute` path as Send.
+Stop, Retry, Copy Response and New Chat use the same validated `action.execute` path as Send—view-level target (`view_generation`) for `Send`, `Stop` and `New Chat`, and item target (`item_key`, `item_generation`) for turn-specific actions such as `Copy Response`.
 On `session.pop`, `session.close` or disconnect, the daemon cleans up a closing chat even if the UI never requested Stop.
 
 ![An active request can update the assistant turn. Stop invalidates the request and preserves the partial reply, even if a late chunk arrives.](../images/plugin-chat.svg)
@@ -65,7 +65,7 @@ On `session.pop`, `session.close` or disconnect, the daemon cleans up a closing 
 | **Leave the view or dismiss Dwight** | Cancel outstanding work, drop in-memory turns and transient input, and reject further events for the closed view. Reopening starts empty. |
 
 **Proposed Retry behavior:** Regenerate the latest reply from the conversation through its original user message, excluding the interrupted answer. Keep any unsent draft separate.
-Provider adapters, credential-store integration, exact control/action IDs and the lifetime of the generation stream after `StartChat` returns still need a v2 contract.
+Provider adapters, credential-store integration and exact control/action IDs still need a v2 contract.
 
 ## Availability and recovery
 

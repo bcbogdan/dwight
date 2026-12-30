@@ -16,7 +16,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 ## Opening the palette
 
-**macOS default: `Cmd+Space`.** Dwight replaces Spotlight as the launcher. If Spotlight owns the shortcut, onboarding guides the user to **System Settings → Keyboard → Keyboard Shortcuts → Spotlight → Show Spotlight search** to disable or reassign that binding, then retries registration. Spotlight indexing stays enabled for File Search. If registration still fails, show the conflict and offer Retry, Remap or Skip. Keep `dwight ui open` available throughout setup.
+**macOS default: `Cmd+Space`.** Dwight replaces Spotlight as the launcher. If Spotlight owns the shortcut, onboarding guides the user to **System Settings → Keyboard → Keyboard Shortcuts → Spotlight → Show Spotlight search** to disable or reassign that binding, then retries registration. Spotlight indexing stays enabled for File Search. If registration still fails, show the conflict and offer Retry, Change shortcut or Skip. Keep `dwight ui open` available throughout setup.
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
@@ -69,7 +69,7 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 
 ![Pressing Enter before Root Search has results: an eligible local match can run once within 100 ms. A timeout requires another press, and further typing cancels the pending action.](images/pending-enter.svg)
 
-1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading but cannot execute. For the new revision the untouched highlight follows the highest-ranked result until the user navigates, points at a row or presses `Enter`. Then pin its stable key across reordering.
+1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading and are logically non-executable immediately on edit; debounce visual dimming, highlight-rail removal and “Updating…” indicators by ~50–100 ms so rapid typing does not strobe at 60–120 Hz. For the new revision the untouched highlight follows the highest-ranked result until the user navigates, points at a row or presses `Enter`. Then pin its stable key across reordering.
 2. With a current result, capture its key and action on keydown. If it disappears or changes before dispatch, cancel activation. Never substitute the next row. If there are no current results **and the query is pending**, retain at most one plain `Enter` for that session, view and revision for **100 ms**. Ignore key repeat. Never queue secondary actions.
 3. Queue activation only in Root Search. Wait for [`local_complete`](SEARCH.md#root-search). Capture the top visible item once and dispatch only if it is a local match with an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, disconnect, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready. Later providers cannot trigger a second execution.
 
@@ -206,6 +206,7 @@ This three-column layout takes inspiration from Yazi. It shows the parent, the c
 
 - **Dimensions:** ~1120px × 640px, default column ratios `20% Parent / 35% Current / 45% Preview`.
 - **Navigation:** With results focused, `←` ascends and `→` enters a child or opens a leaf. Typing in search filters the active column. The example footer shows results focused. See [Vim navigation](#vim-navigation) for optional keys.
+- **Ancestor path:** In standard themes, the parent column marks the active ancestor folder with `surface_open` and `text` without a selection rail; the leading `▸` shown in the diagram above is the plain-text / [High Contrast](../design/dwight-ui-design.md#26-high-contrast-overrides) path indicator.
 - **Best For:** Hierarchical File Browsing, nested config/JSON/TOML trees, repository explorers.
 
 ### Grid

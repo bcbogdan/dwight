@@ -24,7 +24,7 @@ Without field support, omit editing and parameterized links; a fixed link can st
 
 ## Save a destination
 
-1. **Open Quicklinks.** Enter the dedicated view from Root Search. `dwightd` [resolves the layout](../PALETTE.md#layout-resolution) and calls read-only `query` with `scope = "command"`. The UI receives a snapshot with stable rows for saved links and a way to create the first one.
+1. **Open Quicklinks.** Enter the dedicated view from Root Search. `dwightd` [resolves the layout](../PALETTE.md#layout-resolution) and calls read-only `query` with `scope = "command"`. The UI receives a snapshot with stable rows for saved links and a view-level **Create** action (`view_generation` target in `action.execute`) that works even when the list is empty.
 2. **Enter a title, optional keyword and template.** For example, save **Dwight issues**, `issues` and `https://github.com/bcbogdan/dwight/issues?q={query}`. Choose whether the title and keyword may appear in desktop Root Search.
 3. **Save.** The UI submits committed fields through `action.execute`. After [validating the action](../PROTOCOL.md#action-validation-and-errors), the daemon passes the input to `execute`. Show errors beside the offending field. On validation or storage failure, preserve the last saved definition and let the user correct the draft.
 4. **Find it again.** After a successful save, refresh the dedicated list and eligible desktop matches. Removing the opt-in removes those matches. Cancelling the editor discards the draft without changing the catalog.
@@ -34,7 +34,7 @@ Without field support, omit editing and parameterized links; a fixed link can st
 | Position | Rule | Example |
 |---|---|---|
 | Scheme and authority | Require a fixed HTTPS origin. Reject credentials, other schemes, shell commands and placeholders in the host or port. | Reject `https://{site}/issues` |
-| Path segment | Encode the supplied text within its segment. A slash in the value cannot create another segment. | `/teams/{team}` with `a/b` → `/teams/a%2Fb` |
+| Path segment | Encode the supplied text within its segment. A slash cannot create another segment, and `.` or `..` as a full substituted segment must be explicitly rejected or percent-encoded so URL re-parsing cannot normalize path traversal. | `/teams/{team}` with `a/b` → `/teams/a%2Fb`; reject or encode `..` |
 | Query value | Encode the value independently of the query delimiters. | `?q={query}&state=open` with `a&b` → `?q=a%26b&state=open` |
 | Other positions | Reject placeholders in query names and fragments, and reject malformed fields on save. | Reject `?{key}=open` |
 
@@ -51,9 +51,9 @@ Use the same validated serialization for review, Open and Copy URL. Never pass a
 4. **Check the destination.** Show the host and [full, untruncated URL](../../design/dwight-ui-design.md#62-later-phases) before enabling Open or Copy URL. Changing an input invalidates the old result immediately. Discard a late resolution for an earlier submission.
 5. **Cancel.** `Escape` closes the innermost prompt and restores prior focus. Drop the temporary values and destination on cancellation or dismissal. Saving, typing, reviewing and cancelling make no request to the destination, including for an icon or page title.
 
-**Proposed integration:** Use `list` for the dedicated view. Publish opted-in metadata through `query` with `scope = "catalog"` so `dwightd` can match it locally without sharing root queries.
-On field submission, return an `ActionOutcome` requesting `Refresh`. The resulting [session snapshot](../PROTOCOL.md#action-effects-and-navigation) shows the resolved item for a separate Open or Copy URL action.
-The v2 field submission format, storage interface and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
+**Shared form and live-preview integration:** Use `list` for the dedicated view and persist definitions through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes (no general `fs:write` needed). Publish opted-in metadata through `query` with `scope = "catalog"` so `dwightd` can match it locally without sharing root queries.
+Use the shared declarative [form/live-preview view capability](../PLUGINS.md#view-model) (the same generic template/encoding preview contract used by Snippets, with no plugin-specific code in `dwight-ui`) so the user sees the live resolved URL immediately without a two-step submit-then-open loop; `dwightd` re-validates and re-resolves the URL in `execute` before Open or Copy URL.
+The v2 field submission format and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
 
 ## Open or copy
 

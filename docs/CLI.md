@@ -6,7 +6,7 @@ Use `dwight` to query the [local daemon](ARCHITECTURE.md#startup-and-recovery) f
 
 ## Command and action IDs
 
-The CLI connects to `dwightd` over the local socket. The canonical command ID is `plugin_id:command` (e.g. `@builtin/contacts:search`); an action adds `:action_id`. Only the CLI expands `contacts:search` to `@builtin/contacts:search`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
+The CLI connects to `dwightd` over the local socket using synchronous blocking I/O (`UnixStream` / named pipe, avoiding `tokio` runtime startup) to stay within the [< 20 ms P95 cold CLI budget](PERFORMANCE.md#latency-and-resource-targets). The canonical command ID is `plugin_id:command` (e.g. `@builtin/contacts:search`); an action adds `:action_id`. Only the CLI expands `contacts:search` to `@builtin/contacts:search`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
 
 ## Arguments, output and confirmation
 

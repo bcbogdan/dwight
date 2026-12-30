@@ -61,7 +61,7 @@ async fn respond(plugin: &dyn Plugin, frame: &[u8]) -> Option<Value> {
     ) {
         return Some(error(&id, -32601, "method not found"));
     }
-    if request.get("params").is_none() {
+    if matches!(request.get("params"), None | Some(Value::Null)) {
         request["params"] = json!({});
     }
     let Ok(call) = serde_json::from_value(request) else {

@@ -19,6 +19,7 @@ The clients use the same [local RPC protocol](PROTOCOL.md). Alternative clients 
 ## Startup and recovery
 
 - **Lifecycle:** When launch at login is enabled, the OS starts `dwightd` and a hidden `dwight-ui` in the user's graphical session. The UI registers the shortcut as soon as it starts. Otherwise launch Dwight manually; CLI and MCP calls can start the daemon alone. `dwight ui open` may start the UI in an active desktop session. Ordinary headless calls never start it.
+- **macOS packaging and TCC attribution:** Bundle `dwightd` inside `Dwight.app` and launch it via `SMAppService` or a registered LaunchAgent so macOS attributes TCC prompts (`~/Desktop`, `~/Documents`, `~/Downloads`, iCloud Drive, Accessibility, Calendar, Contacts) consistently to `Dwight.app`. Headless CLI lazy startup must activate the registered user service rather than `fork`/`exec`-ing `dwightd` directly from a terminal (which would inherit the terminal's TCC responsible-process identity).
 - **Recovery:** Hold one daemon lock per user and one UI lock per graphical session. A second launch forwards its intent to the existing instance. The login supervisor restarts crashed processes with backoff, stopping after three failures in a minute. Disable automatic restart on intentional quit. On a daemon restart the UI reconnects; on a UI restart discard pending focus, paste and confirmation requests. Never repeat an interrupted mutation.
 
 ## Opening the palette
@@ -46,11 +47,11 @@ Reserve capacity for input, cancellation and explicit actions. Bound background 
 | App discovery and launch, files, remote calendar feeds, system controls | `dwightd` | Use `dwight-os` under the user's grants. Delegate steps requiring a window or compositor connection to the originating UI. Report launch success separately from [observed focus](#desktop-integrations). |
 | Confirmation | `dwight-ui` or interactive CLI | The daemon creates a single-use request bound to the operation, target, arguments and caller. Only the local CLI may use its own terminal; MCP always needs the desktop confirmation surface. |
 
-`dwightd` checks grants for every operation and routes desktop work over the connected UI's bidirectional RPC channel. A missing bridge returns `ui_unavailable`, missing OS consent returns `permission_denied`, and an unavailable confirmation surface returns `confirmation_required`. No silent fallback to a different process or desktop.
+`dwightd` checks grants for every operation and routes desktop work over the connected UI's [bidirectional RPC bridge](PROTOCOL.md#desktop-bridge-reverse-rpc) using graphical-session affinity. A missing bridge returns `ui_unavailable`, multiple matching bridges without disambiguating session affinity return `ambiguous_ui_session`, missing OS consent returns `permission_denied`, and an unavailable confirmation surface returns `confirmation_required`. No silent fallback to a different process or desktop.
 
 ## Cargo workspace
 
-This is the target layout. The [SDK crates and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party plugins and Rune integration are planned.
+This is the target layout. The [SDK crates and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party plugins and Rune integration are planned. Third-party plugins target the lean public `dwight-sdk` and general host operations, while tightly coupled stateful first-party modules (such as the 100k-path File Search index, AI Chat engine, Clipboard History buffer, Window Management and System Mixer) may use internal daemon and bridge services while emitting the exact same declarative `View` and action model.
 
 ```text
 dwight/
@@ -68,7 +69,7 @@ dwight/
 │   ├── dwight-ui/                    # Native GPU client built on anomalyco/rune
 │   ├── dwight-cli/                   # CLI client binary (`dwight`)
 │   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
-├── plugins/                          # First-party modules (dogfooded via dwight-sdk)
+├── plugins/                          # First-party modules (same declarative View/action model)
 │   ├── app-launcher/
 │   ├── file-search/
 │   ├── calculator/
@@ -104,6 +105,7 @@ The daemon tracks **support**, **authorization** and **current availability** se
 | No implementation for the current OS or desktop | Omit the unavailable action and expose any supported alternative, such as Copy | `unsupported_platform` |
 | Policy or OS consent denies the operation | Explain the restriction in settings; offer consent only when permitted | `permission_denied` |
 | Operation needs a desktop but no matching UI is connected | Keep headless commands usable and offer to open Dwight locally | `ui_unavailable` |
+| Multiple desktop UI bridges match with no disambiguating session affinity | Keep headless commands usable; require an explicit session context | `ambiguous_ui_session` |
 | A desktop service is temporarily unavailable | Preserve the current view and offer retry for safe reads | `service_unavailable` |
 
 Expose available operation names through the proposed v2 `Context` alongside [effective grants](PLUGINS.md#commands-views-and-host-operations). Plugins use these names to build actions. `dwightd` filters unavailable actions and MCP tools before discovery and rechecks every request at dispatch. On UI disconnect, permission revocation or service changes, refresh affected views and invalidate pending activations. Never silently substitute one action for another or route desktop work to a different login session.
@@ -112,7 +114,7 @@ Expose available operation names through the proposed v2 `Context` alongside [ef
 
 | Area | macOS | Linux | Windows |
 |---|---|---|---|
-| Launch at login | Per-user login item or LaunchAgent | XDG autostart for the UI; optional systemd user service for the daemon, with lazy startup available | Per-user startup registration |
+| Launch at login | `Dwight.app` bundle with `SMAppService` / LaunchAgent (preserves TCC attribution) | XDG autostart for the UI; optional systemd user service for the daemon, with lazy startup available | Per-user startup registration |
 | Applications | LaunchServices and app bundles | XDG desktop entries and desktop launch services | Start Menu and registered applications |
 | Filename search | Spotlight metadata plus the shared walker | Shared walker and filesystem notifications; no desktop indexer required | Windows Search plus the shared walker |
 | Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |

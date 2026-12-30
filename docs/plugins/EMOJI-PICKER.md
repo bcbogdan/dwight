@@ -12,7 +12,7 @@ The picker answers two separate questions: which character did you select, and w
 - **`dwightd`** owns the committed query, resolved layout, result versions, policy and execution. It calls the [proposed SDK v2](../PLUGINS.md#commands-views-and-host-operations) `query` and `execute` handlers directly, supplying current grants, available operations, deadline and cancellation token. The experimental native plugin v1 transport is separate.
 - **`dwight-ui`** owns the draft, IME composition, focus, highlight, scrolling, rendering and saved destination. It exchanges [client RPC v1](../PROTOCOL.md#session-state-and-streaming) messages with the daemon. The plugin receives neither a window handle nor a callback into the renderer.
 
-**Proposed data model:** keep a local catalog of Unicode sequences, names, CLDR keywords, categories, shortcodes and supported variants. Keep explicit pins and the skin tone preference in [local plugin state](../CONFIGURATION.md#settings-and-local-data), separate from the catalog. The catalog version, shortcode source, preference controls and persistence contract remain open.
+**Proposed data model:** keep a local catalog of Unicode sequences, names, CLDR keywords, categories, shortcodes and supported variants. Persist explicit pins and the skin tone preference via host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by [`data/<plugin-id>/`](../CONFIGURATION.md#settings-and-local-data) with atomic writes (no general `fs:write` needed), separate from the catalog. The catalog version, shortcode source and preference controls remain open.
 
 ## Find a character
 
@@ -24,7 +24,7 @@ The picker answers two separate questions: which character did you select, and w
 
 ## Browse and inspect
 
-1. **Choose a category.** The default [grid](../PALETTE.md#grid) focuses tiles. `Tab` and `Shift+Tab` move between controls and results. Category tabs require a [negotiated control](../PLUGINS.md#view-model): keep focus movement local and send a committed choice through a declared action to `execute`. Where tabs are unavailable, offer labeled rows or a supported alternate layout.
+1. **Choose a category.** The default [grid](../PALETTE.md#grid) focuses tiles. `Tab` and `Shift+Tab` move between controls and results. Model category tabs as a presentation variant of negotiated [`filters`](../PLUGINS.md#view-model): keep focus movement local and send a committed category change as a new `session.query` revision with validated filter values rather than routing read-only tab switches through `execute`. Where tab presentation is unavailable, fall back to a filter menu or labeled rows.
 2. **Move between tiles.** With results focused, arrows move by cell; vertical movement preserves the column where possible. `Ctrl+J` and `Ctrl+K` move down and up without moving the caret. In [Modal Normal mode](../PALETTE.md#vim-navigation), use `i` or `/` to resume typing. Moving the highlight needs no new query.
 3. **Inspect the selection.** Show the enlarged glyph, Unicode name, code point information and available shortcode in the inspection strip. For 🚀, show `ROCKET`, `U+1F680` and `:rocket:`. Use [system font fallbacks](../../design/dwight-ui-design.md) and expose the name and selection to accessibility APIs even when a font cannot draw the glyph.
 4. **Change layout.** `Mod+L` cycles `grid`, `list` and `compact` where supported. `session.set_layout` requeries the current text with a new view ID. Keep the selected key if present. Enlarging text reduces the grid column count; it must not change which character an action addresses.
@@ -36,7 +36,7 @@ The product calls for a skin tone preference and **Pin Favorite**. The following
 
 1. **Choose a preferred tone.** Apply it only to entries with a matching catalog variant. Show the actual sequence before activation. For example, 👍🏽 contains `U+1F44D` and `U+1F3FD`; the same preference leaves 🚀 unchanged. Refresh affected rows and invalidate actions whose values changed.
 2. **Select a frequently used character and press `Mod+.` → Pin Favorite.** Resolve the selected item in `execute`, save the explicit choice locally and request a refresh after success. Show pinned entries together in the picker. Pinning the same entry twice should yield one favorite. Keep the previous state on save failure.
-3. **Return to the picker.** Restore saved choices without learning from searches or reading clipboard history. Automatic frequency tracking, pinning a base character versus a specific variant, and the host interface for saving choices still need decisions. [Root ranking history](../SEARCH.md#learning-from-selections) excludes character selections.
+3. **Return to the picker.** Restore saved choices from host-scoped plugin storage without learning from searches or reading clipboard history. Automatic frequency tracking and pinning a base character versus a specific variant still need decisions. [Root ranking history](../SEARCH.md#learning-from-selections) excludes character selections.
 
 ## Paste or copy
 

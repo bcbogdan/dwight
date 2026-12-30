@@ -22,7 +22,7 @@ Explain missing support and withhold affected actions. Never use a search box to
 
 ## Create and maintain definitions
 
-Open **Snippets** on the desktop. Offer Create even when the collection is empty. For a selected definition, open the Action Panel with `Mod+.`. Keep destructive actions last and give them no default shortcut.
+Open **Snippets** on the desktop. Offer **Create** as a view-level action (`view_generation` target in `action.execute`) so it remains available even when the collection is empty. For a selected definition, open the Action Panel with `Mod+.`. Keep destructive actions last and give them no default shortcut.
 
 | User step | What happens internally |
 |---|---|
@@ -34,7 +34,7 @@ Open **Snippets** on the desktop. Offer Create even when the collection is empty
 
 `Escape` cancels the innermost editor or dialog once composition ends. A failed save keeps the last valid definition searchable and shows a correctable error. Publish changes only after storage succeeds. The daemon validates any [refresh or navigation effect](../PROTOCOL.md#action-effects-and-navigation) and delivers it once through `session.effects`.
 
-**Open contract:** Define the module-local persistence interface, save conflict handling and how an empty view exposes Create before implementation. The shared [host operation list](../PLUGINS.md#typed-host-operations) grants no general filesystem access for Snippets. Privileged storage work needs a scoped, checked contract.
+**Storage contract:** Persist definitions through the host-scoped KV/blob storage operations (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes, requiring no general `fs:write` grant. Save conflict handling remains to be detailed before implementation.
 
 ## Find and fill a reply
 
@@ -46,7 +46,7 @@ Open **Snippets** on the desktop. Offer Create even when the collection is empty
 4. **Type the values.** Edit locally, including literal `hjkl` under every Vim setting. The IME gets first use of `Enter` and `Escape`. Show errors directly below the relevant control. Field edits never issue `session.query`, update ranking or touch the clipboard.
 5. **Review or cancel.** Expand plain text only. Never evaluate code or treat input as another template. After composition, `Escape` cancels the prompt and restores previous focus and selection where possible. Drop the values and expanded preview on cancellation, completion or dismissal. Reopening starts with empty fields.
 
-**Proposed implementation:** Use the same pure Rust expansion rules in the UI for immediate feedback and in the plugin on submission. Pass a validated template to the dedicated desktop prompt and keep draft values there. The exact control payload, placeholder grammar beyond `{name}`, escaping, empty-value rules and Root Search metadata publication mechanism are still open.
+**Shared form and live-preview contract:** Use the negotiated declarative [form/live-preview view capability](../PLUGINS.md#view-model) shared with Quicklinks—declaring labeled fields and a generic template preview specification without hardcoding snippet-specific logic in `dwight-ui`. Keep draft values in the UI for immediate feedback; `dwightd` always re-validates and expands the saved definition in `execute` on submission. The exact control payload, placeholder grammar beyond `{name}`, escaping, empty-value rules and Root Search metadata publication mechanism are still open.
 
 ## Copy or paste the finished text
 

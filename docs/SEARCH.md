@@ -17,9 +17,9 @@ The daemon combines a local index with results from permitted providers.
 
 ### Scheduling live providers
 
-For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the selected local sources finish or hit their deadlines. External providers never delay this marker or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
+For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the in-memory catalog and local calculator finish or hit their deadlines. Bridge-backed built-ins and external providers never delay `local_complete` or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
 
-For unprefixed third-party searches, wait for **100 ms without another edit** before sharing the query. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
+For unprefixed third-party searches and bridge-backed or expensive built-in live providers (such as Contacts), wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
 
 Call `query` with `scope = "root"`, the active root layout and the remaining budget. The provider's `supported_layouts` apply when opening its dedicated view. The initial limits are:
 
@@ -44,7 +44,7 @@ Show an exact answer first, then host matches, then provider sections in configu
 
 ### Matching a large catalog
 
-At index time, normalize searchable fields and precompute inexpensive character filters. At query time, discard only candidates that cannot match under the same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
+Benchmark stock `nucleo` on 100,000 indexed paths first before adding a custom pre-filter, so normalization rules cannot drift unnecessarily. If a pre-filter is needed, normalize searchable fields and precompute inexpensive character filters at index time, and at query time discard only candidates that cannot match under the exact same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
 
 Apply the same approach to indexed filenames. Keep file contents, media decoding and remote lookups out of this pass. Verify the optimized order against an exhaustive match on the [benchmark fixtures](PERFORMANCE.md#benchmark-protocol), including accents, mixed case and non-Latin text.
 
@@ -84,7 +84,7 @@ Search by name, browse a directory or opt into content search.
 - **Default Layout:** `preview` (Telescope 2-pane)
 - **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
-- **Engine:** The portable baseline is an `ignore`-aware walker, `notify` filesystem watchers and `grep-searcher` for optional content search. Reconcile missed events with a rescan. Spotlight `MDQuery` and Windows Search can supplement this index. All sources honor the same allowed roots and exclusions.
+- **Engine:** The portable baseline is an `ignore`-aware walker, `notify` filesystem watchers and `grep-searcher` for optional content search. Reconcile missed events with a rescan. On Linux, enforce a bounded `inotify` watch budget; on watch exhaustion (`ENOSPC`), report the degraded watch state and fall back to scoped periodic/on-demand rescans for uncovered subtrees rather than failing indexing. Spotlight `MDQuery` and Windows Search can supplement this index. All sources honor the same allowed roots and exclusions.
 - **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; [filter menu](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
 - **Root Search Integration:** Contributes top files/folders when query length ≥ 2. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.

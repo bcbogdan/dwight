@@ -39,7 +39,7 @@ Use stable keys that distinguish occurrences, even for two meetings with the sam
 
 ## Join or copy from the agenda
 
-Recognize Zoom, Meet, Teams, Webex and configured regular expressions in the invitation. Treat matches as candidate links. Reading or highlighting an event never follows a link. **Proposed:** If multiple distinct links match, require an explicit choice before joining or copying. With no usable link, omit both link actions.
+Recognize Zoom, Meet, Teams, Webex and configured linear-time regular expressions (Rust `regex`, preventing ReDoS) in the invitation. Restrict extracted conference links to an explicit URL scheme allowlist (`https:` by default; reject `file:`, `javascript:`, `ssh:` and other unapproved schemes) and display the resolved host and URL before opening. Treat matches as candidate links. Reading or highlighting an event never follows a link. **Proposed:** If multiple distinct links match, require an explicit choice before joining or copying. With no usable link, omit both link actions.
 
 Select an event and press `Enter` for **Join Meeting** when offered, or `Mod+.` for the [Action Panel](../PALETTE.md#keyboard-shortcuts). `action.execute` identifies the session, view, revision, item key, generation and declared action. `dwightd` rechecks the displayed target, grants and availability before calling `execute`.
 

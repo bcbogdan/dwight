@@ -14,7 +14,7 @@ Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#defau
 
 **Reloading:** Validate changes before applying them atomically. On invalid reload, keep the previous valid settings and report the field in error. With no valid initial policy, disable MCP until corrected.
 
-**Local data:** Install binaries and manifests under `plugins/<plugin-id>/` and give each plugin a separate `data/<plugin-id>/`. Keep approvals, live-query consent, UI-saved layout preferences, indexes and history in local state outside the dotfile. Copying a config file never transfers native plugin trust.
+**Local data:** Install binaries and manifests under `plugins/<plugin-id>/` and give each plugin a separate `data/<plugin-id>/`. Built-in and custom plugins persist state through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes (no general `fs:write` needed); native plugins may also receive their isolated `data/<plugin-id>/` path when needed. Keep approvals, live-query consent, UI-saved layout preferences, indexes and history in local state outside the dotfile. Copying a config file never transfers native plugin trust.
 
 **Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). Clear Ranking History deletes both from memory and SQLite, including pending updates. This setting is independent of calculator and clipboard history.
 
