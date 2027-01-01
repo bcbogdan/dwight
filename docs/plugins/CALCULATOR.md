@@ -44,6 +44,16 @@ In Root Search, prefix each test input with `= ` so bare numbers and incomplete 
 
 Publish only the answer for the [current revision](../PROTOCOL.md#session-state-and-streaming). A newer edit cancels the previous read. Discard late replies even when the evaluator ignores cancellation.
 
+### How expression recognition works
+
+Calculator owns the grammar. At startup the resident app pairs a pure syntax check with `@builtin/calculator:calculate`. The core runs that check only after [explicit prefixes](../SEARCH.md#routing-a-query) have been ruled out. It receives a yes or no; arithmetic rules stay out of the core. Native plugins cannot install recognizers.
+
+**Proposed approach:** Share one tokenizer and parser between recognition and evaluation. For `32% of 540`, the tokenizer identifies `32`, `%`, `of` and `540`. The parser checks that these form a complete percentage expression and consume the entire input. `32% of` is incomplete and `32% of 540.txt` has trailing text. Both stay in the local catalog. Only a selected, authorized Calculator query computes the result.
+
+Limit recognition to the [arithmetic grammar's structural bounds](#phase-1a-arithmetic). Checking whether a divisor is zero or an exponent is too large belongs to evaluation. An explicit `= ` bypasses recognition and lets Calculator report syntax and limit errors directly.
+
+**Open decision:** Should `-42` or `(42)` count as a calculation? For initial arithmetic, we propose requiring a binary operator or supported percentage expression for implicit routing. This keeps standalone numbers searchable. `= -42` and `= (42)` remain explicit requests.
+
 ## What can I calculate?
 
 | Try | What the evaluator needs to do |
@@ -104,6 +114,9 @@ Use [controlled adapters](../PERFORMANCE.md#acceptance-tests) for delays and per
 
 | Scenario | Expected result |
 |---|---|
+| Type `2`, then `2 +`, then `2 + 3` | The first two edits search the local catalog. Only the complete expression calls Calculator. |
+| Compare `2 +`, `= 2 +` and `1 / 0` | Ordinary incomplete input stays searchable. The explicit expression reaches Calculator and returns `invalid_expression`. Division by zero passes recognition and fails during evaluation. Neither error starts a catalog search. |
+| Type `fs 2+3` with File Search enabled | File Search receives `2+3` literally. Calculator receives no request. |
 | Type the budget expression | Only Calculator runs on the final edit. One hero shows `172.8`. A denied Copy leaves it visible; acknowledged Copy closes once. |
 | Type `= 32% of 540` with Calculator disabled | No other provider receives the text. |
 | Edit the expression while `Enter` is pending, then deliver the old answer | No stale card or clipboard write. |

@@ -69,7 +69,7 @@ Before enabling external processes, verify launch uses the approved executable a
 
 [Planning PR #4](https://github.com/bcbogdan/dwight/pull/4)
 
-Register [Search Files, Search File Contents and Search Folders](plugins/FILE-SEARCH.md#command-registration) in the core catalog. Verify `fs abc` searches only filenames, and `abc` never touches a file backend. Start with File Search's persistent portable index, scoped watchers, warm restart and cancellable filename queries. Qualify [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes) independently, starting with Spotlight. Verify protected-folder policy for every caller before indexing or returning cached results.
+Register [Search Files, Search File Contents and Search Folders](plugins/FILE-SEARCH.md#command-registration) with the core. Index all three in the local catalog and assign `fs ` only to **Search Files**. Verify `fs abc` searches only filenames, and `abc` never touches a file backend. Start with File Search's persistent portable index, scoped watchers, warm restart and cancellable filename queries. Qualify [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes) independently, starting with Spotlight. Verify protected-folder policy for every caller before indexing or returning cached results.
 
 Add content search, `preview` and `miller`, layout switching, lazy previews, native renderers, paging and an interactive file-type filter. Exercise the [negotiated extensions](PLUGINS.md#view-model) through both deployment modes. Gate Move to Trash on working confirmation.
 

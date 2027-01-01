@@ -22,13 +22,12 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 ### How the core index works
 
-The resident core keeps three structures in memory:
+Root Search uses two in-memory structures:
 
 | Structure | Contents | Example |
 |---|---|---|
-| Command registry | Command ID, owner, handler, actions and required permissions | `@builtin/file-search:search-files` belongs to File Search. |
-| Trigger table | Exact prefix → command ID | `fs ` selects **Search Files** before expression recognition. |
-| Search catalog | Searchable fields, display metadata and stable references to the owning command and optional item | **Search Files** is a command. **Terminal** is an installation published by App Launcher. |
+| [Command registry](CORE-DATA-MODEL.md#command-registration) | Command ID, owner, handler, actions, required permissions and optional exact prefix | `@builtin/file-search:search-files` registers `fs `. |
+| Local search catalog | Searchable fields, display metadata and stable references to the owning command and optional item | **Search Files** is a command. **Terminal** is an installation published by App Launcher. |
 
 At startup the core indexes enabled declarations. Approved sources can [replace their own items](CORE-DATA-MODEL.md#app-catalog) in the background. A worker prepares the searchable fields, then the core swaps in the validated snapshot. Searches can continue reading the previous permitted snapshot during a rebuild.
 
@@ -44,8 +43,8 @@ For an ordinary edit, `@core/root-search` filters rows by caller permissions, sc
 
 The core chooses one route for each committed edit. Ignore unfinished IME composition. Empty input has no search job; optional widgets can run only while it stays empty.
 
-1. **Explicit trigger.** Look up the first token followed by a space in the registered [prefix table](PLUGINS.md#root-search-strategies): `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip the prefix once. `fs` and `fsharp` are catalog text. `fs ` and `fs a` reserve the file route but need more input. Never parse an argument as another trigger.
-2. **Expression.** Apply one bounded, local [syntax check](plugins/CALCULATOR.md#get-an-answer-in-root-search) to the whole input. A complete arithmetic expression selects Calculator. A plain number, `1Password` or `2 +` stays searchable. Use `= ` to request Calculator explicitly, including diagnostics for incomplete input. Extend the grammar alongside the supported calculations. No process starts and no plugin `query` runs during recognition.
+1. **Explicit prefix.** Read from the start through the first ASCII space. Compare that text exactly, including case, with the [prefixes registered on commands](PLUGINS.md#root-search-strategies): `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip a matching prefix once and preserve the rest verbatim. `fs` and `fsharp` are catalog text. `fs ` and `fs a` select the file route but need more input. Never parse an argument as another trigger.
+2. **Expression.** If no prefix matched, apply one bounded, local [syntax check](plugins/CALCULATOR.md#how-expression-recognition-works) to the whole input. A complete arithmetic expression selects Calculator. A plain number, `1Password` or `2 +` stays searchable. Use `= ` to request Calculator explicitly, including diagnostics for incomplete input. Extend the grammar alongside the supported calculations. No process starts and no plugin `query` runs during recognition.
 3. **Local catalog.** For everything else, match only permitted command metadata and published items. No plugin receives text, even after a miss. Selecting a command starts a separate operation with its own view and permissions. Its filter starts empty unless the user explicitly passes an argument.
 
 ### Scheduling a command

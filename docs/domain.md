@@ -42,7 +42,10 @@ The palette's starting view. Each edit either selects a single command through a
 **Query**:
 A read-only request for matches or an answer based on committed text and filters. Typing `> volume 40` can find a proposed change without changing the volume.
 
-**Command and item catalog**:
+**Command registry**:
+The core's record of which plugin owns each command and which exact prefix, if any, selects it.
+
+**Local search catalog**:
 The core's searchable collection of enabled commands and items that plugins have published for local matching. It contains **Search Files**, while the filenames stay in File Search.
 
 **Static discovery**:
@@ -61,7 +64,7 @@ The strategy in which the core matches items published ahead of time. For exampl
 The strategy in which a specific prefix or recognized expression selects one command to answer the query. A command without a trigger can still be opened by selecting its catalog entry.
 
 **Trigger prefix**:
-A token and separating space at the start of the input. In `fs readme`, only File Search can receive `readme`.
+An optional shortcut registered with a command. Its token and separating space must match the start of the input exactly. In `fs readme`, only File Search can receive `readme`.
 
 **Expression grammar**:
 The syntax that distinguishes calculations from ordinary search text. `2+2` selects Calculator; `fs 2+2` searches for a filename because the prefix takes priority.

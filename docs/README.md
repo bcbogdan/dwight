@@ -51,7 +51,7 @@ Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; 
 
 ## Building Dwight
 
-`dwight-core` owns Root Search, the command and item catalog, routing and policy. [App Launcher](plugins/APP-LAUNCHER.md) publishes app rows. [File Search](plugins/FILE-SEARCH.md) owns its filename index. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
+`dwight-core` owns Root Search, the command registry, the local search catalog and policy. [App Launcher](plugins/APP-LAUNCHER.md) publishes app rows. [File Search](plugins/FILE-SEARCH.md) owns its filename index. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
 
 - [Rust plugin SDK](PLUGINS.md): review handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.

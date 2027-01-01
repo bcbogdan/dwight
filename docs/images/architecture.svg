@@ -78,7 +78,7 @@
   <text x="176" y="387" class="title">Sessions</text>
   <text x="176" y="416">Snapshots and bindings</text>
   <text x="480" y="387" class="title">Search</text>
-  <text x="480" y="416">Route or search the catalog</text>
+  <text x="480" y="416">Command registry and catalog</text>
   <text x="784" y="387" class="title">Plugin host</text>
   <text x="784" y="416">Check grants and run actions</text>
 

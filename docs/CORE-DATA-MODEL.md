@@ -74,7 +74,8 @@ Scope revisions to a view, item generations to a session and other counters to t
 
 | Owner | State it alone changes | Lifetime |
 |---|---|---|
-| Core registry and catalog | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app, including while hidden |
+| Command registry | Command registrations, including reserved prefixes, and source registrations | Resident app, including while hidden |
+| Local search catalog | Discoverable command fields, accepted `CatalogSnapshot`s and matching data | Resident app, including while hidden |
 | Linked App Launcher | Installation discovery, watcher subscription, running status and reconciliation queue | While enabled and authorized |
 | Core session owner | Active view and revision, job slots, accepted results, bindings, latest snapshot and one action slot | `open_session` until close or drop |
 | Core operation tracker | Accepted operations and late launch completions | Until settled and any completion observed, or quit |
@@ -104,16 +105,18 @@ trait SessionApi {
 
 ## Command registration
 
-The registry maps each `CommandId` to one enabled plugin registration, its handler, validated command declaration and actions by name. The declaration fixes kind, supported layouts, required capabilities and any root search rules. The host resolves actions, routing and grants; a result can only reference actions of its own command.
+The registry records each command's `CommandId`, owner, validated declaration and actions by name. The declaration fixes kind, supported layouts, required capabilities and any Root Search rules, including an optional exact prefix. Each enabled command has one active registration with its handler. The host resolves actions, routing and grants; a result can only reference actions of its own command.
 
 | Phase 1a command | Kind | Root contribution | Primary action |
 |---|---|---|---|
 | `@builtin/app-launcher:open` | `view` | `catalog`: host matches published items | `launch` with installation ID and version |
 | `@builtin/calculator:calculate` | `both` | `triggered`: expression or `= `, one hero on success | `copy` with the exact displayed value |
 
-Validate before making a registration visible. Reject duplicate plugin, command, action or trigger assignments in their respective scopes, unknown capabilities, missing required handlers and invalid [strategy declarations](PLUGINS.md#root-search-strategies). A declared capability grants nothing by itself.
+Validate before making a registration visible. Reject duplicate plugin, command or action IDs in their respective scopes, unknown capabilities, missing required handlers and invalid [strategy declarations](PLUGINS.md#root-search-strategies). A declared capability grants nothing by itself.
 
-**Disable** retires the registration. Stop its producers, cancel its jobs, withdraw discovery entries and results, invalidate its bindings and close uncommitted gates. Other plugins stay available. Re-enabling creates a fresh registration even for identical IDs. Reject publications and replies from retired registrations, but track committed operations by `OperationId` to completion. Keep reserved prefixes exclusive even when their provider is disabled.
+**Prefix ownership.** Reject a prefix already assigned to another command. The registry keeps the prefix reserved for its command even when disabled or denied. A matching edit then reports the blocked route without dispatch, expression recognition or catalog search.
+
+**Disable** retires the active registration. Stop its producers, cancel its jobs, withdraw discovery entries and results, invalidate its bindings and close uncommitted gates. Other plugins stay available. Re-enabling creates a fresh registration even for identical IDs. Reject publications and replies from retired registrations, but track committed operations by `OperationId` to completion.
 
 ## App catalog
 
@@ -331,7 +334,8 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. Run core tests without a display server. |
 | 13 | Routing depends on registration alone | Publish identical item IDs from two fake commands. Match both without calling either plugin, dispatch only to the selected owner, then disable it. The other result survives. |
 | 14 | A stamp alone cannot admit a reply | Replace the matching job at the same revision, then deliver the original success and timeout. Neither changes the new slot. |
-| 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. Disable Calculator and verify `= ` never falls through. |
+| 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. |
+| 16 | Prefix ownership survives disable or denial | Disable Calculator, then try assigning `= ` to another command. Reject the conflict. Submit `= 2+2`: no handler runs and no catalog search starts. Repeat with Calculator denied. |
 
 ## What comes later
 
@@ -346,7 +350,7 @@ Add these with their first consumer. Do not reserve fields or variants for them 
 
 ### Phase 2: discovery and search contributions
 
-Keep three different inputs to Root Search:
+Root Search can display three kinds of results:
 
 | Input | Identity and lifetime | On a root edit |
 |---|---|---|
@@ -354,7 +358,7 @@ Keep three different inputs to Root Search:
 | Published catalog | `ItemKey` in an authorized source snapshot | Match locally. Only registered linked sources can publish. |
 | Triggered `query` reply | `ItemKey` in the selected command's result for this stamp | Request one bounded read instead of matching the catalog. Never index replies, previews or entered text. |
 
-Static discovery is independent of `[commands.root]`. Omission means selection only, as for File Manager and GIF Picker. Keep a prefix lookup table alongside the command index. Resolve each [trigger](PLUGINS.md#root-search-strategies) to one command registration. Only the resident app can install the pure expression recognizer. Never loop over plugin handlers to ask which one wants an edit.
+Static discovery is independent of `[commands.root]`. Omission means selection only, as for File Manager and GIF Picker. [Root Search](SEARCH.md#routing-a-query) resolves an exact prefix through the command registry before checking for an expression. Only the resident app can install the pure expression recognizer. Never loop over plugin handlers to ask which one wants an edit.
 
 **Selection.** Opening a matched view command creates a new activation with `scope = "command"`. Bind the selected `CommandId` to its registration; never use the matched title as a query or execute a command simply because its alias matched. Only eligible apps and non-sensitive static commands can train ranking.
 

@@ -57,7 +57,7 @@ A plugin registers each discoverable command by ID, title, aliases and keywords.
 | `Catalog` | `"catalog"` | The core matches published items locally. App Launcher publishes installations; Snippets and Quicklinks publish only opted-in metadata. |
 | `Triggered` | `"triggered"` | A registered prefix or built-in grammar selects exactly one command. Its `query` provides the entire result set for that revision. |
 
-Every discoverable command has a local catalog entry regardless of strategy. Omit `[commands.root]` when a command only needs selection. A plugin with a private index registers named commands such as **Search Folders** and **Search File Contents**. Choosing a row opens that command's dedicated view. Additional triggers are optional shortcuts to a command. A plugin can publish items through one command and offer private search through another.
+Every discoverable command has a local catalog entry regardless of strategy. Omit `[commands.root]` when a command only needs selection. A plugin with a private index registers named commands such as **Search Folders** and **Search File Contents**. Choosing a row opens that command's dedicated view. A plugin can publish items through one command and offer private search through another.
 
 Proposed manifest excerpt for [File Search](plugins/FILE-SEARCH.md#command-registration). Only **Search Files** has a prefix:
 
@@ -98,7 +98,7 @@ default_layout = "preview"
 supported_layouts = ["preview", "list", "compact", "miller"]
 ```
 
-**Registration rules:** Build the [router](SEARCH.md#routing-a-query) from validated registrations. Require a linked publication source for `catalog`. Require a view-capable handler and an exact, case-sensitive token followed by one ASCII space for `triggered`. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies. Never interpret a rejected declaration as access to typing.
+**Registration rules:** An exact prefix is optional metadata on a [command registration](CORE-DATA-MODEL.md#command-registration). [Root Search](SEARCH.md#routing-a-query) resolves it through the command registry. Require a linked publication source for `catalog`. Require a view-capable handler and a case-sensitive prefix token followed by one ASCII space for `triggered`. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies. Never interpret a rejected declaration as access to typing.
 
 **Expressions:** The resident app also installs Calculator's pure syntax check alongside `= `. Only the host can supply that grammar. Native plugins cannot register executable matchers, catch-all patterns or arbitrary expressions.
 
