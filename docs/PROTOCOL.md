@@ -4,7 +4,7 @@
 
 [Dwight docs](README.md) · Planned
 
-The resident app exposes a small control API to the CLI and stdio MCP adapter. [Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. The [native plugin protocol](PLUGINS.md#native-transport-and-example) has its own channel and version.
+[Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. Phase 1a has no socket: `dwight ui open` uses native activation to open Root Search. Phase 1b introduces the control API for the CLI. The stdio MCP adapter joins in Phase 4. The [native plugin protocol](PLUGINS.md#native-transport-and-example) has its own channel and version.
 
 ## Connection and initialization
 
@@ -27,7 +27,7 @@ Both ends check the connected peer. A user mismatch closes the connection.
 | `uid_only` | Kernel peer credentials (`SO_PEERCRED` on Linux, `LOCAL_PEERCRED` on macOS) | Same OS user. Another program can claim either caller context or impersonate the resident by binding the endpoint. |
 | `verified` | Platform evidence binding the connected process to the expected executable, role and signing identity | Identifies the program. A script or agent can still launch it. Verification grants no authority by itself. |
 
-Use the strongest qualified check in both directions. Never trust a reported role, path or PID as proof. Linux currently assumes `uid_only`; macOS requires a race-free signing check in the [Phase 0 launch matrix](ROADMAP.md#macos-launch-matrix). Refuse a failed qualified check without downgrade. Qualify Windows separately.
+Use the strongest qualified check in both directions. Never trust a reported role, path or PID as proof. Linux currently assumes `uid_only`; test race-free signing checks on macOS [before enabling the socket in 1b](ROADMAP.md#checks-before-enabling-later-integrations). Refuse a failed qualified check without downgrade. Qualify Windows separately.
 
 External access relying on Dwight's OS consent, including cached data, requires `verified` peers, OS permission, caller grants and [headless consent](CONFIGURATION.md#headless-consent). Return `unsupported_platform` when verification is unavailable and `permission_denied` for missing grants. Neither a prompt nor an MCP tool grant can confer OS access. In-app actions use the app's own authorization and OS checks.
 
@@ -53,7 +53,7 @@ The [policy dispatcher](PLUGINS.md#typed-host-operations) calls injected adapter
 
 Check the originating desktop and target again at dispatch. Without an eligible desktop return `ui_unavailable`; never redirect to another login. Run blocking work off the input thread and schedule only short main-thread OS calls there. Never hold a session lock while awaiting an adapter.
 
-Use the earlier of the parent deadline and 2 s including queueing, except for [confirmation](#action-validation-and-errors). Cancel expired reads and prompts. Never start expired work. Return `timeout` for reads or definite nonexecution and `outcome_unknown` for uncertain mutations.
+Use the earlier of the parent deadline and 2 s including queueing, except for [confirmation](#action-validation-and-errors). For [app launch](plugins/APP-LAUNCHER.md#launch-handoff) this deadline covers submission only. Never wait for startup or focus to acknowledge dispatch. Copy still needs a successful clipboard write. Cancel expired reads and prompts. Never start expired work. Return `timeout` for reads or definite nonexecution and `outcome_unknown` for uncertain mutations.
 
 ## Action validation and errors
 
@@ -76,7 +76,7 @@ Reject missing or superseded bindings with `stale_view`. Pass stored values unch
 
 Local failures are typed. On the wire use a numeric JSON-RPC `code`, display-safe `message` and `data` with `kind` and `retryable`. Canonical kinds:
 
-`unsupported_version`, `unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`.
+`unsupported_version`, `unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`, `invalid_expression`, `division_by_zero`, `numeric_limit`, `app_not_found`, `ambiguous_app`, `launch_failed`.
 
 ## Action effects and navigation
 

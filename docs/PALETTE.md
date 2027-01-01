@@ -24,6 +24,8 @@ The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input while the c
 
 ## Keyboard shortcuts
 
+Phase 1a shows only `Enter` for Open or Copy. `Shift+Enter` has no assigned action and must never fall back to `Enter`. The Action Panel and secondary actions (Reveal for an app, Paste for a calculation) start in 1b. Show only supported actions for the active view and grants. The tables and layout examples below cover the full planned feature set.
+
 **Default navigation:** `Ctrl+K` moves the highlight up and `Ctrl+J` moves it down, just like `↑` and `↓`. Use Control on every platform, including macOS. These shortcuts work in search and results under every Vim navigation setting, including Off. They preserve focus, query text and caret position.
 
 **Dispatch order:** The registered global toggle opens or dismisses the overlay. Inside the overlay, the first applicable context handles the key once:
@@ -72,11 +74,12 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading and are logically non-executable immediately on edit; debounce visual dimming, highlight-rail removal and “Updating…” indicators by ~50–100 ms so rapid typing does not strobe at 60–120 Hz. For the new revision the untouched highlight follows the highest-ranked result until the user navigates, points at a row or presses `Enter`. Then pin its stable key across reordering.
 2. With a current result, capture its key, generation and action on keydown. If its [action binding](PROTOCOL.md#action-validation-and-errors) changes or disappears, cancel activation. Never substitute the next row. Ignore key repeat and suppress further mutations while one is in flight. Keep stream cancellation available.
 3. **From Phase 1b:** If there are no current results **and the query is pending**, retain at most one plain `Enter` for that session, view and revision for **100 ms**. Never queue secondary actions.
-4. Queue activation only in Root Search. Wait for [`local_complete`](SEARCH.md#root-search). Capture the top visible item once and dispatch only if it is a local match with an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, disconnect, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready. Later providers cannot trigger a second execution.
+4. Queue activation only in Root Search. Wait for [`local_complete`](SEARCH.md#root-search). Capture the top visible item once and dispatch only if it is a local match with an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, dismissal, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready. Later providers cannot trigger a second execution.
 
 ## Focus, recovery and accessibility
 
-- **Open:** Record the previous focus identity only if available without blocking. Defer window inspection until after the first frame. If the original target cannot be established reliably, withhold target-dependent actions. Open fresh Root Search unless an explicit command was requested. Focus search in `compact`, `list` and `preview`; focus the active column in `miller` and tiles in `grid` so arrows work immediately. Printable input routes to search per the table above. Restore focus and selection on pop where possible. Where placement is supported, prefer the active window's display, then the pointer display, then the primary display. Clamp to its [usable area](#responsive-sizing) and reposition on display removal. Otherwise accept compositor placement.
+- **Open:** Open fresh Root Search unless an explicit command was requested. Focus search in `compact`, `list` and `preview`; focus the active column in `miller` and tiles in `grid` so arrows work immediately. Printable input routes to search per the table above. Restore focus and selection on pop where possible.
+- **Placement:** Where supported, choose the pointer display, falling back to the primary display. Clamp to its [usable area](#responsive-sizing). Keep the palette there until dismissal or display removal. Otherwise accept compositor placement. Phase 1a needs no previous-window inspection. From 1b, [defer inspection](ARCHITECTURE.md#opening-the-palette) for target-dependent actions and withhold them if the target is unresolved.
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Temporarily hide the overlay during focus handoff without ending the session. Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. Dismiss on success. On definite failure, restore the same view and offer authorized Copy only if the session is current and the user has not switched apps or dismissed it. If delivery is uncertain, report `outcome_unknown`. Never paste elsewhere or retry automatically.
 - **Updates:** Preserve pinned selection, scroll anchor and caret during streaming. If the pinned item disappears, close its preview and highlight the nearest remaining row without activating it. Clear selection on empty results.
@@ -97,7 +100,7 @@ When space is limited or text is enlarged, Miller drops its parent column first.
 
 ### Compact
 
-A Raycast-style command bar with minimal chrome and single-line rows for quick scanning.
+Use single-line rows for quick scanning. The examples show Phase 1b with secondary actions available.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐

@@ -25,11 +25,11 @@ One resident desktop application keeps the catalog warm while the palette is hid
 | `dwight` and `dwight-mcp` | Request permitted operations from the running app. The CLI can also evaluate pure expressions directly. |
 | Rust modules and plugins | Share a declarative view and action model. Custom plugins use the public SDK over stdio. |
 
-The first launcher targets macOS. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows, with Windows tracked separately.
+The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
 ## Try the SDK
 
-With a current stable Rust toolchain, run:
+With rustup installed, run these from the repository root. [The toolchain file](rust-toolchain.toml) selects the Rust version used by [macOS and Linux CI](.github/workflows/ci.yml).
 
 ```sh
 cargo test -p dwight-plugin-hello --locked

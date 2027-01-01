@@ -67,13 +67,13 @@ Calculate these details from the actual scoring pass. Do not launch live provide
 
 Press `Enter` to open the selected app or switch to it.
 
-`plugins/app-launcher` — `@builtin/app-launcher` · [Plugin spec](plugins/APP-LAUNCHER.md)
+`dwight-core` — `@builtin/app-launcher` · [App Launcher spec](plugins/APP-LAUNCHER.md)
 
 - **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
 - **Index:** The core's catalog worker reads permitted installed apps through `dwight-os` on startup and on changes. It publishes a [replacement snapshot](#rebuilding-an-index) of stable app IDs and searchable metadata. Root Search and App Launcher read that snapshot under the caller’s scope. Typing never starts discovery or calls a plugin to enumerate apps.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
-- **Actions:** Open/Focus (`Enter`), Reveal in file manager (`Shift+Enter`), Quit, Force Quit, Hide, Restart, Copy Path, Copy Bundle/App ID. Offer only operations available for that app and desktop.
+- **Actions:** Open/Focus (`Enter`) in 1a, Reveal in file manager (`Shift+Enter`) from 1b. Later actions include Quit, Force Quit, Hide, Restart, Copy Path and Copy Bundle/App ID. Offer only operations available for that app and desktop.
 - **CLI / MCP:** `dwight run app-launcher:open "Ghostty"` · `dwight_apps_list` / `dwight_app_launch`.
 
 ## File Search
@@ -109,7 +109,7 @@ When the highlight moves from file A to file B, the palette immediately stops ac
 
 ## Calculator
 
-Type a natural-language expression. Press `Enter` to copy the answer or `Shift+Enter` to [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility).
+Type an expression and press `Enter` to copy the answer. Phase 1a supports [arithmetic and percentages](plugins/CALCULATOR.md#phase-1a-arithmetic). From 1b, `Shift+Enter` can [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility) when the target is verified.
 
 `plugins/calculator` — `@builtin/calculator` · [Plugin spec](plugins/CALCULATOR.md)
 

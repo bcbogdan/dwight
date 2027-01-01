@@ -71,7 +71,7 @@ Use a warm desktop app, isolated fixture data and a fixed clock for entry orderi
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| Reopen after inspecting a full buffer | Shortcut event to first visible, input-ready frame without prior content | < 30 ms |
+| Reopen after inspecting a full buffer | Shortcut event to first visible, input-ready frame without prior content | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Filter 100 distinct 1 KiB entries; ten contain `parcel` | Desktop adapter receives filter → bounded matching rows ready, excluding drawing | < 5 ms |
 | Same filter in the active view | UI commits `parcel` to first presented frame with current matches | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Select a 64 KiB lazy text entry | Stable selection to first readable frame, including dwell, fetch and draw | < 75 ms |

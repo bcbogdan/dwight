@@ -8,8 +8,9 @@ These are proposed budgets. No desktop results have been measured yet. [Phase 0]
 
 | Metric | Initial target | Measurement |
 |---|---|---|
-| Warm overlay open | P95 < 30 ms | OS shortcut event to first visible, input-ready frame with warm desktop app |
-| External control RPC | P95 < 2 ms | Round trip on an established control connection using a benchmark-only echo with 1 KiB of JSON each way, including framing, encoding and decoding |
+| Warm overlay open | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | OS shortcut event to first visible, input-ready frame with warm desktop app |
+| Launch dismissal | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | `Enter` to first presented frame without the overlay, with immediate OS submission and delayed startup |
+| External control RPC (1b) | P95 < 2 ms | Round trip on an established control connection using a benchmark-only echo with 1 KiB of JSON each way, including framing, encoding and decoding |
 | App and command ranking | P95 < 5 ms | Submit a local query to ranked results ready for display, including queueing, policy and ranking over 500 entries |
 | Root search: submission | P95 < 12 ms | Committed input to GPU submission of the first frame containing current matches, excluding loading placeholders |
 | Root search: presentation | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | Same input event to actual presentation of that frame, including compositor and refresh delay |
@@ -53,7 +54,9 @@ Use a fixed query set against 500 app/command entries, then repeat with 100,000 
 
 **Trace a keystroke.** Use queries with known local matches. Record input commit, core submission, first current result, render wake, GPU submission and presentation using a monotonic clock. Distribute edits across the refresh interval and include edits just after vsync. Correlate queueing, matching and view publication by revision. Keep query text and result contents out of traces. Report `local_complete` and final provider completion separately.
 
-**Compare process layouts in Phase 0.** Run the full benchmark suite with the core embedded, then with a worker process receiving queries over local RPC. Hold the renderer, ranking code, history and edit timings fixed. Compare input-to-presentation latency, cold startup, aggregate RSS, idle wakeups and recovery after killing the worker or app. Repeat under simultaneous external search. Record which work survives and which must restart. An echo benchmark alone cannot establish the impact of a process boundary.
+**Phase 0: compare local matching strategies.** Run the same 500-entry fixture on a real Mac with catalog matching in the edit handler and on the bounded worker pool. Include filtering, ranking and in-memory history in both. Keep calculator work and I/O off the input thread. Replay `term` with `Enter` at 0, 5, 10 and 25 ms after the final edit, with pending activation disabled. Repeat during refresh. Report input-to-presentation latency, missed frames, presses requiring a second keypress and wrong launches. Any stale activation fails. Keep workers unless inline matching improves response without delaying input or missing frame targets. Recheck with larger catalogs before extending that choice.
+
+**If [service extraction](ARCHITECTURE.md#when-to-extract-a-service) becomes necessary:** Compare the embedded app with a separate worker receiving queries over local RPC. Hold renderer, ranking code, history and edit timings fixed. Compare presentation latency, cold startup, aggregate RSS, idle wakeups and recovery after killing the worker or app. Repeat under simultaneous external search. This comparison is outside the Phase 0 gate.
 
 The RPC and ranking budgets help locate delays. Measure end-to-end percentiles directly; adding stage percentiles cannot predict them. Only a result for the latest revision counts. A cached shell can satisfy the opening target but cannot satisfy a search target. If presentation timing is unavailable, mark it unmeasured. Count timeouts, lost input and stale frames as failures.
 
@@ -64,7 +67,8 @@ Run each case separately against the same idle baseline. Report absolute P95, ch
 | Case | Procedure | Required observation |
 |---|---|---|
 | Delayed session | Delay `session.open` by 250 ms and type `term` immediately after the shortcut. | Opening stays within budget. The focused field receives all four characters once. Report first results separately from warm search. |
-| Unresponsive foreground app | Stall window inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste or placement. |
+| Slow launch | Submit immediately and delay completion by five seconds. Reopen Dwight before delivering success or failure. | One dispatch, dismissal within budget, no false timeout and no change to the reopened palette. Measure OS submission and actual startup separately. |
+| Unresponsive foreground app | In 1a assert zero window inspections. From 1b stall inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste, moves the palette or redirects placement. |
 | Busy adapter | Saturate preview delivery and compute workers, then cancel a read and issue a permitted Copy using a test adapter. | Input and cancellation progress. Record adapter queue delay and action completion independently. Withhold the Copy acknowledgement: at the default 2 s deadline return `outcome_unknown` without replay. |
 | Slow providers | Delay a widget refresh by 500 ms. Configure eight eligible providers to respond after their deadlines. Type `term` with 40 ms between edits, then pause. | Only `term` reaches live providers. Local matches and `local_complete` arrive independently. Repeat with fast providers to check [dispatch and row limits](SEARCH.md#scheduling-live-providers). |
 | Full rescan | Rebuild 100,000 paths while searching the published generation. Inject creates, deletes and renames before handoff. | Filename search stays within budget. Compare the replacement with a clean walk after writes stop. Record peak RSS while both generations exist and settled RSS after readers finish. |
@@ -84,7 +88,9 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Choose one app repeatedly for `ter`, then disable and clear history | Affinity changes only eligible matches. Disabling restores unpersonalized order. Clearing survives restart. MCP results never change from this learning. |
 | Revoke a root during a rescan or overflow the watcher queue | No revoked rows or previews survive. Never publish an incomplete generation. Unaffected searches continue. |
 | Type `term` then `Enter` before local results arrive | Phase 1a requires a fresh keypress. From 1b, launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
-| Activate Terminal twice before the launch reply; lose focus on launch | One dispatch. The UI suppresses repeats; a concurrent action in the session returns `busy`. A late acknowledgement cannot close a new view or teach the same selection twice. |
+| Activate Terminal twice before submission; lose focus on launch | One dispatch. The UI suppresses repeats; a concurrent action in the session returns `busy`. Only confirmed success can train ranking, once. A late callback cannot close a new view. |
+| Press `Shift+Enter` on an app or calculation in 1a | No activation, clipboard write or misleading hint. In 1b verify Reveal selects the installed bundle and Paste requires a verified target. |
+| Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) in 1a and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. Hello v1 fixtures still pass. |
 | Refresh rates after publishing a calculator result; separately update only a running indicator | Reject the changed copy target. The unchanged launch target remains eligible. |
 | Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |
@@ -104,7 +110,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Stop Dwight and request MCP calculation, CLI arithmetic and CLI currency conversion | Only CLI arithmetic succeeds. The other requests return `service_unavailable`. With Dwight running but no cached rates, conversion returns `rates_unavailable`. |
 | Lose the UI during confirmation or the connection after a mutation | Fail closed before approval; report an unknown outcome after uncertain execution. Never replay a mutation. |
 | Run the CLI without a display, session bus or running app | Pure calculation succeeds. Indexed file search returns `service_unavailable`; `dwight ui open` returns `ui_unavailable`. No implicit launch. |
-| Hide the palette, search from CLI, quit Dwight and search again | The hidden app serves the warm catalog. After quit, live search fails explicitly. Only one owner writes history after relaunch. |
+| From 1b hide the palette, search and launch via CLI, quit Dwight and repeat | The hidden app serves the warm catalog and submits exactly one authorized launch. After quit both requests fail with `service_unavailable`. Only one owner writes history after relaunch. |
 | Disable the control listener in a test build, then type `term` and copy a calculation | Both interactive flows work. No edit, preview, confirmation or clipboard request needs a control connection. |
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |
 | Lose paste support while a result is highlighted | Invalidate pending activation. Copy remains available when authorized and requires explicit selection. |

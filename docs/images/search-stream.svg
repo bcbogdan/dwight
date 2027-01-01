@@ -60,6 +60,6 @@
   <text x="888" y="514" class="tag" style="fill:#6ee7b7">Validate</text>
   <circle cx="816" cy="568" r="4" fill="#6ee7b7"/>
   <path d="M816 568H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="556" class="note">Launch accepted  ·  dismiss without restoring focus</text>
+  <text x="480" y="556" class="note">Submitted to OS  ·  dismiss before startup completes</text>
   <text x="72" y="573" class="tag" style="fill:#67e8f9">Close</text>
 </svg>

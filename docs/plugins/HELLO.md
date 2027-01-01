@@ -41,7 +41,7 @@ Hello has no mutable session state. The same stable IDs (`en`, `es`, `fr`) work 
 }
 ```
 
-Prefix the UTF-8 body with its byte length as a four-byte big-endian integer. Read the reply the same way and match its `id`. Reserve stdout for frames. The [v1 protocol](../../crates/dwight-protocol/src/plugin.rs) has no `invoke`, host calls or cancellation. [Phase 2](../ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) covers the v2 port.
+Prefix the UTF-8 body with its byte length as a four-byte big-endian integer. Read the reply the same way and match its `id`. Reserve stdout for frames. The [v1 protocol](../../crates/dwight-protocol/src/plugin.rs) has no `invoke`, host calls or cancellation. [Phase 2](../ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) adds a separate v2 example while retaining this fixture.
 
 The [wire compatibility test](../../examples/hello/tests/plugin.rs) sends fixed JSON with `args` omitted and an unknown optional query field. It checks full query, preview and execution replies against literal examples, including omitted defaults. This catches changes that would otherwise affect both sides of the Rust comparison together.
 

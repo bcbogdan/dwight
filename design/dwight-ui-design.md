@@ -200,7 +200,7 @@ Render the mode as plain `label` text in `text`, first in the footer. Never colo
 
 ### 4.3 Footer hints and the ivory rule
 
-- **Derive hints from the current context.** For `32% of 540`, show `↵ Copy` and `⇧↵ Paste`. For an app, show `↵ Open` and `⇧↵ Reveal`. Omit an unavailable secondary action.
+- **Derive hints from the current context.** In Phase 1a show only `↵ Copy` for `32% of 540` or `↵ Open` for an app. From 1b include the Action Panel and, when available, `⇧↵ Paste` or `⇧↵ Reveal` respectively.
 - **Match focus.** Show `← Parent` and `→ Enter` or `→ Open` in Miller only while results have focus. In search those keys move the caret. `↵` remains the primary action.
 - **Use one ivory key.** It belongs to the footer's `↵`. When the Action Panel opens, the footer changes to obsidian `Esc Close` and the highlighted action gets the ivory `↵`. Dialogs use focused buttons and no ivory key.
 - **Never promise a blocked action.** With loading rows, empty results or confirmation pending, remove the ivory key.
@@ -244,7 +244,7 @@ Column ratios apply to the width left after `8px` outer padding and gutters.
 
 ### 5.2 Responsive collapse
 
-Use the active display's **usable area**, excluding docks, panels and menu bars.
+Use the **usable area** of the [display chosen on open](../docs/PALETTE.md#focus-recovery-and-accessibility), excluding docks, panels and menu bars.
 
 ```text
 top    = usable.y + min(0.18 × usable.height, max(16, usable.height − 640 − 16))
@@ -323,7 +323,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 ## 8. Rendering, Motion and Verification
 
-- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Verify continuous squircle SDF primitives and 120 Hz layout-transition window resizing (without swapchain-reallocation jank) during [Phase 0](../docs/ROADMAP.md#phase-0-rune-and-platform-feasibility).
+- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Check the compact panel in [Phase 0](../docs/ROADMAP.md#phase-0-rune-and-platform-feasibility). Measure missed frames and swapchain reallocations at 120 Hz as additional layouts ship in Phases 2 and 3.
 - **Analytic springs:** `quick` (`ω₀=36, ζ=1.0`) for hover, `press` (`ω₀=28.6, ζ=0.60`) for keycap depression and `standard` (`ω₀=24.0, ζ=0.96`) for layout changes. Clamp the underdamped `press` spring (~9.5% overshoot) to `0 ≤ travel ≤ front` so the keycap face never clips past the bottom bevel. Render at the display's refresh rate.
 - **Immediate feedback:** Selection, focus, typing and error states update in the next frame. Never animate the highlight between rows.
 - **Reduced motion:** Apply final geometry and scroll position immediately. Keep the caret steady and show pressed keys through color without travel.

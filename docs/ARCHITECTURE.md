@@ -14,17 +14,18 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 `dwight-core` is independent of Rune. It owns configuration, policy, plugin execution, interactive sessions and the published search indexes. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
-**Why start embedded?** The shortcut already needs a resident desktop app. Keeping the core there lets each edit read a warm index without encoding a request, synchronizing two copies of a view or waiting for another process to start. The tradeoff is a shared lifetime: a desktop crash also stops indexing and interrupts external callers. [Phase 0 benchmarks](PERFORMANCE.md#benchmark-protocol) will measure the latency and memory costs of both layouts.
+**Why start embedded?** The shortcut already needs a resident desktop app. Keeping the core there lets each edit read a warm index without encoding a request, synchronizing two copies of a view or waiting for another process to start. The tradeoff is a shared lifetime: a desktop crash also stops indexing and interrupts external callers. [Phase 0 measures the embedded design](PERFORMANCE.md#benchmark-protocol).
 
 For example, the palette evaluates `32% of 540` locally. Copy checks the action binding and grant, then calls the clipboard adapter in the same process. The CLI links the same evaluator. Only the [native plugin host](PLUGINS.md#host-requirements) starts approved plugin children, beginning in Phase 2.
 
 ## Startup and recovery
 
-- **Start:** Launch manually or enable hidden launch at graphical login. Acquire the per-user instance lock, register the shortcut and serve `dwight/control.sock`. A second launch forwards its open intent to the existing instance in the same desktop. Only explicit CLI `dwight ui open` may launch the app on demand. Without an eligible desktop return `ui_unavailable`; never switch desktops or start a second owner.
-- **Hide or quit:** Dismissing the palette ends its session. The app, catalog and control endpoint stay available. Quit stops workers and children and closes the endpoint. If the app is absent or unreachable, resident-dependent calls return `service_unavailable`. MCP always needs the resident for tools and resources.
+- **Start (1a):** Launch manually or enable hidden launch at graphical login. Acquire the per-user instance lock and register the shortcut. A second launch or `dwight ui open` uses the OS reopen event to show Root Search on the same desktop. Only this CLI command may start Dwight. Without an eligible desktop return `ui_unavailable`; never switch desktops or start a second owner.
+- **Control (1b):** The lock holder serves `dwight/control.sock` for scoped requests. A missing or unreachable resident returns `service_unavailable`. MCP requires this endpoint from Phase 4.
+- **Hide or quit:** Dismissing the palette ends its session. The menu-bar app, catalog and any active control endpoint stay available. Quit stops workers and children, unregisters the shortcut and closes the endpoint.
 - **Calculate:** Even over SSH, the CLI always evaluates pure inputs directly without a socket, display, plugins, stored state or network. From Phase 1b, conversions requiring cached rates go to the resident; a reachable app without the required rates returns `rates_unavailable`.
 - **Recover:** Only the lock holder may remove a stale control socket after checking the [runtime directory](PROTOCOL.md#connection-and-initialization) and confirming no listener is active. On the next launch discard pending focus, paste and confirmation work. Never replay mutations. Intentional quit clears the run marker. Three abnormal exits in a minute trigger safe mode (status only; no shortcut, indexing or plugins) until explicit retry.
-- **Qualify:** In [Phase 0](ROADMAP.md#macos-launch-matrix), verify single-instance behavior, socket peer identity and macOS permission attribution for the signed app across launch paths, upgrades and revocation. Keep unqualified protected operations disabled.
+- **Qualify:** Verify signed single-instance startup in [Phase 0](ROADMAP.md#macos-launch-matrix). Qualify peer identity with the control socket and OS permissions [before enabling each protected operation](ROADMAP.md#checks-before-enabling-later-integrations).
 
 ### When to extract a service
 
@@ -34,8 +35,8 @@ Revisit a separate owner if indexed SSH or MCP work must survive graphical logou
 
 Press `Cmd+Space` and immediately type `term`. The palette must accept all four characters even while the core opens a session or refreshes the catalog.
 
-1. **Show the first frame.** Keep the hidden Rune window, fonts and layout ready. On the shortcut, record the previous target's identity, request focus and draw a fresh search field. Start `session.open` in parallel. Never wait for session work, disk, plugins, a network response or another application to draw. Reuse presentation resources only; never show the previous session's rows, previews or private widgets.
-2. **Identify the previous target without blocking.** The **target identity** is whatever the OS reports without calling into the target application, such as the frontmost app and, where available, its window ID. Record it before Dwight takes focus, or skip it. Defer every inspection that can block (title, bounds, display, paste eligibility) until after the first frame, off the input thread, with a 250 ms deadline per inspection. Bind each result to the recorded identity and this opening. If the identity is missing or no longer matches, or the inspection times out, the target is unresolved: withhold target-dependent actions and never substitute whichever window is foreground now. Discard results that arrive for an earlier opening.
+1. **Show the first frame.** Keep the hidden Rune window, fonts and layout ready. On the shortcut, use the pointer's display or the primary display where placement is supported. Keep that position for the session unless the display disappears. Draw a fresh, focused field and start `session.open` in parallel. Never wait for disk, plugins, another application or session setup. Never show previous results. In 1a use a non-activating macOS panel and verify dismissal returns keyboard input without inspecting the previous window.
+2. **Capture a target only for features that need it (1b onward).** Before taking focus, record the app and window identity only if available without calling into the previous app. After the first frame inspect title, bounds, target display and paste eligibility off the input thread with a 250 ms deadline per inspection. This information never repositions the palette. Discard late replies and results for a different opening or target. Withhold target-dependent actions if identity is missing or uncertain; never substitute the new foreground window.
 3. **Search the current snapshot.** Rune owns input and selection. Once the session is ready, submit the [current draft](PROTOCOL.md#session-state-and-streaming) to the core. Search the published catalog with current permissions. Only results for the active view and revision can be selected for execution.
 4. **Refresh in the background.** After the first frame, refresh stale sources such as running-app indicators and enabled widgets. Compare source versions or visible fields before sending patches. An unchanged refresh should produce no redraw. A change must preserve the caret and pinned selection.
 
@@ -43,7 +44,7 @@ Press `Cmd+Space` and immediately type `term`. The palette must accept all four 
 
 The core serializes updates to each session. Workers return versioned results; only the session owner can merge them and publish a new snapshot. Check the active revision and grants again when work completes. Never hold a session lock across a plugin call, filesystem scan or SQLite write.
 
-Reserve capacity for input, cancellation and explicit actions. Bound [live providers](SEARCH.md#scheduling-live-providers), external requests, previews and [index rebuilds](SEARCH.md#rebuilding-an-index). Run matching and built-ins on a bounded compute pool. On timeout discard late results; uncooperative code still occupies a worker. Mark a plugin at its stuck-handler limit `plugin_unavailable`. Keep socket I/O, decoding and blocking [adapter work](PROTOCOL.md#desktop-adapters) off the input thread. While hidden, stop frames and wake for events or scheduled deadlines.
+Reserve capacity for input, cancellation and explicit actions. Bound [live providers](SEARCH.md#scheduling-live-providers), external requests, previews and [index rebuilds](SEARCH.md#rebuilding-an-index). Default to a bounded compute pool for matching and built-ins. [Compare inline catalog matching](PERFORMANCE.md#benchmark-protocol) in Phase 0. Keep I/O, plugin execution, decoding and blocking [adapter work](PROTOCOL.md#desktop-adapters) off the input thread in either case. On timeout discard late results; uncooperative code still occupies a worker. Mark a plugin at its stuck-handler limit `plugin_unavailable`. While hidden, stop frames and wake for events or scheduled deadlines.
 
 ## OS ownership
 
@@ -71,7 +72,7 @@ dwight/
 │   ├── dwight-protocol/              # Shared request, view, action and preview data
 │   ├── dwight-sdk/                   # Public Plugin trait, UI API and stdio adapter
 │   ├── dwight-ui-sdk/                # Declarative layout and item builders
-│   ├── dwight-core/                  # Root search, app catalog, nucleo fuzzy/frecency, policy dispatcher, config
+│   ├── dwight-core/                  # Root Search, App Launcher, ranking, policy, config
 │   ├── dwight-os/                    # Platform-specific native adapters
 │   └── dwight-runtime/               # Native Rust plugin child supervisor
 ├── examples/hello/                   # One plugin exercised in-process and over stdio
@@ -80,7 +81,6 @@ dwight/
 │   ├── dwight-cli/                   # CLI client binary (`dwight`)
 │   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
 ├── plugins/                          # First-party modules (same declarative View/action model)
-│   ├── app-launcher/                 # Views and actions over the core app catalog
 │   ├── file-search/
 │   ├── calculator/
 │   ├── system-commands/
@@ -124,7 +124,7 @@ Expose available operation names through the proposed v2 `Context` alongside [ef
 | Area | macOS | Linux | Windows |
 |---|---|---|---|
 | Launch at login | `Dwight.app` login item ([attribution to be verified](#startup-and-recovery)) | XDG autostart for the app | Per-user startup entry |
-| Applications | LaunchServices and app bundles | XDG desktop entries and desktop launch services | Start Menu and registered applications |
+| Applications | [Scan and watch app roots](plugins/APP-LAUNCHER.md#macos-catalog); launch by bundle URL | XDG desktop entries and desktop launch services | Start Menu and registered applications |
 | Filename search | Spotlight metadata plus the shared walker | Shared walker and filesystem notifications; no desktop indexer required | Windows Search plus the shared walker |
 | Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |
 | Optional integrations | EventKit, Contacts and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |

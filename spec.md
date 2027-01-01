@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.13** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.14** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, shared core, CLI, MCP adapter, built-ins and SDK v2 are planned.
 
@@ -28,7 +28,7 @@ The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette
 
 [Startup and recovery](docs/ARCHITECTURE.md#startup-and-recovery) · [Control API](docs/PROTOCOL.md) · [Action validation and errors](docs/PROTOCOL.md#action-validation-and-errors)
 
-Verify the [macOS launch and permission matrix](docs/ROADMAP.md#macos-launch-matrix) before relying on OS grants. The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to the exact result shown and performs Copy through a local desktop adapter.
+The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to the selected installation or the exact answer shown. Its CLI supports pure calculation and opening the palette. Phase 1b adds the control socket. Qualify OS grants [as each integration ships](docs/ROADMAP.md#macos-launch-matrix).
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
 - <a name="session-state-and-streaming"></a>[Session state and streaming](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
@@ -64,7 +64,7 @@ Verify the [macOS launch and permission matrix](docs/ROADMAP.md#macos-launch-mat
 
 ### 4.1 Invocation, Navigation & Keybindings
 
-[Set up the global shortcut](docs/PALETTE.md#opening-the-palette) and [navigate the palette](docs/PALETTE.md#keyboard-shortcuts). `Ctrl+K` moves up, `Ctrl+J` moves down and `Mod+.` opens the Action Panel.
+[Set up the global shortcut](docs/PALETTE.md#opening-the-palette) and [navigate the palette](docs/PALETTE.md#keyboard-shortcuts). `Ctrl+K` moves up and `Ctrl+J` moves down. From Phase 1b, `Mod+.` opens the Action Panel.
 
 - <a name="vim-navigation"></a>[Vim navigation](docs/PALETTE.md#vim-navigation)
 - <a name="fast-typing-and-activation"></a>[Fast typing and activation](docs/PALETTE.md#fast-typing-and-activation)
@@ -162,7 +162,7 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 
 ## 8. Performance Budgets & Non-Functional Targets
 
-Target a warm, input-ready palette in under 30 ms at P95. Measure local search while [providers are slow and indexes are rebuilding](docs/PERFORMANCE.md#responsiveness-under-load).
+Target a warm, input-ready palette at P95 under 35 ms at 60 Hz and 25 ms at 120 Hz. Measure local search while [providers are slow and indexes are rebuilding](docs/PERFORMANCE.md#responsiveness-under-load).
 
 [Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Plugin budgets](docs/PERFORMANCE.md#plugin-budgets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
 

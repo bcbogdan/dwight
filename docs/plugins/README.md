@@ -10,7 +10,7 @@ Each spec follows a task from the user's first input to the result, including wh
 
 | Plugin | Follow a desktop task | Planned CLI / MCP access | First delivery |
 |---|---|---|---|
-| [App Launcher](APP-LAUNCHER.md) | Find an app or focus a running instance | [Search, list and launch](APP-LAUNCHER.md#terminal-and-mcp) | Phase 1a |
+| [App Launcher](APP-LAUNCHER.md) | Find an app or focus a running instance | [CLI search and launch in 1b; MCP in Phase 4](APP-LAUNCHER.md#terminal-and-mcp) | Phase 1a |
 | [Calculator](CALCULATOR.md) | Evaluate an expression, inspect the answer and copy it | [Evaluate](CALCULATOR.md#terminal-and-mcp) | Phase 1a |
 | [File Search](FILE-SEARCH.md) | Search a directory, change previews and act on a file | [Scoped reads](FILE-SEARCH.md#terminal-and-mcp) | Phase 3 |
 | [System Commands](SYSTEM-COMMANDS.md) | Adjust audio or confirm a power action | [Authorized commands](SYSTEM-COMMANDS.md#terminal-and-agent-access) | Phase 4 |

@@ -4,6 +4,8 @@
 
 Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running. Quitting the [resident app](ARCHITECTURE.md#startup-and-recovery) stops its control socket, workers and live index.
 
+**Delivery:** Phase 1a ships pure `dwight calc` and argument-free `dwight ui open` using native activation. Phase 1b adds the control socket, `search`, `explain`, app launch via `run` and cached rates. Additional commands and targeted views arrive with their [roadmap phases](ROADMAP.md).
+
 | Request | Execution |
 |---|---|
 | `dwight calc "32% of 540"` | Run the shared pure evaluator in the CLI, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |

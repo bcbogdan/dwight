@@ -76,7 +76,7 @@ Proposed targets only. Use the [shared budgets](../PERFORMANCE.md#latency-and-re
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| Open over the editor on a real desktop | OS shortcut event → first visible input-ready frame, including nonblocking identity capture, independent of inspection | < 30 ms |
+| Open over the editor on a real desktop | OS shortcut event → first visible input-ready frame, including nonblocking identity capture, independent of inspection | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Search `Left Half` | Final input commit → first presented frame with current row and verified subtitle | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Activate Left Half or Restore | Core receives `action.execute` → authorized dispatch to the adapter, excluding desktop work | < 5 ms |
 | Report an applied placement, 60 Hz, overlay remains open | Core receives adapter acknowledgement → first presented frame with success feedback | < 35 ms |

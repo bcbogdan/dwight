@@ -14,7 +14,26 @@ Calculation is a local read. The answer is a selectable item with an expression,
 - **`dwight-core`** owns routing, committed revisions, layout, item generations, policy and execution. It supplies effective grants, `available_operations`, a deadline and cancellation token. Privileged work goes through `ctx.host.call`. Proposed ownership for cached rates and private calculator history is local to the core, with the evaluator reading only the inputs needed for a calculation.
 - **`dwight-ui`** owns the draft, caret, highlight, rendering and previous window. Its local adapter performs approved clipboard and paste work.
 
-[Phase 1a](../ROADMAP.md#phase-1a-daily-driver-mvp) covers arithmetic and percentages, the `compact` hero, Copy and CLI. Phase 1b adds the other calculation families and pending Enter. The roadmap adds `list` in Phase 2, `preview` in Phase 3 and MCP in Phase 4. Offer Paste only after the adapter supports it.
+[Phase 1a](../ROADMAP.md#phase-1a-daily-driver-mvp) covers arithmetic and percentages, the `compact` hero, Copy and CLI. Phase 1b adds the other calculation families, pending Enter and Paste on qualified desktops. The roadmap adds `list` in Phase 2, `preview` in Phase 3 and MCP in Phase 4.
+
+### Phase 1a arithmetic
+
+Use the same bounded evaluator and formatter in `query` and `invoke`. `execute` copies the bound string. The following rules apply to numeric results, including the JSON number in `ActionOutcome.data.value`.
+
+- **Syntax:** Accept decimal literals using `.`, parentheses, unary signs, `+`, `-`, `*`, `/` and integer powers `^`. Powers associate right and bind before unary signs. Multiplication and division precede addition and subtraction. `p% of x` means `(p / 100) * x`. `x + p%` and `x - p%` apply the percentage to `x`. Reserve natural-language ratios, scientific notation and unit conversions for 1b.
+- **Bounds:** Limit input to 1,024 UTF-8 bytes, 128 tokens and 32 nested parentheses. Reject exponents outside `-63…63` before exponentiation. Parse decimal literals as exact fractions. Reduce after each operation; limit numerator and denominator to 128 decimal digits each. Use checked, bounded intermediate arithmetic, including during repeated multiplication. Exceeding any limit returns `numeric_limit`.
+- **Formatting:** Round once at output to at most 12 fractional digits, ties to even. Use ASCII digits, optional leading minus, `.` as decimal point, no grouping or exponent, no trailing fractional zeros and `0` for negative zero. Show the same text in the hero, Copy and plain CLI. Emit those digits as a JSON number without conversion through binary floating point. Test the serialized digits directly; clients using binary64 may lose precision.
+- **Errors:** Invalid or incomplete explicit expressions return `invalid_expression`; a zero divisor or zero raised to a negative exponent returns `division_by_zero`. Reject `0^0` as `invalid_expression`. No failed evaluation produces a selectable answer, clipboard write or CLI stdout.
+
+Run these vectors through the hero and Copy. Quit Dwight, then repeat with the plain CLI and `--json`. Check all outputs against the same expected digits. Repeat under a comma-decimal locale.
+
+| Expression | Result or error |
+|---|---|
+| `32% of 540`, `120 + 18%` | `172.8`, `141.6` |
+| `0.1 + 0.2`, `1 / 3`, `(1 / 3) * 3` | `0.3`, `0.333333333333`, `1` |
+| `0.0000000000005`, `0.0000000000015`, `-0` | `0`, `0.000000000002`, `0` |
+| `2^53 + 1`, `-2^2` | `9007199254740993`, `-4` |
+| `1 / 0`, `1 +`, `2^1000000` | `division_by_zero`, `invalid_expression`, `numeric_limit` |
 
 ## Get an answer in Root Search
 
@@ -42,7 +61,7 @@ The core merges only answers for the [current revision](../PROTOCOL.md#session-s
 Bind each action to the exact string it will use, e.g. `value = "172.8"` for Copy. On keydown `action.execute` identifies the session, view, revision, stable key, item generation and action ID. The host checks grants and passes the [retained binding](../PROTOCOL.md#action-validation-and-errors) to `execute`. Copy from that binding without consulting the clock or rates again. Publishing a changed answer advances its generation and invalidates earlier activations.
 
 1. **Copy Result (`Enter`).** `@builtin/calculator:calculate:copy` awaits `CopyText { text }` with `clipboard:write`. For the budget example the UI writes `172.8`. After acknowledgement the plugin returns an `ActionOutcome` requesting `CloseOverlay`. The core delivers validated `session.effects` once. Dismiss and restore prior focus unless the user has switched apps. Denial or failure keeps the answer visible.
-2. **Copy Full Expression or Copy Raw Value.** Open `Mod+.` and choose the desired representation. Use the same checked `CopyText` path. Proposed distinction: Full Expression includes the entered expression and answer, while Raw Value omits display formatting for numeric answers. Exact serialization, precision and treatment of nonnumeric answers remain open.
+2. **Copy Full Expression or Copy Raw Value (later).** Open `Mod+.` and choose the desired representation. Use the same checked `CopyText` path. Full Expression includes the entered expression and answer. Raw Value uses the canonical numeric text. Define nonnumeric formats before enabling these actions for other result types.
 3. **Paste into Active App (`Shift+Enter`).** Await `Paste { text }` with `os:paste`. The originating UI restores and verifies the window captured when the palette opened before sending input. If temporary clipboard use is necessary, require `clipboard:read` and `clipboard:write`, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it.
 4. **If Paste is unavailable or fails,** offer explicit Copy when permitted. A Wayland compositor may prevent target verification even when copying works. Never paste into a substitute window, copy automatically or report success before acknowledgement. A missing required desktop returns `ui_unavailable`; denied consent returns `permission_denied`. [Desktop operation availability](../ARCHITECTURE.md#operation-availability)
 

@@ -28,9 +28,24 @@ Three kinds of code emit the same declarative `View` and action model:
 | In-process built-in | Calculator implements `Plugin` first. Stateful modules can use internal handlers. | Public host operations, plus internal services when needed |
 | Custom plugin, a native executable | Hello | Public host operations only |
 
-Calculator is the first consumer of the v2 contract and the only `Plugin` in Phase 1a. The core app catalog keeps the `@builtin/app-launcher` command and action IDs so grants, CLI shorthand and stored references stay stable. Custom plugins ship as native Rust executables per OS and architecture. Their `main` calls `dwight_sdk::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
+Calculator is the first consumer of the v2 contract and the only v2 `Plugin` in Phase 1a. The core app catalog keeps the `@builtin/app-launcher` command and action IDs so grants, CLI shorthand and stored references stay stable. Custom plugins ship as native Rust executables per OS and architecture. The current Hello entry point calls `dwight_sdk::serve(plugin).await`; v2 executables will call `dwight_sdk::v2::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
 
 Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and protocol negotiation. Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
+
+### SDK version coexistence
+
+Keep the current crate paths, trait signatures, serialized types and `serve` behavior as v1. The existing [Hello tests](../examples/hello/tests/plugin.rs) must compile unchanged. Put new types and handlers under explicit `v2` modules in the SDK, UI builders and protocol crate. Never add required fields to a v1 request or reinterpret its flat `View`.
+
+| Phase | First required v2 surface |
+|---|---|
+| 1a | Linked Calculator only. `query` returns a hero or no answer; `execute` receives the bound Copy value and awaits `CopyText`; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
+| 1b | Secondary actions, Paste and the resident command dispatcher. The CLI control protocol evolves independently of plugin stdio. |
+| 2 | Negotiate native v2 over stdio. Run a second Hello implementation through both v2 paths while keeping the v1 fixtures. |
+| 3 | Add negotiated previews, filters and pagination. |
+
+`dwight_protocol::v2` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::v2::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately. The v1 boxed error and its wire mapping stay unchanged.
+
+**Compatibility gate:** In one workspace run the v1 fixed-wire test, the original Hello parity test and the linked v2 [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic). Phase 1a needs no v2 wire codec or child supervisor.
 
 ## Commands, views and host operations
 
@@ -61,9 +76,10 @@ fn greetings() -> View {
 
 ### View model
 
-- **Phase 1:** `View` has optional `hero`, ordered `sections`, `parent` rows for hierarchies and optional `next_cursor`. Each section has a stable ID, optional heading and rows. A flat list maps to one untitled section. The hero is an actionable item with `expression` and `value`. Items have stable IDs, title, optional subtitle and icon, keywords, ordered text/badge accessories, child indicator, optional inline or lazy preview and ordered action references. First and second actions are primary and secondary. Validate IDs across the entire command, including the hero.
+- **Phase 1:** `View` has an optional `hero` with `expression` and `value`, plus ordered `sections` with stable IDs, optional headings and rows. A flat list maps to one untitled section. Rows have stable IDs, title, optional subtitle and icon, keywords and ordered action references. The first action is primary. Secondary actions start in 1b. Validate IDs across the entire command, including the hero. The core owns layout.
 - **Bindings:** An item or view may carry an opaque `target` and `version`; each action reference may carry an exact `value`. The core retains this immutable [action binding](PROTOCOL.md#action-validation-and-errors) and passes it unchanged to `execute`. Never recompute the displayed value. Preserve bindings across cosmetic refreshes. Keep each within 64 KiB; for larger data use a `target` and `version` the plugin can resolve exactly or reject.
-- **Phase 3:** Negotiate `filters`, `preview_media` and pagination. A filter has an ID, label, options, presentation hint (e.g. menu or category tabs) and selected value; changing it sends a new `session.query` revision with validated filter values rather than routing read-only filter or tab switches through `execute`. Use opaque cursors bound to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
+- **Phase 2:** List rows can add ordered text and badge accessories.
+- **Phase 3:** Add `parent` rows, child indicators and inline or lazy previews. Negotiate `filters`, `preview_media` and pagination (`next_cursor`). A filter has an ID, label, options, presentation hint (e.g. menu or category tabs) and selected value. A change starts a `session.query` revision with validated filter values. Bind opaque cursors to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
 - **Later extensions:** Sliders and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
 - **Forms, live preview and chat:** Negotiate shared labeled fields and template/encoding previews for Snippets and Quicklinks. Keep drafts in the UI; validate and resolve submitted fields again in `execute`, outside search. Require a multiline composer for AI Chat. Render a `list` of turns with stable IDs. Apply ordered reply deltas to the active turn via local `append_text` operations in [`view.patch`](PROTOCOL.md#session-state-and-streaming).
 
@@ -85,7 +101,8 @@ Every privileged operation Dwight performs for a module enters one **policy disp
 | Service | Required capability | Success result |
 |---|---|---|
 | `ListApps` | `os:apps:read` | Scoped catalog of stable app IDs and metadata |
-| `LaunchApp { app_id }` | `os:apps:launch` | App ID and focus disposition |
+| `LaunchApp { app_id }` | `os:apps:launch` | [Submission status and app ID](plugins/APP-LAUNCHER.md#launch-handoff); completion and focus observed separately |
+| `RevealApp { app_id }` | `os:open` plus grants for the resolved installation | File manager accepted the selection request (1b) |
 | `PublishMetadata` | Module-scoped; desktop only | Replaces the module's [internal metadata snapshot](#host-requirements) |
 | `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records (with push-down query/field filtering) |
 | `ListClipboardEntries`, `ReadClipboardEntry`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Filtered rows, one versioned entry or local-change confirmation; no clipboard write |
@@ -96,16 +113,16 @@ The host resolves [confirmation](PROTOCOL.md#action-validation-and-errors) from 
 
 ### Phase 1 acceptance examples
 
-These examples specify the Phase 1a contract: Calculator through the in-process v2 handlers, and the app catalog as a core module. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
+Phase 1a uses linked v2 Calculator handlers and a core app catalog. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
 
 1. `dwight calc "32% of 540" --json` calls the linked evaluator directly. `dwight_calculate` invokes `@builtin/calculator:calculate` through the resident. Both return `{"value":172.8}` without touching the clipboard. The palette renders a hero whose `copy` action carries `value = "172.8"`. On `Enter`, `execute` awaits the local `CopyText` acknowledgement before dismissal and focus restoration. A denied copy keeps the answer visible.
-2. Searching `term` selects an item the core app catalog published, bound to its app ID. `Enter` executes `@builtin/app-launcher:open:launch`. The catalog awaits its internal `LaunchApp` service through the policy dispatcher and dismisses without taking focus back from the target. Failure leaves the palette open. The `open` command declares `kind = "both"` and `invoke_action = "launch"`. The action requires `os:apps:launch` and allows headless and, from Phase 1b, pending activation. `dwight run app-launcher:open "Ghostty"` resolves the name to a unique ID or returns an ambiguity error before launching.
+2. Searching `term` selects an installation in the core catalog. `Enter` executes `@builtin/app-launcher:open:launch` with `os:apps:launch`. Dismiss when `LaunchApp` submits to the OS. An immediate refusal keeps the palette open. From 1b, [CLI launch](plugins/APP-LAUNCHER.md#terminal-and-mcp) resolves the exact installation before using the same dispatcher.
 
 ## Native transport and example
 
 **Current v1:** JSON-RPC 2.0 over stdio, four-byte big-endian length and up to 8 MiB of UTF-8 JSON per frame. Stdout is protocol-only; diagnostics go to stderr. `plugin.version` returns `1`. `plugin.query`, `plugin.preview` and `plugin.execute` run sequentially. Handler errors share `-32000`. See the [Hello implementation](../examples/hello/src/lib.rs), [entrypoint](../examples/hello/src/main.rs) and [v1 manifest](../examples/hello/plugin.toml). `cargo test -p dwight-plugin-hello` exercises both deployment modes.
 
-**Proposed v2:** Keep the framing and replace `plugin.version` with `plugin.initialize`. To prevent stray dependency `println!` calls from corrupting frames, `serve()` duplicates FD 1 for protocol writes and redirects FD 1 → FD 2 (or uses an inherited dedicated socketpair FD). The v1 example remains a test fixture until ported; the v2 host rejects v1-only manifests with `unsupported_version` and an upgrade instruction. Never silently downgrade or infer support from the package version.
+**Proposed v2:** Keep the framing and replace `plugin.version` with `plugin.initialize`. To prevent stray dependency `println!` calls from corrupting frames, `serve()` duplicates FD 1 for protocol writes and redirects FD 1 → FD 2 (or uses an inherited dedicated socketpair FD). Retain the v1 fixture separately. The v2 host rejects v1-only manifests with `unsupported_version` and an upgrade instruction. Never silently downgrade or infer support from the package version.
 
 1. **Initialize.** After trust approval, the host offers versions, features, validated plugin settings, plugin data directory and maximum grants. The plugin selects the highest common version and supported feature subset and declares its concurrency limit. Reject incompatible versions or missing required features before dispatch. Grants are ceilings; recheck every operation against current policy.
 
@@ -136,7 +153,7 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 
 ### Example v2 manifest
 
-This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission.
+This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission. The [arithmetic rules](plugins/CALCULATOR.md#phase-1a-arithmetic) apply in addition to the schemas. The example includes later layouts, pending activation and MCP eligibility; enable each only in its delivery phase.
 
 ```toml
 id = "@builtin/calculator"
@@ -152,7 +169,7 @@ capabilities = []
 default_layout = "compact"
 supported_layouts = ["compact", "list", "preview"]
 expose_to_mcp = true
-input_schema = { type = "object", properties = { expression = { type = "string" } }, required = ["expression"], additionalProperties = false }
+input_schema = { type = "object", properties = { expression = { type = "string", minLength = 1, maxLength = 1024 } }, required = ["expression"], additionalProperties = false }
 output_schema = { type = "object", properties = { value = { type = "number" } }, required = ["value"], additionalProperties = false }
 
 [commands.root]

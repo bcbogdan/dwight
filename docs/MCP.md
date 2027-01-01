@@ -14,7 +14,7 @@ Keep optional Streamable HTTP disabled. Any future adapter listener requires loo
 
 **Trust boundary:** One `[mcp]` policy applies to all agents using the adapter. At `uid_only`, same-user software can impersonate either endpoint or claim the CLI context. Even a verified adapter identifies only the program; anyone with shell access can run it. Policy constrains agents confined to MCP. [Native plugins](PLUGINS.md#host-requirements) retain the user's OS privileges.
 
-**OS consent:** External access relying on Dwight's OS grants, including cached results, requires mutually [verified peers](PROTOCOL.md#local-peer-identity) and a [headless consent grant](CONFIGURATION.md#headless-consent) for MCP and the data class. Keep it disabled until the [Phase 0 checks](ROADMAP.md#macos-launch-matrix) qualify peer verification and OS attribution. Tool grants and confirmation cannot override these checks.
+**OS consent:** External access relying on Dwight's OS grants, including cached results, requires mutually [verified peers](PROTOCOL.md#local-peer-identity) and a [headless consent grant](CONFIGURATION.md#headless-consent) for MCP and the data class. Keep access disabled until [the relevant qualification checks](ROADMAP.md#checks-before-enabling-later-integrations) establish peer identity and OS attribution. Tool grants and confirmation cannot override these checks.
 
 ## Default access
 

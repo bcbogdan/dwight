@@ -10,29 +10,32 @@ The six planning PRs below predate the resident app design and the five [desktop
 
 [Planning PR #1](https://github.com/bcbogdan/dwight/pull/1)
 
-Pin a Rune revision. Exercise `Cmd+Space` → query → launch or copy → focus handoff on macOS with a fixture catalog and calculator. Benchmark the external control socket separately and run Hello through both SDK paths. Record which capabilities the pinned revision actually exposes and the maintenance cost of any adapter or fork needed to fill a gap. Leave Windows foreground activation for Windows qualification.
+Build one signed macOS prototype from [Rune's launcher example](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher), using the revision in [Cargo.toml](../Cargo.toml) and the [pinned Rust toolchain](../rust-toolchain.toml). Only `dwight-ui` links Rune. Keep [macOS and Linux CI](../.github/workflows/ci.yml) green, including the existing Hello v1 fixtures.
 
-**Explicit Phase 0 feasibility gates (must pass or record a blocking decision before Phase 1):**
-
-1. **macOS shortcut and focus:** Test [actual shortcut delivery](PALETTE.md#opening-the-palette) with Spotlight and input-source shortcuts enabled, then reassigned. Verify a non-activating `NSPanel` can become key, handle IME composition and expose focus and selection to VoiceOver through Rune's accessibility backend. Test `LSUIElement` and `fullScreenAuxiliary` across displays and full-screen Spaces. Stall inspection of the previous window and verify typing still works.
-2. **Frame scheduling:** Trace input to submit and presentation at 60 and 120 Hz, including edits just after vsync. Check whether Rune wakes for input or waits for the next refresh. Compare resize strategies for `compact` ↔ `list` ↔ `preview` at 120 Hz; record missed frames and swapchain reallocations.
-3. **Color emoji glyph rendering:** Verify color emoji and fallback font rendering in Rune.
-4. **Linux feasibility:** Use a minimal Rune example on Wayland and X11 to verify access to the active display connection, portal shortcut delivery or X11 registration, and the normal-window fallback where an overlay is unavailable.
-5. **macOS startup and privacy permissions (TCC):** Run the matrix below with a signed `Dwight.app`. Record which process owns each grant before enabling access through the control socket.
-6. **Process comparison:** Measure the [embedded core against a separate worker process](PERFORMANCE.md#benchmark-protocol) on identical inputs. Keep the alternate implementation in the benchmark harness.
+On a real Mac, open Dwight over a text editor. Type `term` immediately and launch Terminal. Repeat with `32% of 540`, copy `172.8` and resume typing in the editor. Save the build revision, macOS version, display configuration, timings and failures with the results.
 
 ### macOS launch matrix
 
-| Start from | Verify |
+| Phase 0 gate | Verify on the signed build |
 |---|---|
-| Login, manual launch, `dwight ui open` | Verify one resident instance and one control socket. Hide, reopen, quit and relaunch. Check that hiding preserves the index, quitting releases it and a crash leaves no competing owner. |
-| External peer verification | Test both ends of the control connection. Reject mismatched identities and attempts to claim interactive authority. Record whether [`verified`](PROTOCOL.md#local-peer-identity) qualifies. |
-| SSH with and without a graphical login | Run pure calculations with the resident app running and stopped. Verify zero socket calls and no prompts. With the app stopped, live search returns `service_unavailable` without launching anything. |
-| Update, rebuild or disable launch at login | Repeat with a stable development signing identity and a release build. Verify who owns each grant after an update. Unsigned builds must remain restricted. |
+| Startup | Launch manually, at login and by reopening the bundle. Verify a single owner and shortcut. Hide, reopen, quit, crash and restart. |
+| Shortcut and focus | Check [actual delivery](PALETTE.md#opening-the-palette) before and after resolving Spotlight and input-source conflicts. Test a non-activating key panel, IME composition and VoiceOver across displays and full-screen Spaces. Escape and Copy must return input to the editor without window inspection. |
+| Real catalog | Follow the [macOS discovery rules](plugins/APP-LAUNCHER.md#macos-catalog). Find Safari, Finder and a user-installed app with Spotlight indexing unavailable. Install two copies with the same bundle ID and open exactly the selected copy. |
+| Launch and Copy | Compare an immediate refusal with a cold launch whose completion arrives five seconds later. Verify one dispatch, prompt dismissal after submission and no focus theft. Refuse Copy and verify the answer remains available. |
+| Input and frames | Delay session creation by 250 ms. Verify no lost text. Trace [matching and presentation](PERFORMANCE.md#benchmark-protocol) with a 500-entry fixture at 60 and 120 Hz where available. Record missed frames and early Enter presses. |
 
-Use explicit, interactive probes with test data for protected folders, Accessibility, Calendar and Contacts. Record OS version, launch path, signing identity, requesting process, prompt owner and outcome for each allowed, denied and revoked grant. Check the same requests through the control socket with headless consent off. If a probe fails, keep the affected integration disabled pending a supported solution.
+**Exit:** Pass both end-to-end flows and document any untested environments. A missing required capability blocks 1a until a tested fallback exists. Record the cost of any Rune adapter or fork before adopting it.
 
-**Exit:** Document tested OS versions, untested cases and fallback behavior. Capture preliminary [measurements](PERFORMANCE.md#benchmark-protocol) for the first frame, external control requests, ranking and presentation in both process layouts. Delay session creation to check immediate typing. Verify correct focus after launch and copy, and record a workaround or blocking decision for any missing Rune capability.
+### Checks before enabling later integrations
+
+| First consumer | Additional qualification |
+|---|---|
+| 1b: control socket and Paste | Verify [peer identity](PROTOCOL.md#local-peer-identity) on both ends. Test target inspection, Accessibility permission and revocation before enabling Paste. Keep Copy independent. |
+| 2–3: native plugins, additional layouts and files | Verify native child permission attribution, test layout resizing at 120 Hz and qualify protected folders before indexing. |
+| 4–5: window placement, Contacts and Calendar | Qualify each OS grant separately. Check that headless callers cannot use it without separate consent. Test color emoji and font fallback before shipping the picker. |
+| Linux desktop | Probe Rune on Wayland and X11 separately, including shortcut delivery, focus and normal-window fallback. Linux builds and headless tests run from Phase 0. |
+
+For each protected operation record the OS version, launch path, signing identity, requesting process, prompt owner and result after grant, denial, revocation and upgrade. Use explicit interactive probes with test data. Leave unqualified operations disabled.
 
 ## Phase 1: First usable launcher
 
@@ -40,23 +43,23 @@ Use explicit, interactive probes with test data for protected folders, Accessibi
 
 ### Phase 1a: Daily-driver MVP
 
-Embed `dwight-core` in one resident `dwight-ui` process. Implement startup [configuration](CONFIGURATION.md), [Root Search](SEARCH.md#root-search), `nucleo` ranking and SQLite frecency. Call the core directly for edits, navigation and actions. Use the local clipboard adapter for Copy. Scope the [control API](PROTOCOL.md) to CLI requests for live state and explicit palette activation. Start with a static allowlist. Exclude operations requiring confirmation and third-party processes.
+1. **Install and reopen.** Package a signed `Dwight.app` with a menu-bar item offering Open, Launch at Login and Quit. Ship [shortcut conflict setup](PALETTE.md#opening-the-palette), startup [configuration](CONFIGURATION.md) from `config.toml` and `dwight ui open` through native single-instance activation.
+2. **Search and launch.** Embed `dwight-core` in `dwight-ui`. The core owns [Root Search](SEARCH.md#root-search), the app catalog, launch, `nucleo` ranking and SQLite frecency. Deliver `compact`, [immediate input](ARCHITECTURE.md#opening-the-palette), accessible dismissal and `Ctrl+K` / `Ctrl+J`. Vim defaults to `off`. Only primary actions are available; early `Enter` needs a fresh press.
+3. **Calculate and copy.** Implement the [in-process SDK v2 subset](PLUGINS.md#sdk-version-coexistence) for Calculator. Use the same [numeric contract](plugins/CALCULATOR.md#phase-1a-arithmetic) for the hero, Copy and `dwight calc`. Allow only app discovery, launch and calculator Copy as privileged operations. No control listener, prompts for destructive actions or native plugin processes.
 
-Deliver `compact` in Rune, the Action Panel, synchronous [CLI](CLI.md), default `off` [Vim navigation](PALETTE.md#vim-navigation), `Ctrl+K` / `Ctrl+J`, [first-frame rendering](ARCHITECTURE.md#opening-the-palette) and [accessible focus recovery](PALETTE.md#focus-recovery-and-accessibility). The core owns the [app catalog and launch path](SEARCH.md#app-launcher). Use [Calculator](SEARCH.md#calculator) as the first [SDK v2](PLUGINS.md#commands-views-and-host-operations) consumer: arithmetic, percentages, a hero, Copy and read-only invocation.
-
-**Exit for 1a:** Launch the selected app once during a catalog refresh. Copy the exact displayed answer and return the same value from CLI after quitting. Trace zero control-socket traffic for palette edits and Copy. Verify denial, a stalled clipboard acknowledgement and focus loss during launch. Early `Enter` requires a fresh keypress once a result appears.
+**Exit for 1a:** Install the bundle, resolve a shortcut conflict, enable and disable login startup and quit from the menu bar. Launch the selected installation once during a refresh. Check immediate and late launch failures. Verify Copy denial and a stalled acknowledgement. After quitting, run the arithmetic vectors over SSH. `dwight ui open` must restore one instance. The v1 wire test still passes unchanged.
 
 ### Phase 1b: Expanded launcher & diagnostics
 
-Add [pending Enter](PALETTE.md#fast-typing-and-activation), Results-only and Modal [Vim navigation](PALETTE.md#vim-navigation), [`dwight explain`](CLI.md#explain-a-search-result), config hot-reload, [query affinity](SEARCH.md#learning-from-selections), scientific/units/currency/timezone [calculator](SEARCH.md#calculator) extensions and the full live, demo and deterministic test adapter suite. Test layout-specific motions as each layout ships.
+Add the [control API](PROTOCOL.md), CLI search, launch and [`dwight explain`](CLI.md#explain-a-search-result). Deliver the Action Panel, Reveal for apps, verified Paste for Calculator, [pending Enter](PALETTE.md#fast-typing-and-activation) and optional Results-only and Modal [Vim navigation](PALETTE.md#vim-navigation). Add config hot-reload, query affinity, scientific, unit, currency and time zone calculations, plus demo and deterministic test adapters.
 
-**Exit:** Open → search → select → execute works for launching an app and copying a calculation. The CLI returns equivalent permitted results. Verify stale-result rejection, focus restoration, deterministic ranking and warm latency on the reference machine.
+**Exit:** With the palette hidden, search via the CLI and launch a unique app once. Reject ambiguous targets, unauthorized operations and mismatched peers. Quit and repeat: search and launch return `service_unavailable` without restarting Dwight. Verify stale-result rejection, focus recovery, deterministic ranking and warm latency on the reference machine.
 
 ## Phase 2: Native plugin hosting and SDK validation
 
 [Planning PR #3](https://github.com/bcbogdan/dwight/pull/3)
 
-Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Port Hello to v2 and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
+Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Add a v2 Hello example alongside the v1 fixture and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
 
 Before enabling external processes, verify launch uses the approved executable and manifest, and test macOS permission attribution for the child. Keep native hosting unavailable where the required boundary cannot be established. Test versioned wire fixtures, including omitted defaults and unknown optional variants. Gate destructive actions on [confirmation](PROTOCOL.md#action-validation-and-errors), including actions requested by plugins.
 

@@ -82,7 +82,7 @@ Proposed targets, unmeasured. Use the [shared benchmark protocol](../PERFORMANCE
 | Show the next meeting on empty Root Search | UI receives `session.open` snapshot with widget pending → first presented frame with the current countdown | < 75 ms |
 | Inspect 64 KiB of lazy text notes | Stable highlight → first readable presented frame of notes, including 25 ms dwell, loading and drawing | < 75 ms |
 
-Record real EventKit access, ICS parsing, network sync, OS handoff and cold reads separately. [Delay the widget by 500 ms](../PERFORMANCE.md#responsiveness-under-load) and type `term`: warm open must still meet P95 < 30 ms, local matches must present within the shared P95 targets (< 35 ms at 60 Hz, < 25 ms at 120 Hz), and the late event must stay hidden.
+Record real EventKit access, ICS parsing, network sync, OS handoff and cold reads separately. [Delay the widget by 500 ms](../PERFORMANCE.md#responsiveness-under-load) and type `term`: warm open and local matches must each meet the shared P95 targets (< 35 ms at 60 Hz, < 25 ms at 120 Hz). The late event must stay hidden.
 
 ## Acceptance cases
 

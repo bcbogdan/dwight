@@ -34,7 +34,7 @@ Check this grant before discovery, lookup and delivery, including cached rows, c
 
 ## Example configuration
 
-Example with the default macOS shortcut. [`Mod` resolves per platform](PALETTE.md#opening-the-palette). The MCP section shows the default grants for an explicitly launched adapter.
+Phase 1a reads `config.toml` at startup. Use the menu-bar item to change Launch at Login and follow [shortcut setup](PALETTE.md#opening-the-palette) for conflicts. The example spans later phases: the Action Panel and optional Vim modes start in 1b, layout cycling needs a second supported layout, and MCP starts in Phase 4. [`Mod` resolves per platform](PALETTE.md#opening-the-palette).
 
 ```toml
 [global]
