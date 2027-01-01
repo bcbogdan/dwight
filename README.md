@@ -29,6 +29,8 @@ The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps
 
 ## Try the SDK
 
+`dwight-sdk` provides both the [`Plugin` trait](crates/dwight-sdk/src/lib.rs) and [`dwight_sdk::ui`](crates/dwight-sdk/src/ui.rs) builders for rows, previews and actions. Neither requires a renderer.
+
 With rustup installed, run these from the repository root. [The toolchain file](rust-toolchain.toml) selects the Rust version used by [macOS and Linux CI](.github/workflows/ci.yml).
 
 ```sh

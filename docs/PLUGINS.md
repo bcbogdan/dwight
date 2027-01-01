@@ -14,8 +14,7 @@ Dwight owns the plugin API. Authors depend on `dwight-sdk`, implement its async 
 
 | Crate | Responsibility |
 |---|---|
-| [`dwight-sdk`](../crates/dwight-sdk/src/lib.rs) | Plugin trait, request and outcome types, UI imports and `serve` entrypoint |
-| [`dwight-ui-sdk`](../crates/dwight-ui-sdk/src/lib.rs) | Typed builders for layouts, rows, previews and actions |
+| [`dwight-sdk`](../crates/dwight-sdk/src/lib.rs) | Plugin trait, request and outcome types, [declarative UI builders](../crates/dwight-sdk/src/ui.rs) and `serve` entrypoint |
 | [`dwight-protocol`](../crates/dwight-protocol/src/lib.rs) | Shared serializable types and versioned native plugin calls |
 
 ### Planned deployment
@@ -34,7 +33,7 @@ Distribute native plugin builds by Rust target triple, including the Linux libc 
 
 ### SDK version coexistence
 
-Keep the current crate paths, trait signatures, serialized types and `serve` behavior as v1. The existing [Hello tests](../examples/hello/tests/plugin.rs) must compile unchanged. Put new types and handlers under explicit `v2` modules in the SDK, UI builders and protocol crate. Never add required fields to a v1 request or reinterpret its flat `View`.
+Keep `dwight_sdk::ui`, the v1 trait signatures, serialized types and `serve` behavior stable. The existing [Hello tests](../examples/hello/tests/plugin.rs) must compile unchanged. Put new handlers and builders under `dwight_sdk::v2` and `dwight_sdk::v2::ui`, with shared data in `dwight_protocol::v2`. Never add required fields to a v1 request or reinterpret its flat `View`.
 
 | Phase | First required v2 surface |
 |---|---|

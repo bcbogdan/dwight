@@ -6,6 +6,5 @@ edition.workspace = true
 [dependencies]
 async-trait.workspace = true
 dwight-protocol.workspace = true
-dwight-ui-sdk.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

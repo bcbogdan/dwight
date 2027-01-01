@@ -1,10 +1,10 @@
 //! Implement [`Plugin`] once. Built-ins call the trait directly; a native binary calls [`serve`].
 
 mod stdio;
+pub mod ui;
 
 pub use async_trait::async_trait;
 pub use dwight_protocol::{ActionOutcome, ActionRequest, Context, Query, ViewEffect};
-pub use dwight_ui_sdk as ui;
 pub use serde_json::{Value, json};
 pub use stdio::serve;
 

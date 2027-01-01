@@ -63,15 +63,14 @@ The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-
 
 ## Cargo workspace
 
-This is the target layout. The [SDK crates and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party modules and Rune integration are planned. Root Search and the app catalog live in `dwight-core`. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
+This is the target layout. The [SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party modules and Rune integration are planned. Root Search and the app catalog live in `dwight-core`. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
 
 ```text
 dwight/
 ├── Cargo.toml                        # Workspace manifest (pins anomalyco/rune commit)
 ├── crates/
 │   ├── dwight-protocol/              # Shared request, view, action and preview data
-│   ├── dwight-sdk/                   # Public Plugin trait, UI API and stdio adapter
-│   ├── dwight-ui-sdk/                # Declarative layout and item builders
+│   ├── dwight-sdk/                   # Plugin trait, UI builders and stdio adapter
 │   ├── dwight-core/                  # Root Search, App Launcher, ranking, policy, config
 │   ├── dwight-os/                    # Platform-specific native adapters
 │   └── dwight-runtime/               # Native Rust plugin child supervisor

@@ -1,7 +1,7 @@
 //! Construct declarative views without a window, GPU, or Rune dependency.
 //!
 //! ```
-//! use dwight_ui_sdk::{action, preview, row, text};
+//! use dwight_sdk::ui::{action, preview, row, text};
 //! let view = preview([row("readme", "README.md")
 //!     .preview(text("Project notes"))
 //!     .action(action("open", "Open"))]);

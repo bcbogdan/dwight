@@ -1,4 +1,4 @@
-use dwight_ui_sdk::{View, action, compact, grid, list, miller, preview, row, text};
+use dwight_sdk::ui::{View, action, compact, grid, list, miller, preview, row, text};
 
 #[test]
 fn all_layouts_round_trip_without_a_renderer() {
