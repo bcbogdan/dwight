@@ -1,6 +1,6 @@
 # Dwight documentation
 
-**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The desktop app, daemon, built-in commands, CLI, MCP adapter and SDK v2 are planned.
+**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The desktop app, built-in commands, CLI, MCP adapter and SDK v2 are planned.
 
 These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
 
@@ -42,16 +42,16 @@ These five commands and their private data are [excluded from CLI and MCP access
 
 ## Permissions
 
-Each feature lists the capabilities it can request. The daemon checks only those needed for the current operation. For example, searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
+Each feature lists the capabilities it can request. The core checks only those needed for the current operation. For example, searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
 
 Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; [temporary clipboard-based paste](PALETTE.md#focus-recovery-and-accessibility) also requires `clipboard:read` and `os:paste`. Platform operations require [OS support and consent](ARCHITECTURE.md#operation-availability). [MCP policy](MCP.md#authorization-and-confirmation) adds further restrictions.
 
 ## Building Dwight
 
-`dwightd` owns the Root Search aggregator, routing, policy and shared state. The remaining features are planned as first-party Rust plugins under `plugins/`, using the same `Plugin` trait and protocol as custom plugins. Each built-in plugin can be disabled, customized or replaced.
+`dwight-core` owns Root Search, the app catalog, routing and policy. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
 
 - [Rust plugin SDK](PLUGINS.md): compare the current v1 API with proposed v2 handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.
-- [Client protocol](PROTOCOL.md): follow a query through a session, streaming updates and recovery.
+- [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.
 - [Performance and verification](PERFORMANCE.md): check latency targets, test scenarios and platform qualification.
 - [Roadmap](ROADMAP.md): review the six phases and their planning PRs.

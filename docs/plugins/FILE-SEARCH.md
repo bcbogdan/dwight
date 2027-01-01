@@ -8,16 +8,16 @@ Find the source file that defines `LayoutEngine`. Type `f LayoutEngine` in Root 
 
 Think of the filename index as a directory of possible matches. Reading a file, opening it and changing it are separate decisions. A result can outlive the file or the user's permission to access it.
 
-- **`dwightd`** owns the published index, watcher and rescan workers, caller scope, navigation stack, committed query, layout, result keys and preview content. It runs file operations through [`dwight-os`](../ARCHITECTURE.md#os-ownership).
-- **`plugins/file-search`** links into `dwightd` as a first-party module emitting the exact same declarative `View` and action model as `dwight-sdk` plugins. Because its 100k-path index is tightly coupled to `dwightd`, it may use internal daemon indexing and file services alongside [proposed SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) with effective grants, available operations, a deadline and cancellation token. There is no native plugin stdio hop.
-- **`dwight-ui`** owns draft text, focus, selection, scrolling and rendering. It talks to the daemon over [client RPC v1](../PROTOCOL.md#session-state-and-streaming), independently of the experimental plugin protocol v1. The originating UI also handles approved clipboard writes and desktop dialogs.
+- **`dwight-core`** owns the published index, watcher and rescan workers, caller scope, navigation stack, committed query, layout, result keys and preview content. It runs file operations through [`dwight-os`](../ARCHITECTURE.md#os-ownership).
+- **`plugins/file-search`** is an in-process module using the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations). It requests scoped reads through the core’s internal index and file services.
+- **`dwight-ui`** owns draft text, focus, selection, scrolling and rendering. It calls the [session API](../PROTOCOL.md#session-state-and-streaming) directly. Local adapters handle approved clipboard writes and desktop dialogs.
 
-File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). **Open contracts:** the [host operation table](../PLUGINS.md#typed-host-operations) still needs scoped index, directory, content and preview reads, rename, trash and file clipboard operations. Specify their arguments, result types, checks and cancellation boundaries before shipping. Quick Rename also needs a control for entering the new name.
+File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). **Open contracts:** Define internal service requests for scoped index, directory, content and preview reads, rename, trash and file clipboard operations. Specify their arguments, result types, [policy checks](../PLUGINS.md#typed-host-operations) and cancellation boundaries before shipping. Quick Rename also needs a control for entering the new name.
 
 ## Find a name or search inside files
 
-1. **Type `f La` in Root Search.** The UI sends the full committed text with `session.query`. The daemon strips `f ` and checks the remaining two-grapheme minimum, grants and provider availability. It calls read-only `query` with `scope = "root"`, the root layout and remaining budget. A blocked prefix never forwards the text elsewhere. Ordinary searches can include top files and folders only when live access is enabled and eligible under [Root Search routing](../SEARCH.md#root-search).
-2. **Open File Search** from the command catalog or choose a configured “Search Files for …” fallback. On `session.push` the daemon calls `query` with `scope = "command"` and the resolved layout, normally `preview`. The plugin returns a complete `View` with stable items, child indicators, action references and optional preview tokens. The daemon merges snapshots into ordered `view.patch` updates. A newer edit cancels obsolete reads; stale rows cannot run.
+1. **Type `f La` in Root Search.** The UI sends the full committed text with `session.query`. The core strips `f ` and checks the remaining two-grapheme minimum, grants and provider availability. It calls read-only `query` with `scope = "root"`, the root layout and remaining budget. A blocked prefix never forwards the text elsewhere. Ordinary searches can include top files and folders only when live access is enabled and eligible under [Root Search routing](../SEARCH.md#root-search).
+2. **Open File Search** from the command catalog or choose a configured “Search Files for …” fallback. On `session.push` the core calls `query` with `scope = "command"` and the resolved layout, normally `preview`. The plugin returns a complete `View` with stable items, child indicators, action references and optional preview tokens. The core merges snapshots into ordered `view.patch` updates. A newer edit cancels obsolete reads; stale rows cannot run.
 3. **Search by name.** With `fs:index`, match names against one published generation. Apply the [bounded `nucleo` matcher](../SEARCH.md#matching-a-large-catalog) in cancellable batches. Keep content reads and media decoding out of this pass. File selections do not train [catalog ranking](../SEARCH.md#learning-from-selections).
 4. **Narrow the results.** Choose **All**, **Folders**, **Code**, **Documents**, **Images** or **Recent**. A negotiated filter change starts a new revision with validated values. For more rows, pass the opaque cursor back through `query`. Restart paging if the query, order, directory generation or caller scope changes.
 5. **Turn on content search** to find `LayoutEngine` inside a differently named file. Require `fs:read` for the scoped `grep-searcher` scan. Stop superseded work and report partial results on timeout. On denial explain the missing permission and keep filename search available. Never start a content scan merely because name matching found nothing.
@@ -33,13 +33,13 @@ File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-p
 
 ![Changing the selection cancels preview 41. Only ordered chunks from request 42 for the newly selected file can update the preview.](../images/preview-selection.svg)
 
-1. **Move the highlight.** Inline details render immediately. For a lazy preview, wait 25 ms on the same item before `preview.fetch` with session, view, revision and item key. The daemon resolves the item-bound token for `preview(ctx, token)` and checks `fs:read` before reading contents. When panes collapse, `Space` in results opens Quick Preview; `Space` or `Escape` closes it.
+1. **Move the highlight.** Inline details render immediately. For a lazy preview, wait 25 ms on the same item before `preview.fetch` with session, view, revision and item key. The core resolves the item-bound token for `preview(ctx, token)` and checks `fs:read` before reading contents. When panes collapse, `Space` in results opens Quick Preview; `Space` or `Escape` closes it.
 2. **Read the preview.** The UI renders code, Markdown, directory summaries, archive listings or metadata. Negotiate `preview_media` for images and PDFs. Validate type and size before decoding; default to metadata above 16 MiB. Scope decoded caches to caller, item, content version and renderer settings; evict on change, revocation or session end.
 3. **Move again.** Immediately stop accepting the old request and cancel unfinished work. Accept ordered `preview.chunk` events only for the current request and selection. On a gap discard incomplete content and refetch only if still selected. If the file vanished, remove stale content and refresh the results without opening a neighbor.
 
 ## Act on the selected file
 
-Press `Enter`, `Shift+Enter` or choose an action from `Mod+.`. File actions never qualify for [queued Enter](../PALETTE.md#fast-typing-and-activation). `action.execute` identifies the session, view, revision, stable key, item generation and action. The daemon resolves the displayed target again, rejects changed targets and passes validated input to `execute`. Recheck scope and [grants](../README.md#permissions) at each host call.
+Press `Enter`, `Shift+Enter` or choose an action from `Mod+.`. File actions never qualify for [queued Enter](../PALETTE.md#fast-typing-and-activation). `action.execute` identifies the session, view, revision, stable key, item generation and action. The [binding](../PROTOCOL.md#action-validation-and-errors) retains the file identity and resolved location. Reject a replacement at the same path. Recheck identity, scope and [grants](../README.md#permissions) before dispatch and again at the filesystem operation.
 
 | Choice | Behavior after validation |
 |---|---|
@@ -48,9 +48,9 @@ Press `Enter`, `Shift+Enter` or choose an action from `Mod+.`. File actions neve
 | Open With…, Open in Terminal/Editor | Let the user choose a supported destination. Require an authorized open operation for that destination and file. Adapter details remain open; omit unsupported choices. The plugin has no `shell:exec` grant. |
 | Copy Path / Copy File | Copy Path sends the resolved path to `CopyText { text }` with `clipboard:write`. Copy File needs a supported file clipboard format, write permission and applicable source grants, including `fs:read` for content reads. Never substitute path text. |
 | Quick Rename | Collect the new name, validate source and destination against scope and require `fs:write`. Cancel before submission to leave the file untouched. Proposed: reject collisions without overwriting. On success refresh the directory; on failure leave the original result available if still valid. |
-| Move to Trash | Require `fs:trash` and fresh host confirmation naming the exact target. Focus Cancel first. Cancellation makes no change. Never fall back to permanent deletion. |
+| Move to Trash | Require `fs:trash` and fresh desktop confirmation naming the exact target before `execute`. Focus Cancel first. Cancellation makes no change. Never fall back to permanent deletion. |
 
-Wait for the operation result before returning success or requesting a refresh in `ActionOutcome`. The UI applies only [daemon-committed effects](../PROTOCOL.md#action-effects-and-navigation). On a patch gap suspend actions and fetch `session.snapshot`. After disconnect, reconnect and repeat only the current safe read. Report `outcome_unknown` for an interrupted mutation whose result cannot be established; ask the user to verify it.
+Wait for the operation result before returning success or requesting a refresh in `ActionOutcome`. The UI applies only [core-approved effects](../PROTOCOL.md#action-effects-and-navigation). Report `outcome_unknown` for an interrupted mutation whose result cannot be established; ask the user to verify it.
 
 ## Keep results current
 
@@ -60,17 +60,28 @@ Wait for the operation result before returning success or requesting a refresh i
 
 ## Terminal and MCP
 
-- **[CLI](../CLI.md#planned-commands):** `dwight files "LayoutEngine" --dir ~/projects --content --limit 20 --json` requests a scoped read. Omit `--content` for names. Permitted reads work without a display; return validated data on stdout or diagnostics on stderr with nonzero status. `dwight ui open --plugin @builtin/file-search --layout miller --arg ~/projects` explicitly requests a desktop view.
+For roots covered by Dwight's OS consent, require [headless consent](../CONFIGURATION.md#headless-consent) for `protected_files` before exposing even cached filenames, counts or previews. A root grant alone cannot authorize this access.
+
+- **[CLI](../CLI.md#planned-commands):** `dwight files "LayoutEngine" --dir ~/projects --content --limit 20 --json` requests a scoped read. Omit `--content` for names. Index queries require the resident app, even when the terminal has no display. Return validated data on stdout or diagnostics on stderr with nonzero status. `dwight ui open --plugin @builtin/file-search --layout miller --arg ~/projects` explicitly requests a desktop view.
 - **[MCP](../MCP.md#default-access), Phase 4:** `dwight_file_search` and `dwight_file_preview` are off by default. Require separate grants and [explicit roots](../CONFIGURATION.md#granting-file-search-to-mcp); content search requires both. Apply scope before fan-out and to counts, paths, preview bodies and follow-up actions, including through `dwight_search`. Keep queries, paths and preview bodies out of default logs.
-- **Open mapping:** the example `search-files` command is view-only. Define the headless command IDs and schemas before wiring `command.invoke` to `invoke`; MCP publication additionally requires `expose_to_mcp = true`. Return validated data without simulating a selection or applying UI effects.
+- **Control API:** Keep `search-files` view-only. Route dedicated file reads through `command.invoke` with separate read-only commands. Require `expose_to_mcp = true` for MCP publication. Never simulate a selection or expose the palette's `preview.fetch` tokens.
+
+Proposed inputs and outputs for those invocations:
+
+| Command | Input | Result |
+|---|---|---|
+| `@builtin/file-search:search` | Query string, authorized root, `content` boolean (default `false`), bounded positive `limit` and optional opaque cursor | Permitted matches with root-relative paths, file versions and optional next cursor. Return snippets only with content access. |
+| `@builtin/file-search:preview` | Authorized root, relative path and file version returned by search | Bounded UTF-8 excerpt and truncation flag, or metadata for unsupported formats. Reject changed versions with `stale_view`. |
+
+Recheck the resolved path, caller scope and grants on every page and preview. A path or version from a prior search grants no authority. Define the exact JSON Schemas and byte limits before enabling either command.
 
 ## Performance
 
-Use the [shared benchmark protocol](../PERFORMANCE.md#benchmark-protocol) with at least 100 warm runs per case and a fixed query set. These are proposals; the presentation targets come from the [shared budgets](../PERFORMANCE.md#latency-and-resource-targets).
+Use the [shared benchmark protocol](../PERFORMANCE.md#benchmark-protocol) with a fixed query set. These are proposals; the presentation targets come from the [shared budgets](../PERFORMANCE.md#latency-and-resource-targets).
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| 100,000 indexed paths, first page of 20 names | Daemon receives decoded query → first matching page ready to serialize, including queueing and policy | < 20 ms |
+| 100,000 indexed paths, first page of 20 names | Core receives query → first matching page ready for display, including queueing and policy | < 20 ms |
 | Same fixture, dedicated filename search | UI commits edit → first frame presenting a matching filename for that revision | < 50 ms |
 | 64 KiB local UTF-8 code file, uncached preview | Stable highlight → first readable frame presented, including 25 ms dwell | < 75 ms |
 

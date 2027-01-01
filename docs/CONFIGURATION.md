@@ -14,13 +14,23 @@ Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#defau
 
 **Reloading:** Validate changes before applying them atomically. On invalid reload, keep the previous valid settings and report the field in error. With no valid initial policy, disable MCP until corrected.
 
-**Local data:** Install binaries and manifests under `plugins/<plugin-id>/` and give each plugin a separate `data/<plugin-id>/`. Built-in and custom plugins persist state through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes (no general `fs:write` needed); native plugins may also receive their isolated `data/<plugin-id>/` path when needed. Keep approvals, live-query consent, UI-saved layout preferences, indexes and history in local state outside the dotfile. Copying a config file never transfers native plugin trust.
+**Local data:** Install native binaries and manifests under `plugins/<plugin-id>/`. Host storage (`StoreGet`/`StorePut`/`StoreDelete`) scopes atomic writes to `data/<plugin-id>/` without a general `fs:write` grant. This directory convention does not isolate native code from the user's other files. See [native plugin trust](PLUGINS.md#host-requirements).
+
+Keep approvals, live-query consent, UI-saved layout preferences, indexes and history outside the dotfile. Bind approval to the reviewed executable and manifest. A copied configuration cannot transfer plugin trust or grant access to data protected by the OS.
+
+**Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
 **Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). Clear Ranking History deletes both from memory and SQLite, including pending updates. This setting is independent of calculator and clipboard history.
 
 **Private data:** Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
 
 **Plugin settings:** A manifest may declare `settings_schema` and defaults. Merge overrides from `[plugins."<plugin-id>".settings]`, validate against the schema and send only that plugin's settings during initialization. Reject invalid overrides with field-level diagnostics. Reinitialize affected plugins after a valid settings change.
+
+### Headless consent
+
+When access depends on [Dwight's OS consent](ARCHITECTURE.md#os-ownership), require a separate local approval for each caller context (`cli` or `mcp`) and data class (`contacts`, `calendar` or `protected_files`). Store it as `headless_consent.<context>.<class>` in local approval state, default `false`. Only the desktop settings flow can grant it. Never read it from `config.toml`. Explain that other software can launch the approved client.
+
+Check this grant before discovery, lookup and delivery, including cached rows, counts and previews. Revocation cancels pending reads and removes affected results immediately. Existing tool, field, calendar and root restrictions still apply. Keep all other uses of Dwight's OS consent unavailable to headless clients until separately specified.
 
 ## Example configuration
 

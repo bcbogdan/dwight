@@ -4,7 +4,7 @@
 
 Dwight is a keyboard-first desktop command palette in Rust. The goal is to press **⌘ Space** in place of Spotlight, type a few characters, and launch an app, copy a calculation, or preview a file without leaving the keyboard.
 
-**Status:** Early development. You can [try the experimental Rust SDK](#try-the-sdk), native plugin protocol v1 and Hello example today. The desktop app, daemon, built-in commands, CLI and MCP adapter are planned.
+**Status:** Early development. You can [try the experimental Rust SDK](#try-the-sdk), native plugin protocol v1 and Hello example today. The desktop app, built-in commands, CLI and MCP adapter are planned.
 
 ## Planned features
 
@@ -16,12 +16,14 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 
 ## How Dwight will work
 
+One resident desktop application keeps the catalog warm while the palette is hidden. Typing calls the embedded Rust core directly. A small local control socket serves scripts and agents. Pure CLI calculations also work when Dwight is quit, including over SSH.
+
 | Component | Responsibility |
 |---|---|
-| `dwight-ui` | Render the native [Rune](https://github.com/anomalyco/rune) overlay, handle keyboard input and restore focus. |
-| `dwightd` | Rank results, manage sessions, check permissions and run plugins. |
-| `dwight` and `dwight-mcp` | Make commands available to scripts and authorized MCP tools. |
-| Rust plugins | Supply results, previews and actions through one SDK, either in-process or as native executables. |
+| `dwight-ui` | Host the core, render the native [Rune](https://github.com/anomalyco/rune) overlay and handle input, focus and clipboard operations. |
+| `dwight-core` | Maintain the app catalog, rank results, manage sessions, check permissions and run plugins independently of Rune. |
+| `dwight` and `dwight-mcp` | Request permitted operations from the running app. The CLI can also evaluate pure expressions directly. |
+| Rust modules and plugins | Share a declarative view and action model. Custom plugins use the public SDK over stdio. |
 
 The first launcher targets macOS. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows, with Windows tracked separately.
 
