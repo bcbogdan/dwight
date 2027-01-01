@@ -5,7 +5,10 @@ The [Calculator spec](../CALCULATOR.md) covers expressions, answers and conversi
 ## Language
 
 **Expression**:
-The calculation to evaluate. In `= 32% of 540`, the expression is `32% of 540`; the leading `= ` directs the query to Calculator.
+The calculation being entered. In `= 32% of 540`, the expression is `32% of 540`; the leading `= ` directs the query to Calculator. In `12 +`, both the number and operator belong to the expression.
+
+**Input guidance**:
+A message from Calculator explaining what to enter next. For `12 +`, the message is “Enter a number to add”. A hint has no value to copy.
 
 **Pure calculation**:
 A calculation that needs no saved data, network or desktop access. The CLI can evaluate `32% of 540` with Dwight closed.

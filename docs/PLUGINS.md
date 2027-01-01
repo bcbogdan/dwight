@@ -27,7 +27,7 @@ Three kinds of code emit the same declarative `View` and action model:
 | In-process built-in | App Launcher and Calculator implement `Plugin` in 1a | Public host operations, plus [internal services](#typed-host-operations) when needed |
 | Custom plugin, a native executable | Hello | Public host operations only |
 
-`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) answers recognized expressions. Both handle their own `execute` calls.
+`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) guides input and evaluates expressions after its prefix matches. Both handle their own `execute` calls.
 
 In `@builtin/app-launcher:open:launch`, `@builtin/app-launcher` names the **plugin**, `open` names its **command** and `launch` names an **action**. The selected installation is the **item**. Keep the full action ID stable for grants, CLI shorthand and stored references.
 
@@ -39,7 +39,7 @@ Distribute native plugin builds by Rust target triple, including the Linux libc 
 
 | Phase | Required SDK features |
 |---|---|
-| 1a | Linked App Launcher and Calculator. `execute` receives a versioned installation or exact Copy value. Calculator `query` returns a hero or no answer; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
+| 1a | Linked App Launcher and Calculator. `execute` receives a versioned installation or exact Copy value. Calculator `query` returns guidance, an answer or a diagnostic; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
 | 1b | Secondary actions, Paste and the resident command dispatcher. The CLI control protocol evolves independently of plugin stdio. |
 | 2 | Add native stdio. Compare the same [Hello](plugins/HELLO.md) interaction in process and over stdio. |
 | 3 | Add negotiated previews, filters and pagination. |
@@ -55,7 +55,7 @@ A plugin registers each discoverable command by ID, title, aliases and keywords.
 | Proposed strategy | Manifest value | How Root Search gets matches |
 |---|---|---|
 | `Catalog` | `"catalog"` | The core matches published items locally. App Launcher publishes installations; Snippets and Quicklinks publish only opted-in metadata. |
-| `Triggered` | `"triggered"` | A registered prefix or built-in grammar selects exactly one command. Its `query` provides the entire result set for that revision. |
+| `Triggered` | `"triggered"` | A registered literal or variable prefix selects exactly one command. Its `query` provides the entire view for that revision. |
 
 Every discoverable command has a local catalog entry regardless of strategy. Omit `[commands.root]` when a command only needs selection. A plugin with a private index registers named commands such as **Search Folders** and **Search File Contents**. Choosing a row opens that command's dedicated view. A plugin can publish items through one command and offer private search through another.
 
@@ -98,9 +98,9 @@ default_layout = "preview"
 supported_layouts = ["preview", "list", "compact", "miller"]
 ```
 
-**Registration rules:** An exact prefix is optional metadata on a [command registration](CORE-DATA-MODEL.md#command-registration). [Root Search](SEARCH.md#routing-a-query) resolves it through the command registry. Require a linked publication source for `catalog`. Require a view-capable handler and a case-sensitive prefix token followed by one ASCII space for `triggered`. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies. Never interpret a rejected declaration as access to typing.
+**Registration rules:** Prefix rules belong to the [command registration](CORE-DATA-MODEL.md#command-registration). Require a linked publication source for `catalog` and a view-capable handler with at least one prefix for `triggered`. [Root Search](SEARCH.md#routing-a-query) tries literal prefixes first. A literal is a case-sensitive token followed by one ASCII space. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies.
 
-**Expressions:** The resident app also installs Calculator's pure syntax check alongside `= `. Only the host can supply that grammar. Native plugins cannot register executable matchers, catch-all patterns or arbitrary expressions.
+**Variable prefix:** The resident app registers a leading number followed by `+`, `-`, `*` or `/` alongside Calculator's literal `= `. This is a fixed pattern in command metadata. The core only matches the beginning of the input. Strip literal shortcuts; preserve the full text for a variable prefix. [Calculator](plugins/CALCULATOR.md#how-expression-recognition-works) parses it after dispatch. Only the resident can register this pattern. Native plugins may declare literals only.
 
 **Consent:** Approve third-party triggers locally per command and prefix, separately from trust, MCP exposure and resource grants. Reserve disabled or denied triggers so their arguments cannot reach a different command. No setting permits forwarding ordinary searches.
 
@@ -122,6 +122,7 @@ Commands declare `kind = "view"`, `"invoke"` or `"both"`. `Context` carries a de
 ### View model
 
 - **Phase 1:** `View` has an optional `hero` with `expression` and `value`, plus ordered `sections` with stable IDs, optional headings and rows. A flat list maps to one untitled section. Rows have stable IDs, title, optional subtitle and icon, keywords and ordered action references. The first action is primary. Secondary actions start in 1b. Validate IDs across the entire command, including the hero. The core owns layout.
+- **Input guidance:** A command can return a status message instead of results. For `12 +`, Calculator supplies “Enter a number to add”. Display it with the command title. A status has no item, action binding or focus target.
 - **Bindings:** An item or view may carry an opaque `target` and `version`; each action reference may carry an exact `value`. Each is an optional UTF-8 string of at most 64 KiB. The core retains this immutable [action binding](PROTOCOL.md#action-validation-and-errors) and passes it unchanged to `execute`. Never recompute the displayed value. Preserve bindings across cosmetic refreshes. For larger data use a `target` and `version` the plugin can resolve exactly or reject.
 - **Shortcut safety:** Resolve primary and secondary slots before filtering unavailable actions. Leave a filtered slot unbound. Never promote an Action Panel choice such as Copy Link or Move to Trash to `Enter` or `Shift+Enter`.
 - **Phase 2:** List rows can add ordered text and badge accessories.
@@ -202,7 +203,7 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 
 ### Example manifest
 
-This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission. The [arithmetic rules](plugins/CALCULATOR.md#phase-1a-arithmetic) apply in addition to the schemas. The example includes later layouts, pending activation and MCP eligibility; enable each only in its delivery phase.
+This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission. The manifest declares `= `; the resident adds the [variable prefix](#root-search-strategies) when registering this built-in. The [arithmetic rules](plugins/CALCULATOR.md#phase-1a-arithmetic) apply in addition to the schemas. The example includes later layouts, pending activation and MCP eligibility; enable each only in its delivery phase.
 
 ```toml
 id = "@builtin/calculator"

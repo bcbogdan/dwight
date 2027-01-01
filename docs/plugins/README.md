@@ -28,7 +28,7 @@ The [roadmap](../ROADMAP.md) stages support for additional layouts, clients and 
 
 ## How a built-in communicates with Dwight
 
-Take the [Calculator](CALCULATOR.md). Typing `32% of 540` asks for a view. Pressing `Enter` on `172.8` asks to copy that exact result. Running `dwight calc "32% of 540"` from a terminal asks for a value. These are three distinct requests.
+Take the [Calculator](CALCULATOR.md). Typing `120 +` asks for a view with guidance. Completing `120 + 18%` produces `141.6`. Pressing `Enter` requests Copy for that exact result. Running `dwight calc "120 + 18%"` from a terminal asks for the value directly.
 
 ![A palette query dispatches to query and updates a view. A validated row action dispatches to execute. A schema-checked headless command calls invoke and returns data.](../images/plugin-dispatch.svg)
 

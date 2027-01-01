@@ -24,7 +24,7 @@
   </g>
   <g text-anchor="middle">
     <rect x="34" y="34" width="143" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
-    <text x="105.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Type 32% of 540</text>
+    <text x="105.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Type 120 + 18%</text>
     <rect x="207" y="34" width="140" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="277" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Run dwight calc</text>
     <rect x="377" y="34" width="179" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
@@ -34,7 +34,7 @@
     <rect x="302" y="134" width="193" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="398.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">invoke with expression</text>
     <rect x="200.5" y="234" width="189" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
-    <text x="295" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Evaluate locally: 172.8</text>
+    <text x="295" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Evaluate locally: 141.6</text>
     <rect x="60.5" y="334" width="220" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="170.5" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Show an actionable answer</text>
     <rect x="310.5" y="334" width="219" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />

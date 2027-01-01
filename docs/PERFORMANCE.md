@@ -27,7 +27,7 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 | Plugin | Workload | Timed interval | Proposed P95 |
 |---|---|---|---|
 | [App Launcher](plugins/APP-LAUNCHER.md#performance) | `term`, 500 apps and commands | Query submission to ranked results ready for display | < 5 ms |
-| [Calculator](plugins/CALCULATOR.md#performance) | `32% of 540` in Root Search | Query submission to answer ready for display | < 5 ms |
+| [Calculator](plugins/CALCULATOR.md#performance) | `120 +` and `120 + 18%` in Root Search | Query submission to guidance or answer ready for display, measured separately | < 5 ms |
 | [File Search](plugins/FILE-SEARCH.md#performance) | 100,000 indexed paths | Committed edit to first presented matching filename | < 50 ms |
 | [File Manager](plugins/FILE-MANAGER.md#performance) | Warm local directory with 1,000 entries | `→` keydown in Miller results to first presented page of 100 current entries | < 50 ms |
 | [System Commands](plugins/SYSTEM-COMMANDS.md#performance) | Commit one level in a 32-app mixer | Action submission to authorized OS adapter dispatch | < 5 ms |
@@ -100,7 +100,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | In Modal, type `hjkl`, press `Esc`, `j`, `gg`, `G`, then `/` | Keep `hjkl` intact, move through the loaded results and return to the saved caret in Insert. |
 | Press `Esc` during IME composition or in the Action Panel | Only the active surface handles the key. Preserve the underlying mode and query. |
 | Press `l` on a folder, then on a leaf in Normal | Enter the folder once. The leaf stays selected without executing an action. |
-| Submit `32% of 540` | One Calculator query, zero catalog searches or other plugin calls. Copy requires an acknowledged host operation. Headless calculation makes no clipboard call. |
+| Commit `120`, `120 +`, then `120 + 18%` | Zero Calculator calls for the number alone. Exactly one Calculator query and zero catalog lookups per subsequent edit. The hint cannot be copied. Copying `141.6` requires an acknowledged host operation. Headless calculation makes no clipboard call. |
 | An unapproved provider registers a trigger or updates its manifest | No query text or execution until approval. Revocation also invalidates outstanding grants and tokens. |
 | Cancel a slow preview during a concurrent invocation | The invocation and its host reply complete. Late preview content cannot replace the selection. |
 | Switch to Miller, type during the transition and receive a duplicate effect | Apply buffered input once. Show the latest local snapshot and ignore stale updates from the old view. |

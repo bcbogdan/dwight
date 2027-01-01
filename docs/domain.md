@@ -43,7 +43,7 @@ The palette's starting view. Each edit either selects a single command through a
 A read-only request for matches or an answer based on committed text and filters. Typing `> volume 40` can find a proposed change without changing the volume.
 
 **Command registry**:
-The core's record of which plugin owns each command and which exact prefix, if any, selects it.
+The core's record of which plugin owns each command and which prefixes, if any, select it.
 
 **Local search catalog**:
 The core's searchable collection of enabled commands and items that plugins have published for local matching. It contains **Search Files**, while the filenames stay in File Search.
@@ -61,13 +61,13 @@ Where matching happens for a command's items beyond static discovery. Each comma
 The strategy in which the core matches items published ahead of time. For example, the core finds Terminal for `term` without sending the text to App Launcher.
 
 **Triggered**:
-The strategy in which a specific prefix or recognized expression selects one command to answer the query. A command without a trigger can still be opened by selecting its catalog entry.
+The strategy in which a matching prefix selects one command to answer the query. A command without a trigger can still be opened by selecting its catalog entry.
 
 **Trigger prefix**:
-An optional shortcut registered with a command. Its token and separating space must match the start of the input exactly. In `fs readme`, only File Search can receive `readme`.
+An optional rule registered with a command that matches the start of the input. A literal shortcut such as `fs ` takes priority and is removed before dispatch. In `fs readme`, only File Search can receive `readme`.
 
-**Expression grammar**:
-The syntax that distinguishes calculations from ordinary search text. `2+2` selects Calculator; `fs 2+2` searches for a filename because the prefix takes priority.
+**Variable prefix**:
+A prefix with a value that varies between queries. A leading number followed by `+`, `-`, `*` or `/` selects Calculator. The plugin receives the entire expression, including the prefix. `2+` already matches; `2` alone does not.
 
 **Ranking**:
 The order of results within a search. The core ranks local matches; a triggered search keeps its command's ordering.

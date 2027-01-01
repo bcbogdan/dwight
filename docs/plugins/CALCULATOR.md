@@ -2,7 +2,7 @@
 
 [Plugin specs](README.md) · [Plugin terms](calculator/domain.md) · Planned · `@builtin/calculator` · [Product summary](../SEARCH.md#calculator)
 
-You’re filling in a budget and need 32% of 540. Open Dwight from the spreadsheet and type `32% of 540`. Dwight shows a single answer, `172.8`. Press `Enter` to copy it, or `Shift+Enter` to paste it into the spreadsheet when Dwight can verify the target.
+You’re adding 18% to a budget of 120. Type `120` and Dwight searches the catalog. Type `+` and Calculator shows “Enter a number to add”. Finish with `18%` and the card shows `141.6`. Press `Enter` to copy it, or `Shift+Enter` to paste it into the spreadsheet when Dwight can verify the target.
 
 ## One expression, one answer
 
@@ -23,9 +23,9 @@ Use the same bounded evaluator and formatter in `query` and `invoke`. `execute` 
 - **Syntax:** Accept decimal literals using `.`, parentheses, unary signs, `+`, `-`, `*`, `/` and integer powers `^`. Powers associate right and bind before unary signs. Multiplication and division precede addition and subtraction. `p% of x` means `(p / 100) * x`. `x + p%` and `x - p%` apply the percentage to `x`. Reserve natural-language ratios, scientific notation and unit conversions for 1b.
 - **Bounds:** Limit input to 1,024 UTF-8 bytes, 128 tokens and 32 nested parentheses. Reject exponents outside `-63…63` before exponentiation. Parse decimal literals as exact fractions. Reduce after each operation; limit numerator and denominator to 128 decimal digits each. Use checked, bounded intermediate arithmetic, including during repeated multiplication. Exceeding any limit returns `numeric_limit`.
 - **Formatting:** Round once at output to at most 12 fractional digits, ties to even. Use ASCII digits, optional leading minus, `.` as decimal point, no grouping or exponent, no trailing fractional zeros and `0` for negative zero. Show the same text in the hero, Copy and plain CLI. Emit those digits as a JSON number without conversion through binary floating point. Test the serialized digits directly; clients using binary64 may lose precision.
-- **Errors:** Invalid or incomplete explicit expressions return `invalid_expression`; a zero divisor or zero raised to a negative exponent returns `division_by_zero`. Reject `0^0` as `invalid_expression`. No failed evaluation produces a selectable answer, clipboard write or CLI stdout.
+- **Errors:** In an interactive `query`, a valid start that needs more input produces guidance. A submitted `invoke` requires a complete expression. Invalid expressions and incomplete submissions return `invalid_expression`; a zero divisor or zero raised to a negative exponent returns `division_by_zero`. Reject `0^0` as `invalid_expression`. No failed evaluation produces a selectable answer, clipboard write or CLI stdout.
 
-In Root Search, prefix each test input with `= ` so bare numbers and incomplete expressions also reach Calculator. Check the hero and Copy for successful results. Quit Dwight, then repeat without the prefix using the plain CLI and `--json`. Check all outputs against the same expected digits. Repeat under a comma-decimal locale.
+In Root Search, prefix each test input with `= ` to exercise the evaluator independently of automatic routing. Check the hero and Copy for successful results. Quit Dwight, then repeat without the prefix using the plain CLI and `--json`. Check all outputs against the same expected digits. Repeat under a comma-decimal locale.
 
 | Expression | Result or error |
 |---|---|
@@ -33,28 +33,36 @@ In Root Search, prefix each test input with `= ` so bare numbers and incomplete 
 | `0.1 + 0.2`, `1 / 3`, `(1 / 3) * 3` | `0.3`, `0.333333333333`, `1` |
 | `0.0000000000005`, `0.0000000000015`, `-0` | `0`, `0.000000000002`, `0` |
 | `2^53 + 1`, `-2^2` | `9007199254740993`, `-4` |
-| `1 / 0`, `1 +`, `2^1000000` | `division_by_zero`, `invalid_expression`, `numeric_limit` |
+| `1 / 0`, `2^1000000` | `division_by_zero`, `numeric_limit` |
+| `1 +` | Guidance in the palette; `invalid_expression` on direct invocation |
 
 ## Get an answer in Root Search
 
-1. **Type `32% of 540`.** Each committed edit gets a new revision. After checking [explicit triggers](../SEARCH.md#routing-a-query), the core checks the syntax locally. A complete expression routes only to Calculator. Recognition needs no evaluation, stored state or plugin request. The evaluator remains responsible for numeric limits and errors.
-2. **Type `= 32% of 540` to ask only Calculator.** The core strips the `= ` trigger and routes the remainder exclusively to this provider. If it is disabled or denied, keep the query out of other providers. The [example manifest](../PLUGINS.md#example-manifest) proposes one grapheme minimum after routing, one result and a 10 ms deadline.
-3. **Read the card.** `query` receives `scope = "root"`, the active layout and remaining budget. With `ranking = "answer"` the hero containing the expression and value is the whole result. No catalog lookup runs.
-4. **Keep editing.** Plain `term`, `2048` or `2 +` stays in the catalog. `= 2048` explicitly asks for a numeric value. Explain invalid explicit expressions, unavailable inputs and timeouts in place. Never activate an earlier value.
+| Committed input | What happens |
+|---|---|
+| `12` | The core searches the catalog. Calculator receives nothing. |
+| `12 +` | The operator selects Calculator. Its first `query` receives `12 +` and returns a hint: “Enter a number to add”. |
+| `12 + 3` | Calculator replaces the hint with `15` and offers Copy. |
+| `12 + 3 /` | The previous result becomes inert immediately. Calculator prompts for a divisor. |
+| `12 + 3 / 0` | Calculator explains division by zero in place. No action is available. |
+| Backspace to `12` | No prefix matches. The core cancels the last Calculator query and searches the catalog. |
 
-Publish only the answer for the [current revision](../PROTOCOL.md#session-state-and-streaming). A newer edit cancels the previous read. Discard late replies even when the evaluator ignores cancellation.
+Calculator supplies the wording and state through its declarative `View`. Rune renders the hint, answer or diagnostic in the same card and keeps focus in the input. Hints and diagnostics have no selectable item, value or action binding. Publish only the [current revision](../PROTOCOL.md#session-state-and-streaming). A newer edit cancels the previous read. Discard late replies even when the evaluator ignores cancellation.
 
 ### How expression recognition works
 
-Calculator owns the grammar. At startup the resident app pairs a pure syntax check with `@builtin/calculator:calculate`. The core runs that check only after [explicit prefixes](../SEARCH.md#routing-a-query) have been ruled out. It receives a yes or no; arithmetic rules stay out of the core. Native plugins cannot install recognizers.
+At startup the resident app registers two [prefix rules](../SEARCH.md#routing-a-query) on `@builtin/calculator:calculate`. The core can match both from command metadata. Calculator owns the full expression grammar and runs its parser only after dispatch.
 
-**Proposed approach:** Share one tokenizer and parser between recognition and evaluation. For `32% of 540`, the tokenizer identifies `32`, `%`, `of` and `540`. The parser checks that these form a complete percentage expression and consume the entire input. `32% of` is incomplete and `32% of 540.txt` has trailing text. Both stay in the local catalog. Only a selected, authorized Calculator query computes the result.
+- **Literal `= `.** Strip the shortcut. Use it for `= 2048`, `= (2 + 3) * 4`, `= 2^8`, `= 32% of 540` and later conversion or date expressions. A literal shortcut always wins, so `fs 2+3` goes only to File Search.
+- **Variable `[number] [operator]`.** Starting at the first character, read a decimal number, skip zero or more ASCII spaces and check for `+`, `-`, `*` or `/`. Match `12+`, `12 +`, `12.5*` and `-12 /` without waiting for another operand or a pause. Keep the number and operator in the request. The core stops matching at the operator even if the user pasted a longer expression.
 
-Limit recognition to the [arithmetic grammar's structural bounds](#phase-1a-arithmetic). Checking whether a divisor is zero or an exponent is too large belongs to evaluation. An explicit `= ` bypasses recognition and lets Calculator report syntax and limit errors directly.
+**Proposed number format:** optional leading sign, ASCII digits and an optional decimal fraction using `.`. The sign alone never counts as the operator. `-42`, `2048`, `1Password` and `notes 2+3` remain catalog searches. The prefix check reads characters without converting the number or evaluating the expression.
 
-**Open decision:** Should `-42` or `(42)` count as a calculation? For initial arithmetic, we propose requiring a binary operator or supported percentage expression for implicit routing. This keeps standalone numbers searchable. `= -42` and `= (42)` remain explicit requests.
+Once a prefix matches, Calculator alone handles the rest for that edit. For example, `12 + apples` reaches Calculator for a diagnostic. This also captures date-like text such as `2026-01` as subtraction. Use `fs 2026-01` to search for that filename literally. Removing the prefix returns to ordinary routing. The [command declaration](../PLUGINS.md#example-manifest) allows one result and a 10 ms deadline. The [parser and evaluator limits](#phase-1a-arithmetic) apply inside Calculator.
 
 ## What can I calculate?
+
+These examples show Calculator input. In Root Search, use `= ` when an expression lacks the number-and-operator prefix. The CLI and MCP already target Calculator directly.
 
 | Try | What the evaluator needs to do |
 |---|---|
@@ -68,9 +76,9 @@ Limit recognition to the [arithmetic grammar's structural bounds](#phase-1a-arit
 
 ## Copy or paste the displayed answer
 
-Bind each action to the exact string it will use, e.g. `value = "172.8"` for Copy. On keydown `action.execute` identifies the session, view, revision, stable key, item generation and action ID. The host checks grants and passes the [retained binding](../PROTOCOL.md#action-validation-and-errors) to `execute`. Copy from that binding without consulting the clock or rates again. Publishing a changed answer advances its generation and invalidates earlier activations.
+Bind each action to the exact string it will use, e.g. `value = "141.6"` for Copy. On keydown `action.execute` identifies the session, view, revision, stable key, item generation and action ID. The host checks grants and passes the [retained binding](../PROTOCOL.md#action-validation-and-errors) to `execute`. Copy from that binding without consulting the clock or rates again. Publishing a changed answer advances its generation and invalidates earlier activations.
 
-1. **Copy Result (`Enter`).** `@builtin/calculator:calculate:copy` awaits `CopyText { text }` with `clipboard:write`. For the budget example the UI writes `172.8`. After acknowledgement the plugin returns an `ActionOutcome` requesting `CloseOverlay`. The core delivers validated `session.effects` once. Dismiss and restore prior focus unless the user has switched apps. Denial or failure keeps the answer visible.
+1. **Copy Result (`Enter`).** `@builtin/calculator:calculate:copy` awaits `CopyText { text }` with `clipboard:write`. For the budget example the UI writes `141.6`. After acknowledgement the plugin returns an `ActionOutcome` requesting `CloseOverlay`. The core delivers validated `session.effects` once. Dismiss and restore prior focus unless the user has switched apps. Denial or failure keeps the answer visible.
 2. **Copy Full Expression or Copy Raw Value (later).** Open `Mod+.` and choose the desired representation. Use the same checked `CopyText` path. Full Expression includes the entered expression and answer. Raw Value uses the canonical numeric text. Define nonnumeric formats before enabling these actions for other result types.
 3. **Paste into Active App (`Shift+Enter`).** Await `Paste { text }` with `os:paste`. The originating UI restores and verifies the window captured when the palette opened before sending input. If temporary clipboard use is necessary, require `clipboard:read` and `clipboard:write`, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it.
 4. **If Paste is unavailable or fails,** offer explicit Copy when permitted. A Wayland compositor may prevent target verification even when copying works. Never paste into a substitute window, copy automatically or report success before acknowledgement. A missing required desktop returns `ui_unavailable`; denied consent returns `permission_denied`. [Desktop operation availability](../ARCHITECTURE.md#operation-availability)
@@ -101,7 +109,8 @@ Use the [shared targets](../PERFORMANCE.md#latency-and-resource-targets) and [be
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| Final edit of `32% of 540` in warm Root Search | Core receives query to calculator hero ready for display, including routing, queueing and evaluation | < 5 ms |
+| First operator in `120 +` | Core receives query to Calculator guidance ready for display, including routing and queueing | < 5 ms |
+| Final edit of `120 + 18%` in warm Root Search | Core receives query to calculator hero ready for display, including routing, queueing and evaluation | < 5 ms |
 | Same edit, first current matches | UI input commit to first matching frame submitted to the GPU | < 12 ms |
 | Same edit, first visible matches | UI input commit to first matching frame actually presented | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | `dwight calc "32% of 540"` with the desktop app stopped | Fresh CLI process launch through result output and process exit | < 20 ms |
@@ -114,10 +123,12 @@ Use [controlled adapters](../PERFORMANCE.md#acceptance-tests) for delays and per
 
 | Scenario | Expected result |
 |---|---|
-| Type `2`, then `2 +`, then `2 + 3` | The first two edits search the local catalog. Only the complete expression calls Calculator. |
-| Compare `2 +`, `= 2 +` and `1 / 0` | Ordinary incomplete input stays searchable. The explicit expression reaches Calculator and returns `invalid_expression`. Division by zero passes recognition and fails during evaluation. Neither error starts a catalog search. |
+| Type `2`, then `2 +`, then `2 + 3` | No Calculator call for `2`. One query per subsequent edit: a hint first, then `5`. No catalog lookup on either Calculator edit. |
+| Try `2+`, `2 -`, `2*`, `2 /` and `= 2 +` | Each returns guidance. No Copy, Paste or pending activation. `dwight calc "2 +"` reports `invalid_expression`. |
+| Delete `+` from `2+` before guidance arrives | Catalog matches for `2` remain visible. Ignore the late hint. |
+| Paste `12 + apples` or `1 / 0` | Calculator reports the problem. No catalog fallback or stale Copy action. |
 | Type `fs 2+3` with File Search enabled | File Search receives `2+3` literally. Calculator receives no request. |
-| Type the budget expression | Only Calculator runs on the final edit. One hero shows `172.8`. A denied Copy leaves it visible; acknowledged Copy closes once. |
+| Type `120 + 18%` | Only Calculator runs on the final edit. One hero shows `141.6`. A denied Copy leaves it visible; acknowledged Copy closes once. |
 | Type `= 32% of 540` with Calculator disabled | No other provider receives the text. |
 | Edit the expression while `Enter` is pending, then deliver the old answer | No stale card or clipboard write. |
 | Refresh cached rates between query and Copy | If the original result remains current, copy its exact value. If replaced, reject the obsolete generation. Never copy a value the user did not see. |

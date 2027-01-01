@@ -95,7 +95,7 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 ### 5.1 Root Search & App Launcher
 
-<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) checks the [command registry](docs/CORE-DATA-MODEL.md#command-registration) for an exact prefix before checking for a calculation. Either match selects one command exclusively. If neither matches, the core searches the local catalog of commands and published items. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions.
+<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) checks the [command registry](docs/CORE-DATA-MODEL.md#command-registration) for literal prefixes first, then variable prefixes. `12` searches locally. `12 +` immediately selects Calculator, which guides the next input. If no prefix matches, the core searches the local catalog of commands and published items. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions.
 
 `term` queries zero plugins. Each edit produces one ordered list. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
 

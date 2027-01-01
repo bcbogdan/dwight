@@ -8,7 +8,7 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 
 ## Planned features
 
-- [Search and launch](docs/SEARCH.md): find apps and files, browse folders or type `32% of 540` and press `Enter` to copy `172.8`.
+- [Search and launch](docs/SEARCH.md): find apps and files, browse folders or type `120 + 18%` and press `Enter` to copy `141.6`.
 - [Command palette](docs/PALETTE.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
 - [File Manager](docs/plugins/FILE-MANAGER.md): browse three columns, mark files and move them between tabs.
 - [GIF Picker](docs/plugins/GIF-PICKER.md): search a local collection offline or opt into an online provider.
@@ -33,7 +33,7 @@ The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps
 
 The [proposed Rust SDK](docs/PLUGINS.md) lets plugins describe rows, previews and actions independently of Rune. [Hello](docs/plugins/HELLO.md) illustrates the query, preview and action exchanges.
 
-[Root Search](docs/SEARCH.md#root-search) keeps ordinary searches local. `term` searches the core catalog, `fs abc` calls File Search alone and `32% of 540` selects Calculator.
+[Root Search](docs/SEARCH.md#root-search) keeps ordinary searches local. `term` searches the core catalog, `fs abc` calls File Search alone and `12 +` brings up Calculator as soon as you type the operator.
 
 ## Documentation
 

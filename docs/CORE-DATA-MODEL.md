@@ -105,16 +105,16 @@ trait SessionApi {
 
 ## Command registration
 
-The registry records each command's `CommandId`, owner, validated declaration and actions by name. The declaration fixes kind, supported layouts, required capabilities and any Root Search rules, including an optional exact prefix. Each enabled command has one active registration with its handler. The host resolves actions, routing and grants; a result can only reference actions of its own command.
+The registry records each command's `CommandId`, owner, validated declaration and actions by name. The declaration fixes kind, supported layouts, required capabilities and any Root Search rules, including optional literal and host-supplied variable prefixes. Each enabled command has one active registration with its handler. The host resolves actions, routing and grants; a result can only reference actions of its own command.
 
 | Phase 1a command | Kind | Root contribution | Primary action |
 |---|---|---|---|
 | `@builtin/app-launcher:open` | `view` | `catalog`: host matches published items | `launch` with installation ID and version |
-| `@builtin/calculator:calculate` | `both` | `triggered`: expression or `= `, one hero on success | `copy` with the exact displayed value |
+| `@builtin/calculator:calculate` | `both` | `triggered`: `= ` or number followed by `+`, `-`, `*` or `/` | `copy` only for a complete answer, with the exact displayed value |
 
 Validate before making a registration visible. Reject duplicate plugin, command or action IDs in their respective scopes, unknown capabilities, missing required handlers and invalid [strategy declarations](PLUGINS.md#root-search-strategies). A declared capability grants nothing by itself.
 
-**Prefix ownership.** Reject a prefix already assigned to another command. The registry keeps the prefix reserved for its command even when disabled or denied. A matching edit then reports the blocked route without dispatch, expression recognition or catalog search.
+**Prefix ownership.** Reject a prefix already assigned to another command. The registry keeps both literal and variable prefixes reserved even when disabled or denied. A matching edit then reports the blocked route without dispatch or catalog search.
 
 **Disable** retires the active registration. Stop its producers, cancel its jobs, withdraw discovery entries and results, invalidate its bindings and close uncommitted gates. Other plugins stay available. Re-enabling creates a fresh registration even for identical IDs. Reject publications and replies from retired registrations, but track committed operations by `OperationId` to completion.
 
@@ -154,7 +154,7 @@ struct ViewSnapshot {
     stamp: ViewStamp,
     hero: Option<Hero>,         // a row plus the expression and displayed value
     sections: Vec<Section>,     // stable section ID, optional heading and ordered rows
-    status: ViewStatus,         // catalog state, local_complete, provider issues
+    status: ViewStatus,         // catalog state, local_complete, guidance or errors
 }
 struct Row {
     key: ItemKey,
@@ -186,7 +186,7 @@ Capture the [route](SEARCH.md#routing-a-query) once per committed edit. The root
 | History cleared or disabled | Drop old scoring jobs and history; restart unfinished catalog matching without history. A user-requested clear or disable explicitly refreshes a displayed catalog view. |
 | Close or drop | Cancel jobs and uncommitted work, then discard the view. |
 
-`local_complete` marks settlement of the selected local route (catalog or Calculator), including failure or expiry. Only those routes accept [pending Enter](PALETTE.md#fast-typing-and-activation). Other triggered commands have their own loading state and always require a fresh selection. Initial indexing has its own status.
+`local_complete` marks settlement of the selected local route (catalog or Calculator), including guidance, failure or expiry. Only those routes accept [pending Enter](PALETTE.md#fast-typing-and-activation). A Calculator hint settles the revision with a status message, no hero and no bindings. Cancel pending activation immediately. Other triggered commands have their own loading state and always require a fresh selection. Initial indexing has its own status.
 
 Cancel down the session → view → revision → job tree. Bound [worker capacity](ARCHITECTURE.md#keeping-work-off-the-input-path); retain at most one replacement query per busy sequential provider. An uncooperative read still occupies its worker after expiry but loses publication rights.
 
@@ -270,7 +270,7 @@ If catalog 9 is published before the adapter commits, the owner closes the gate 
 
 ### Example: type while copying
 
-The hero for `32% of 540` binds `value = "172.8"`. Press `Enter`, then type `0`.
+The hero for `= 32% of 540` binds `value = "172.8"`. Press `Enter`, then type `0`.
 
 - **The edit wins:** the gate closes. The clipboard is untouched and the action reports `cancelled`.
 - **Copy wins:** the clipboard receives exactly `172.8`. The action reports success, but revision 5 is current, so the palette stays open. Another `Enter` before the acknowledgement returns `busy`.
@@ -335,7 +335,8 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 13 | Routing depends on registration alone | Publish identical item IDs from two fake commands. Match both without calling either plugin, dispatch only to the selected owner, then disable it. The other result survives. |
 | 14 | A stamp alone cannot admit a reply | Replace the matching job at the same revision, then deliver the original success and timeout. Neither changes the new slot. |
 | 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. |
-| 16 | Prefix ownership survives disable or denial | Disable Calculator, then try assigning `= ` to another command. Reject the conflict. Submit `= 2+2`: no handler runs and no catalog search starts. Repeat with Calculator denied. |
+| 16 | Prefix ownership survives disable or denial | Disable Calculator, then try assigning `= ` to another command. Reject the conflict. Submit `= 2+2` and `2+`: no handler runs and no catalog search starts. Repeat with Calculator denied. |
+| 17 | Guidance cannot activate an earlier or future answer | Edit `2+3` to `2+` and press Enter. The hint settles the revision with no binding. Type `4`; the new answer requires a fresh press. |
 
 ## What comes later
 
@@ -358,7 +359,7 @@ Root Search can display three kinds of results:
 | Published catalog | `ItemKey` in an authorized source snapshot | Match locally. Only registered linked sources can publish. |
 | Triggered `query` reply | `ItemKey` in the selected command's result for this stamp | Request one bounded read instead of matching the catalog. Never index replies, previews or entered text. |
 
-Static discovery is independent of `[commands.root]`. Omission means selection only, as for File Manager and GIF Picker. [Root Search](SEARCH.md#routing-a-query) resolves an exact prefix through the command registry before checking for an expression. Only the resident app can install the pure expression recognizer. Never loop over plugin handlers to ask which one wants an edit.
+Static discovery is independent of `[commands.root]`. Omission means selection only, as for File Manager and GIF Picker. [Root Search](SEARCH.md#routing-a-query) checks literal prefixes before the resident's variable prefix. Never loop over plugin handlers to ask which one wants an edit.
 
 **Selection.** Opening a matched view command creates a new activation with `scope = "command"`. Bind the selected `CommandId` to its registration; never use the matched title as a query or execute a command simply because its alias matched. Only eligible apps and non-sensitive static commands can train ranking.
 

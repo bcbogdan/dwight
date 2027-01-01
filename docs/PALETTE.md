@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Open the palette, type `term` and press `Enter` to launch a matching app. For a calculation, type `32% of 540` and press `Enter` to [copy the answer](SEARCH.md#calculator). The palette adapts to the task with [five layouts](#layouts).
+Open the palette, type `term` and press `Enter` to launch a matching app. For a calculation, type `120 + 18%` and press `Enter` to [copy the answer](SEARCH.md#calculator). The palette adapts to the task with [five layouts](#layouts).
 
 [Setup](#opening-the-palette) · [Shortcuts](#keyboard-shortcuts) · [Vim navigation](#vim-navigation) · [Focus and accessibility](#focus-recovery-and-accessibility) · [Layout resolution](#layout-resolution)
 
@@ -43,7 +43,7 @@ The standard `Escape` sequence clears a nonempty query, otherwise pops a nested 
 
 **Action shortcuts:** Open the Action Panel with `Mod+.`. Do not bind `Mod+K` or `Mod+J`: on Linux and Windows they are the navigation keys `Ctrl+K` and `Ctrl+J`. Show an accelerator only when it is registered. Destructive actions have no default accelerator and never reuse a text-editing shortcut. When the host requires confirmation, focus Cancel first.
 
-**Footer hints:** Derive labels from the highlighted item and current focus. A calculation shows Copy and Paste; an app shows Open and Reveal. In Miller, show `←` / `→` navigation only while results have focus.
+**Footer hints:** Derive labels from the highlighted item and current focus. A completed calculation shows Copy and Paste; an app shows Open and Reveal. In Miller, show `←` / `→` navigation only while results have focus.
 
 ### Vim navigation
 
@@ -102,12 +102,14 @@ When space is limited or text is enlarged, Miller drops its parent column first.
 
 Use single-line rows for quick scanning. The examples show Phase 1b with secondary actions available.
 
+When `120` becomes `120 +`, replace catalog matches with Calculator's prompt, “Enter a number to add”. Keep focus in the field. The prompt has no highlight, Copy or Paste hint. Cancel any pending `Enter`. Once the answer arrives for a complete expression, show it in the same space:
+
 ```text
 ┌────────────────────────────────────────────────────────────────┐
-│ 🔍  32% of 540                                                 │
+│ 🔍  120 + 18%                                                  │
 ├────────────────────────────────────────────────────────────────┤
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │▸ 32% of 540                                        172.8 │  │
+│  │▸ 120 + 18%                                         141.6 │  │
 │  │  Percentage · Calculator                                 │  │
 │  └──────────────────────────────────────────────────────────┘  │
 ├────────────────────────────────────────────────────────────────┤

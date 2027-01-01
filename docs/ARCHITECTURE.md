@@ -14,10 +14,10 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 `dwight-core` orchestrates plugins independently of Rune. It owns the command registry, local catalog, ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
-Each [command registration](CORE-DATA-MODEL.md#command-registration) can specify an exact prefix. [Root Search](SEARCH.md#routing-a-query) resolves prefixes through the command registry, then checks the local expression grammar only if no prefix matches. If neither selects a command, the core searches the local catalog. A command's [search strategy](PLUGINS.md#root-search-strategies) determines what it supplies beyond local discovery:
+[Root Search](SEARCH.md#routing-a-query) matches prefixes from [command registrations](CORE-DATA-MODEL.md#command-registration). Literal shortcuts such as `fs ` take precedence over variable prefixes such as a number followed by an arithmetic operator. If neither matches, the core searches the local catalog. A command's [search strategy](PLUGINS.md#root-search-strategies) determines what it supplies beyond local discovery:
 
 - **Catalog:** [App Launcher](plugins/APP-LAUNCHER.md) watches installations and publishes items. The core matches `term` locally and routes the selected action back to App Launcher.
-- **Triggered:** [Calculator](plugins/CALCULATOR.md) evaluates a recognized expression. `fs abc` selects only [File Search](plugins/FILE-SEARCH.md), which owns storage, watchers and backend choice. The command's page is the entire result of that edit.
+- **Triggered:** `12 +` selects [Calculator](plugins/CALCULATOR.md) as soon as the operator appears. The plugin parses the input and supplies guidance or an answer. `fs abc` selects only [File Search](plugins/FILE-SEARCH.md), which owns storage, watchers and backend choice. The command's page is the entire result of that edit.
 
 Typing `search file` finds the registered commands. Selecting **Search File Contents** opens a separate search. Pausing, highlighting a command or getting zero catalog hits cannot start it.
 

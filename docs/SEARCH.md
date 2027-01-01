@@ -2,11 +2,11 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher), `fs LayoutEngine` to [search files](#file-search) or `32% of 540` to [calculate](#calculator). See [keyboard shortcuts](PALETTE.md#keyboard-shortcuts) for selecting results and opening actions.
+Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher), `fs LayoutEngine` to [search files](#file-search) or `12 +` to [start a calculation](#calculator). See [keyboard shortcuts](PALETTE.md#keyboard-shortcuts) for selecting results and opening actions.
 
 ## Root Search
 
-**One edit, one search.** The core recognizes shortcuts and expressions locally. A match routes to one command. Otherwise Dwight searches its own index, even if the user pauses or nothing matches. Ordinary typing starts zero plugin searches.
+**One edit, one search.** The core checks registered prefixes locally. A match routes to one command. Otherwise Dwight searches its own index, even if the user pauses or nothing matches. Ordinary typing starts zero plugin searches.
 
 | Input or action | What runs | What appears |
 |---|---|---|
@@ -16,7 +16,10 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 | Select **Search Folders** and type `abc` | File Search in a dedicated view | Matching folders |
 | `fs abc` | File Search receives `abc` | Only matching names from the authorized index |
 | `fs 2+2` | File Search receives `2+2` literally | Matching names, even though the argument looks like arithmetic |
-| `32% of 540` or `= 32% of 540` | Calculator | `172.8` |
+| `12` | Core catalog lookup | Matching apps and commands |
+| `12 +` or `12+` | Calculator receives the whole input | “Calculator · Enter a number to add” |
+| `12 + 3` | Calculator | `15`, ready to copy |
+| `= 32% of 540` | Calculator receives `32% of 540` | `172.8` |
 
 [Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) covers apps and calculations. Static commands arrive in Phase 2, File Search in Phase 3.
 
@@ -26,7 +29,7 @@ Root Search uses two in-memory structures:
 
 | Structure | Contents | Example |
 |---|---|---|
-| [Command registry](CORE-DATA-MODEL.md#command-registration) | Command ID, owner, handler, actions, required permissions and optional exact prefix | `@builtin/file-search:search-files` registers `fs `. |
+| [Command registry](CORE-DATA-MODEL.md#command-registration) | Command ID, owner, handler, actions, required permissions and optional prefix rules | Search Files registers `fs `. Calculator has `= ` and a number followed by an operator. |
 | Local search catalog | Searchable fields, display metadata and stable references to the owning command and optional item | **Search Files** is a command. **Terminal** is an installation published by App Launcher. |
 
 At startup the core indexes enabled declarations. Approved sources can [replace their own items](CORE-DATA-MODEL.md#app-catalog) in the background. A worker prepares the searchable fields, then the core swaps in the validated snapshot. Searches can continue reading the previous permitted snapshot during a rebuild.
@@ -43,15 +46,15 @@ For an ordinary edit, `@core/root-search` filters rows by caller permissions, sc
 
 The core chooses one route for each committed edit. Ignore unfinished IME composition. Empty input has no search job; optional widgets can run only while it stays empty.
 
-1. **Explicit prefix.** Read from the start through the first ASCII space. Compare that text exactly, including case, with the [prefixes registered on commands](PLUGINS.md#root-search-strategies): `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip a matching prefix once and preserve the rest verbatim. `fs` and `fsharp` are catalog text. `fs ` and `fs a` select the file route but need more input. Never parse an argument as another trigger.
-2. **Expression.** If no prefix matched, apply one bounded, local [syntax check](plugins/CALCULATOR.md#how-expression-recognition-works) to the whole input. A complete arithmetic expression selects Calculator. A plain number, `1Password` or `2 +` stays searchable. Use `= ` to request Calculator explicitly, including diagnostics for incomplete input. Extend the grammar alongside the supported calculations. No process starts and no plugin `query` runs during recognition.
+1. **Literal prefix.** Match a [registered token and one ASCII space](PLUGINS.md#root-search-strategies) at the start, including case: `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip a matching prefix once and preserve the rest verbatim. `fs` and `fsharp` are catalog text. `fs ` and `fs a` select the file route but need more input. Never parse an argument as another trigger.
+2. **Variable prefix.** If no literal matched, check for a leading number, optional spaces and one of `+`, `-`, `*`, `/`. Stop at the operator. This prefix selects [Calculator](plugins/CALCULATOR.md#how-expression-recognition-works) immediately, even before a second operand exists. Keep the **entire input** because the prefix is part of the calculation. The core neither parses the remaining text nor calls Calculator to decide whether to route.
 3. **Local catalog.** For everything else, match only permitted command metadata and published items. No plugin receives text, even after a miss. Selecting a command starts a separate operation with its own view and permissions. Its filter starts empty unless the user explicitly passes an argument.
 
 ### Scheduling a command
 
 Check registration, approval, grants, availability and `min_chars` in grapheme clusters before dispatch. A recognized route stays exclusive on denial, disable, failure, timeout or no matches. Show the corresponding state. Never try another command or the catalog with that argument.
 
-For a trigger, send one read-only `query` with `scope = "root"`, the root layout, stripped argument and remaining budget. Default to two graphemes, ten rows and 50 ms including queueing, subject to host caps. A selected command opens its own view with `scope = "command"` and its own layout. These interactive reads are separate from headless `invoke`.
+For a trigger, send one read-only `query` with `scope = "root"`, the root layout, the argument determined above and remaining budget. Default to two graphemes, ten rows and 50 ms including queueing, subject to host caps. A selected command opens its own view with `scope = "command"` and its own layout. These interactive reads are separate from headless `invoke`.
 
 Cancel obsolete jobs on edit. Publish one ordered result set for the active revision, after checking the [expected job](CORE-DATA-MODEL.md#running-a-query). Never append or reorder rows because another search finished. Catalog additions and new ranking signals take effect on the next edit or explicit refresh. Immediately remove revoked data and invalidate unsafe actions without substituting a neighbor. Dedicated views may still page, update previews or reflect their own changes.
 
@@ -61,7 +64,7 @@ Cancel obsolete jobs on edit. Publish one ordered result set for the active revi
 |---|---|
 | `host` | Match titles, aliases and keywords with `nucleo`. Apply [local ranking history](#learning-from-selections) only to eligible app and command matches. |
 | `provider` | Preserve the selected command's order without re-filtering. |
-| `answer` | Show one exact answer with its expression and value in the hero slot. |
+| `answer` | Show the command's guidance while input is incomplete, then one actionable answer once the expression is valid. |
 
 Break catalog ties by canonical command and item ID. When there is no strong local match, an optional **Search Files for “abc”** fallback is a locally constructed command row. Only activating it supplies `abc` to File Search. Never start a search on highlight or automatically after a pause.
 
@@ -133,7 +136,7 @@ When the highlight moves from file A to file B, the palette immediately stops ac
 
 ## Calculator
 
-Type an expression and press `Enter` to copy the answer. Phase 1a supports [arithmetic and percentages](plugins/CALCULATOR.md#phase-1a-arithmetic). From 1b, `Shift+Enter` can [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility) when the target is verified.
+Type `12 +` for guidance, then `3` and press `Enter` to copy `15`. Deleting the operator back to `12` returns to the catalog. For expressions that start differently, use `= `, as in `= 32% of 540`. The examples below show the expression received by Calculator. Phase 1a supports [arithmetic and percentages](plugins/CALCULATOR.md#phase-1a-arithmetic). From 1b, `Shift+Enter` can [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility) when the target is verified.
 
 `plugins/calculator` — `@builtin/calculator` · [Plugin spec](plugins/CALCULATOR.md)
 

@@ -200,7 +200,7 @@ Render the mode as plain `label` text in `text`, first in the footer. Never colo
 
 ### 4.3 Footer hints and the ivory rule
 
-- **Derive hints from the current context.** In Phase 1a show only `↵ Copy` for `32% of 540` or `↵ Open` for an app. From 1b include the Action Panel and, when available, `⇧↵ Paste` or `⇧↵ Reveal` respectively.
+- **Derive hints from the current context.** For `120 +`, display Calculator's input guidance without a highlight or action hint. In Phase 1a show only `↵ Copy` for `120 + 18%` or `↵ Open` for an app. From 1b include the Action Panel and, when available, `⇧↵ Paste` or `⇧↵ Reveal` respectively.
 - **Match focus.** Show `← Parent` and `→ Enter` or `→ Open` in Miller only while results have focus. In search those keys move the caret. `↵` remains the primary action.
 - **Use one ivory key.** It belongs to the footer's `↵`. When the Action Panel opens, the footer changes to obsidian `Esc Close` and the highlighted action gets the ivory `↵`. Dialogs use focused buttons and no ivory key.
 - **Never promise a blocked action.** With loading rows, empty results or confirmation pending, remove the ivory key.
