@@ -4,7 +4,7 @@
 
 Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The resident app, built-ins and **v2** contract are planned. The [control API](PROTOCOL.md) has its own version.
 
-Follow [Hello's v1 request and reply](plugins/HELLO.md) or explore [the twelve planned built-in features](plugins/README.md).
+Follow [Hello's v1 request and reply](plugins/HELLO.md) or explore [the planned built-in features](plugins/README.md).
 
 [Handlers](#commands-views-and-host-operations) · [View model](#view-model) · [Host operations](#typed-host-operations) · [Native transport](#native-transport-and-example) · [Host requirements](#host-requirements) · [Manifest](#example-v2-manifest)
 
@@ -76,7 +76,8 @@ fn greetings() -> View {
 ### View model
 
 - **Phase 1:** `View` has an optional `hero` with `expression` and `value`, plus ordered `sections` with stable IDs, optional headings and rows. A flat list maps to one untitled section. Rows have stable IDs, title, optional subtitle and icon, keywords and ordered action references. The first action is primary. Secondary actions start in 1b. Validate IDs across the entire command, including the hero. The core owns layout.
-- **Bindings:** An item or view may carry an opaque `target` and `version`; each action reference may carry an exact `value`. The core retains this immutable [action binding](PROTOCOL.md#action-validation-and-errors) and passes it unchanged to `execute`. Never recompute the displayed value. Preserve bindings across cosmetic refreshes. Keep each within 64 KiB; for larger data use a `target` and `version` the plugin can resolve exactly or reject.
+- **Bindings:** An item or view may carry an opaque `target` and `version`; each action reference may carry an exact `value`. Each is an optional UTF-8 string of at most 64 KiB. The core retains this immutable [action binding](PROTOCOL.md#action-validation-and-errors) and passes it unchanged to `execute`. Never recompute the displayed value. Preserve bindings across cosmetic refreshes. For larger data use a `target` and `version` the plugin can resolve exactly or reject.
+- **Shortcut safety:** Resolve primary and secondary slots before filtering unavailable actions. Leave a filtered slot unbound. Never promote an Action Panel choice such as Copy Link or Move to Trash to `Enter` or `Shift+Enter`.
 - **Phase 2:** List rows can add ordered text and badge accessories.
 - **Phase 3:** Add `parent` rows, child indicators and inline or lazy previews. Negotiate `filters`, `preview_media` and pagination (`next_cursor`). A filter has an ID, label, options, presentation hint (e.g. menu or category tabs) and selected value. A change starts a `session.query` revision with validated filter values. Bind opaque cursors to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
 - **Later extensions:** Sliders and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
@@ -103,10 +104,14 @@ Every privileged operation Dwight performs for a module enters one **policy disp
 | `LaunchApp { app_id }` | `os:apps:launch` | [Submission status and app ID](plugins/APP-LAUNCHER.md#launch-handoff); completion and focus observed separately |
 | `RevealApp { app_id }` | `os:open` plus grants for the resolved installation | File manager accepted the selection request (1b) |
 | `PublishMetadata` | Module-scoped; desktop only | Replaces the module's [internal metadata snapshot](#host-requirements) |
+| `ListDirectory`, `ResolveFileSelection`, `ReadFilePreview` | `fs:read` for live reads; `fs:index` permits resolving indexed selections only | [Directory page, versioned selection or preview](plugins/FILE-MANAGER.md#shared-file-services) |
+| `PlanFileOperation`, `ApplyFileOperation` | Check source and destination scope, `fs:write` or `fs:trash` and [operation-specific grants](plugins/FILE-MANAGER.md#review-and-apply-changes) | Immutable plan or per-entry report; confirm destructive actions before applying |
 | `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records (with push-down query/field filtering) |
 | `ListClipboardEntries`, `ReadClipboardEntry`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Filtered rows, one versioned entry or local-change confirmation; no clipboard write |
 | `GetWindowTarget`, `PlaceWindow` | `os:windows:read`; placement also requires `os:windows:manage` | Opaque target reference or applied bounds |
 | `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Local chat session's stream handle (`request_id`) returned immediately, or cancellation acknowledgement |
+| `StartGifSearch`, `ReadGif` | Provider-scoped `network:gif` for explicit online requests; local reads require `fs:read` | [Search request ID or versioned media handle](plugins/GIF-PICKER.md#media-and-session-contract) |
+| `CopyGif`, `PasteGif` | Source access and `clipboard:write`; Paste also needs `clipboard:read`, `os:paste` and a verified target | Native GIF write or paste dispatch acknowledgement |
 
 The host resolves [confirmation](PROTOCOL.md#action-validation-and-errors) from the declared action before it calls the handler. A plugin cannot assert that the user approved it, and a protected operation the approved declaration does not cover is denied, never prompted mid-handler. Return a typed result or error per call; never apply view effects as a substitute for OS work. Additional filesystem and system operations must define their capabilities, argument checks and result types before the corresponding module ships.
 

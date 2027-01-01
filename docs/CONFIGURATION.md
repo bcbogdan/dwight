@@ -20,9 +20,11 @@ Keep approvals, live-query consent, UI-saved layout preferences, indexes and his
 
 **Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
-**Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). Clear Ranking History deletes both from memory and SQLite, including pending updates. This setting is independent of calculator and clipboard history.
+**Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). From Phase 1a, choose **Clear Ranking History** in the menu bar to clear memory, pending updates and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history) in the local data directory. This also works when learning is disabled. Calculator and clipboard history are independent.
 
 **Private data:** Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
+
+Keep [File Manager](DESKTOP.md#file-manager) selections and pending operations out of configuration. [GIF Picker](DESKTOP.md#gif-picker) favorites, provider approvals and credentials stay local. Syncing settings cannot enable online queries.
 
 **Plugin settings:** A manifest may declare `settings_schema` and defaults. Merge overrides from `[plugins."<plugin-id>".settings]`, validate against the schema and send only that plugin's settings during initialization. Reject invalid overrides with field-level diagnostics. Reinitialize affected plugins after a valid settings change.
 

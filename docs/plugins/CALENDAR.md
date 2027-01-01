@@ -8,7 +8,7 @@ Your design review starts in eight minutes. Open the palette, check the countdow
 
 The agenda, event detail and optional Root Search widget are views of the same permitted events. The calendar service owns invitations and changes. Dwight reads them; opening an event hands editing back to a calendar app.
 
-- `plugins/calendar` is a planned [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) Rust built-in linked into `dwight-core`. It uses the shared [view and action model](../PLUGINS.md#commands-views-and-host-operations) and internal calendar services.
+- `plugins/calendar` is a planned [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) Rust built-in registered with `dwight-core`. It uses the shared [view and action model](../PLUGINS.md#commands-views-and-host-operations) and internal calendar services.
 - `dwight-core` owns grants, source access, committed queries, layout, navigation, item identities and preview data. The plugin groups scoped records, extracts links and returns declarative `View` snapshots. The policy dispatcher checks each source read, Open and Copy under the live request's grants, deadline and cancellation token.
 - `dwight-ui` renders those snapshots in Rune and owns draft text, focus, highlight and scroll. Its [local adapters](../ARCHITECTURE.md#os-ownership) handle approved calendar and clipboard requests.
 

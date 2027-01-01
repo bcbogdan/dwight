@@ -4,7 +4,7 @@
 
 Each spec follows a task from the user's first input to the result, including where state lives, which process performs an operation and how a failure reaches the user.
 
-**Working example:** [Hello](HELLO.md) runs with the experimental v1 SDK. The twelve built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it decides which plugins receive a query and ranks their answers.
+**Working example:** [Hello](HELLO.md) runs with the experimental v1 SDK. The built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it decides which plugins receive a query and ranks their answers.
 
 ## Find a plugin
 
@@ -13,17 +13,19 @@ Each spec follows a task from the user's first input to the result, including wh
 | [App Launcher](APP-LAUNCHER.md) | Find an app or focus a running instance | [CLI search and launch in 1b; MCP in Phase 4](APP-LAUNCHER.md#terminal-and-mcp) | Phase 1a |
 | [Calculator](CALCULATOR.md) | Evaluate an expression, inspect the answer and copy it | [Evaluate](CALCULATOR.md#terminal-and-mcp) | Phase 1a |
 | [File Search](FILE-SEARCH.md) | Search a directory, change previews and act on a file | [Scoped reads](FILE-SEARCH.md#terminal-and-mcp) | Phase 3 |
+| [File Manager](FILE-MANAGER.md) | Mark files, switch tabs and resolve move conflicts | None | Phase 3 |
 | [System Commands](SYSTEM-COMMANDS.md) | Adjust audio or confirm a power action | [Authorized commands](SYSTEM-COMMANDS.md#terminal-and-agent-access) | Phase 4 |
 | [Window Management](WINDOW-MANAGEMENT.md) | Move a window between displays and restore it | None | Phase 4 |
 | [Calendar](CALENDAR.md) | Read an agenda and join the right meeting | [Read agenda](CALENDAR.md#read-from-a-terminal-or-agent) | Phase 5 |
 | [Contacts](CONTACTS.md) | Find a person and choose a phone number or address | [Scoped lookup](CONTACTS.md#search-from-a-terminal-or-agent) | Phase 5 |
 | [Emoji and symbols](EMOJI-PICKER.md) | Choose a character or variant and insert it | [No dedicated command specified](EMOJI-PICKER.md#availability-and-recovery) | Phase 5 |
+| [GIF Picker](GIF-PICKER.md) | Find a local favorite or search an approved provider and copy a GIF | None | Phase 5 |
 | [Clipboard History](CLIPBOARD-HISTORY.md) | Capture eligible text, pin an entry and reuse it | None | Phase 5 |
 | [Snippets](SNIPPETS.md) | Save a template, supply fields and check the expansion | None | Phase 5 |
 | [Quicklinks](QUICKLINKS.md) | Turn a keyword and search term into a verified HTTPS URL | None | Phase 5 |
 | [AI Chat](AI-CHAT.md) | Choose a model, send a message and stop a streaming reply | None | Phase 5 |
 
-The [roadmap](../ROADMAP.md) stages support for additional layouts, clients and platforms. A plugin's first release may cover only part of its spec. The five [desktop-only plugins](../DESKTOP.md) are excluded from CLI and MCP discovery and execution. For other plugins, check the explicitly listed commands and [MCP grants](../MCP.md#default-access).
+The [roadmap](../ROADMAP.md) stages support for additional layouts, clients and platforms. A plugin's first release may cover only part of its spec. The [desktop-only plugins](../DESKTOP.md) are excluded from CLI and MCP discovery and execution. For other plugins, check the explicitly listed commands and [MCP grants](../MCP.md#default-access).
 
 ## How a built-in communicates with Dwight
 

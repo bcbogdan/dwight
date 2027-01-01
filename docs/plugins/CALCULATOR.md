@@ -10,7 +10,7 @@ You’re filling in a budget and need 32% of 540. Open Dwight from the spreadshe
 
 Calculation is a local read. The answer is a selectable item with an expression, value and available actions. Copying or pasting requires a separate choice. The same calculation can run over SSH without a clipboard or display.
 
-- **`plugins/calculator`** links into `dwight-core` as a Rust `Plugin`. Its pure Rust parser and evaluator serve `@builtin/calculator:calculate` (`kind = "both"`). The core calls the proposed [SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) directly: `query` supplies a `View`, `execute` handles an item action and `invoke` returns structured calculation data.
+- **`plugins/calculator`** is a Rust `Plugin` that `dwight-ui` registers with the core at startup. Its pure Rust parser and evaluator serve `@builtin/calculator:calculate` (`kind = "both"`). The core calls the proposed [SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) directly: `query` supplies a `View`, `execute` handles an item action and `invoke` returns structured calculation data.
 - **`dwight-core`** owns routing, committed revisions, layout, item generations, policy and execution. It supplies effective grants, `available_operations`, a deadline and cancellation token. Privileged work goes through `ctx.host.call`. Proposed ownership for cached rates and private calculator history is local to the core, with the evaluator reading only the inputs needed for a calculation.
 - **`dwight-ui`** owns the draft, caret, highlight, rendering and previous window. Its local adapter performs approved clipboard and paste work.
 

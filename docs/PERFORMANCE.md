@@ -29,11 +29,13 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 | [App Launcher](plugins/APP-LAUNCHER.md#performance) | `term`, 500 apps and commands | Query submission to ranked results ready for display | < 5 ms |
 | [Calculator](plugins/CALCULATOR.md#performance) | `32% of 540` in Root Search | Query submission to answer ready for display | < 5 ms |
 | [File Search](plugins/FILE-SEARCH.md#performance) | 100,000 indexed paths | Committed edit to first presented matching filename | < 50 ms |
+| [File Manager](plugins/FILE-MANAGER.md#performance) | Warm local directory with 1,000 entries | `→` keydown in Miller results to first presented page of 100 current entries | < 50 ms |
 | [System Commands](plugins/SYSTEM-COMMANDS.md#performance) | Commit one level in a 32-app mixer | Action submission to authorized OS adapter dispatch | < 5 ms |
 | [Window Management](plugins/WINDOW-MANAGEMENT.md#performance) | Left Half or Restore, two displays | Action submission to authorized desktop adapter dispatch | < 5 ms |
 | [Calendar](plugins/CALENDAR.md#performance) | `review`, 1,000 occurrences | Query submission to filtered agenda ready for display | < 15 ms |
 | [Contacts](plugins/CONTACTS.md#performance) | `Alex`, 10,000 synthetic contacts | Dedicated query submission to results ready for display, including filtering in the desktop adapter | < 20 ms |
 | [Emoji and symbols](plugins/EMOJI-PICKER.md#performance) | First 20 matches in the picker | Query submission to results ready for display | < 10 ms |
+| [GIF Picker](plugins/GIF-PICKER.md#performance) | `wave`, 1,000 local GIF names, first 24 matches | Dedicated query submission to metadata ready, including queueing and policy, excluding decode | < 10 ms |
 | [Clipboard History](plugins/CLIPBOARD-HISTORY.md#performance) | Filter 100 entries of 1 KiB each | Desktop adapter receives filter to matching rows ready for display | < 5 ms |
 | [Snippets](plugins/SNIPPETS.md#performance) | Fill one field used 20 times | Committed input to presented expansion | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | [Quicklinks](plugins/QUICKLINKS.md#performance) | Resolve `a&b` in a URL query value | Open action submission to validated destination ready for dispatch | < 2 ms |
@@ -115,6 +117,8 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |
 | Lose paste support while a result is highlighted | Invalidate pending activation. Copy remains available when authorized and requires explicit selection. |
 | Copy excluded text, pause capture, then revoke access | Excluded and paused writes never appear. Revocation clears all entries and pins. |
+| Stage a move, resolve a conflict and replace the source during confirmation | No replacement moves or existing file is overwritten. Report each entry separately. Reopening never replays a move. |
+| Search at root, then type in GIF Picker with an approved provider | No provider request until explicit submission. Revoking approval cancels reads, removes previews and prevents export. |
 | Close the target window before choosing Left Half | No other window moves. A new invocation captures a fresh target. |
 | Cancel a snippet prompt, then reuse the snippet | Clipboard stays untouched. The new prompt starts empty. |
 | Supply `a&b` to the [example Quicklink](DESKTOP.md#quicklinks) | Preview shows `q=a%26b` on the saved host. Only Open launches a browser. |

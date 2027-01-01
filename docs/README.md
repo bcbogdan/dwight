@@ -24,10 +24,12 @@ For visual examples, see the [design system](../design/dwight-ui-design.md) or o
 
 ### Desktop only
 
-These five commands and their private data are [excluded from CLI and MCP access](DESKTOP.md).
+These commands and their private data are [excluded from CLI and MCP access](DESKTOP.md).
 
 | I want to… | Feature |
 |---|---|
+| Mark several files and move them to another folder | [File Manager](DESKTOP.md#file-manager) |
+| Search my GIF collection and copy an animation | [GIF Picker](DESKTOP.md#gif-picker) |
 | Find text I copied earlier in this session | [Clipboard History](DESKTOP.md#clipboard-history) |
 | Tile a window or move it to another display | [Window Management](DESKTOP.md#window-management) |
 | Fill in and reuse a text template | [Snippets](DESKTOP.md#snippets) |
@@ -52,6 +54,7 @@ Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; 
 
 - [Rust plugin SDK](PLUGINS.md): compare the current v1 API with proposed v2 handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.
+- [Core data model](CORE-DATA-MODEL.md): trace a result from a catalog snapshot through action dispatch and ranking history.
 - [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.
 - [Performance and verification](PERFORMANCE.md): check latency targets, test scenarios and platform qualification.
 - [Roadmap](ROADMAP.md): review the six phases and their planning PRs.

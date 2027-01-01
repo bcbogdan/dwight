@@ -2,9 +2,27 @@
 
 [Dwight docs](README.md) · Planned
 
-[Clipboard History](#clipboard-history), [Window Management](#window-management), [Snippets](#snippets), [Quicklinks](#quicklinks) and [AI Chat](#ai-chat) initially require the desktop client. Exclude their commands and private data from CLI and MCP discovery, search and invocation.
+The commands on this page initially require the desktop client. Exclude them and their private data from CLI and MCP discovery, search, invocation and `ui.open`.
+
+[File Manager](#file-manager) · [GIF Picker](#gif-picker) · [Clipboard History](#clipboard-history) · [Window Management](#window-management) · [Snippets](#snippets) · [Quicklinks](#quicklinks) · [AI Chat](#ai-chat)
 
 The [desktop adapter](ARCHITECTURE.md#os-ownership) handles window and clipboard access. The [SDK view model](PLUGINS.md#view-model) keeps field input and chat drafts separate from search.
+
+## File Manager
+
+`@builtin/file-manager` · [Plugin spec](plugins/FILE-MANAGER.md)
+
+**Organize a folder.** Open File Manager directly or start with a match in [File Search](SEARCH.md#file-search). Browse parent, current directory and preview in [Miller columns](PALETTE.md#miller). Filter the current directory, mark files and choose a destination in another tab.
+
+Review the exact files and conflicts before a move. Recheck access and file identities before each change. Show which files succeeded, failed or still need verification. Never repeat an uncertain move or substitute permanent deletion for Trash.
+
+## GIF Picker
+
+`@builtin/gif-picker` · [Plugin spec](plugins/GIF-PICKER.md)
+
+**Reuse an animation.** Open the [grid](PALETTE.md#grid), search a local collection offline and copy a GIF. Keep previews still under reduced motion. Offer Paste only for a verified destination and supported format.
+
+Online search requires an explicit provider choice and consent. Root Search never forwards text to the provider. Keep attribution visible and offer only the actions the provider permits. Label links separately from GIF data.
 
 ## Clipboard History
 

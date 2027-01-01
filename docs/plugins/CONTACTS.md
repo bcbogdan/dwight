@@ -8,7 +8,7 @@ Two people named Alex appear in your address book. Find Alex at the right compan
 
 The native address book owns people, their fields and any edits. Dwight shows a searchable list and a card for the highlighted person. Permission to read a card, permission to receive live Root Search text and permission to copy a value are separate decisions.
 
-- `plugins/contacts` is a planned [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) Rust built-in linked into `dwight-core`. It uses the shared [view and action model](../PLUGINS.md#commands-views-and-host-operations) and the core's internal contact service.
+- `plugins/contacts` is a planned [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) Rust built-in registered with `dwight-core`. It uses the shared [view and action model](../PLUGINS.md#commands-views-and-host-operations) and the core's internal contact service.
 - `dwight-core` owns caller scope, navigation, committed queries, layout, ranked rows, previews and execution. Contacts turns scoped records into declarative `View` snapshots and action references. A stable item key distinguishes people who share a name.
 - `dwight-ui` owns draft input, focus, highlight, scroll and Rune rendering. Its desktop adapter handles consent, address book access and clipboard writes. External clients use the [control API](../PROTOCOL.md#connection-and-initialization).
 

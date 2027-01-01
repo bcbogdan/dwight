@@ -10,6 +10,8 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 
 - [Search and launch](docs/SEARCH.md): find apps and files, browse folders or type `32% of 540` and press `Enter` to copy `172.8`.
 - [Command palette](docs/PALETTE.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
+- [File Manager](docs/plugins/FILE-MANAGER.md): browse three columns, mark files and move them between tabs.
+- [GIF Picker](docs/plugins/GIF-PICKER.md): search a local collection offline or opt into an online provider.
 - [Everyday utilities](docs/UTILITIES.md): adjust the volume, join a meeting, insert an emoji or find a contact.
 - [Desktop-only commands](docs/DESKTOP.md): recall copied text, arrange windows, fill in snippets, open Quicklinks or chat with a model you choose.
 - [CLI](docs/CLI.md) and [MCP](docs/MCP.md): run commands from scripts or grant an agent access to selected tools.
@@ -44,4 +46,4 @@ The [Hello plugin](examples/hello/src/lib.rs) filters greetings and returns a pr
 
 Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). Explore the [plugin specifications](docs/plugins/README.md) for user flows, host calls and [performance targets](docs/PERFORMANCE.md#plugin-budgets).
 
-For implementation details, see the [architecture](docs/ARCHITECTURE.md), [plugin SDK](docs/PLUGINS.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.
+For implementation details, see the [architecture](docs/ARCHITECTURE.md), [core data model](docs/CORE-DATA-MODEL.md), [plugin SDK](docs/PLUGINS.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.

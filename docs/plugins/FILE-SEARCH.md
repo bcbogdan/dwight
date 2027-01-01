@@ -12,7 +12,7 @@ Think of the filename index as a directory of possible matches. Reading a file, 
 - **`plugins/file-search`** is an in-process module using the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations). It requests scoped reads through the core’s internal index and file services.
 - **`dwight-ui`** owns draft text, focus, selection, scrolling and rendering. It calls the [session API](../PROTOCOL.md#session-state-and-streaming) directly. Local adapters handle approved clipboard writes and desktop dialogs.
 
-File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). **Open contracts:** Define internal service requests for scoped index, directory, content and preview reads, rename, trash and file clipboard operations. Specify their arguments, result types, [policy checks](../PLUGINS.md#typed-host-operations) and cancellation boundaries before shipping. Quick Rename also needs a control for entering the new name.
+File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). Implement the [shared file services](FILE-MANAGER.md#shared-file-services) here first for scoped directory pages, selections, previews, rename and trash. **Open contracts:** Define indexed and content search requests, file clipboard operations and the Quick Rename input control before shipping.
 
 ## Find a name or search inside files
 
@@ -24,7 +24,7 @@ File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-p
 
 ## Browse a directory
 
-1. **Type `~/` or `/` in File Search**, or switch to `miller`, to enter traversal mode. Resolve paths including symlinks before checking allowed roots and exclusions. A typed absolute path cannot expand scope. For a denied directory or a missing folder, show the problem and let the user edit the path or go back.
+1. **Type `~/` or `/` in File Search**, or switch to `miller`, to enter traversal mode. Require `fs:read` for live directory pages. Resolve paths including symlinks before checking allowed roots and exclusions. A typed absolute path cannot expand scope. For a denied directory or a missing folder, show the problem and let the user edit the path or go back.
 2. **From a folder result, focus results and press `→`**, or choose the same action via `Mod+.`. The [layout example](../PALETTE.md#layout-resolution) uses a `PushView` for `browse-dir` with the selected path and `miller`. The host validates the destination, preserves the source query and sends the new snapshot via `session.effects`. Apply edits made during the transition once to the destination, or to the source if it fails.
 3. **Navigate [Miller columns](../PALETTE.md#miller).** The plugin supplies parent rows and current entries, with an empty parent at the hierarchy root. Search filters the current column. With results focused, `←` ascends, `→` or `Enter` descends into a folder or opens a leaf. In search, horizontal arrows move the caret. [Vim `l`](../PALETTE.md#vim-navigation) enters a folder but never opens a leaf.
 4. **Change the view.** `Mod+L` cycles supported `preview`, `miller`, `list` and `compact` layouts. `session.set_layout` creates a fresh activation and requeries the existing text; retain the selected key when present. `Mod+[` pops a nested view and restores its predecessor's query and layout. A [narrow window](../../design/dwight-ui-design.md#52-responsive-collapse) can hide panes without changing the saved layout.
@@ -44,10 +44,11 @@ Press `Enter`, `Shift+Enter` or choose an action from `Mod+.`. File actions neve
 | Choice | Behavior after validation |
 |---|---|
 | Open (`Enter` outside Miller, or on a leaf) | `Open { target }` needs `os:open` and grants for the resolved target. Respect desktop focus handoff. Miller folder descent stays inside Dwight. |
-| Reveal (`Shift+Enter`) | Use the file manager's selection support with `os:open` and target grants. Where unavailable, offer **Open containing folder** by name and check that folder's scope. |
+| Reveal (`Shift+Enter`) | Select the entry in Finder or the system file manager with `os:open` and target grants. Where unavailable, offer **Open containing folder** by name and check that folder's scope. |
+| Open in File Manager | Desktop only. `open-in-file-manager` hands a [single-use selection](FILE-MANAGER.md#start-here-or-from-file-search) to `@builtin/file-manager:manage-files` via `PushView`. The manager checks its own scope and `fs:read`. Omit this action when disabled. |
 | Open With…, Open in Terminal/Editor | Let the user choose a supported destination. Require an authorized open operation for that destination and file. Adapter details remain open; omit unsupported choices. The plugin has no `shell:exec` grant. |
 | Copy Path / Copy File | Copy Path sends the resolved path to `CopyText { text }` with `clipboard:write`. Copy File needs a supported file clipboard format, write permission and applicable source grants, including `fs:read` for content reads. Never substitute path text. |
-| Quick Rename | Collect the new name, validate source and destination against scope and require `fs:write`. Cancel before submission to leave the file untouched. Proposed: reject collisions without overwriting. On success refresh the directory; on failure leave the original result available if still valid. |
+| Quick Rename | Collect one new basename and [plan the rename](FILE-MANAGER.md#review-and-apply-changes). Require `fs:write` and confirmation of both names. Reject collisions without overwriting. On success refresh the directory; on failure leave the original result available if still valid. |
 | Move to Trash | Require `fs:trash` and fresh desktop confirmation naming the exact target before `execute`. Focus Cancel first. Cancellation makes no change. Never fall back to permanent deletion. |
 
 Wait for the operation result before returning success or requesting a refresh in `ActionOutcome`. The UI applies only [core-approved effects](../PROTOCOL.md#action-effects-and-navigation). Report `outcome_unknown` for an interrupted mutation whose result cannot be established; ask the user to verify it.

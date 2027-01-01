@@ -27,7 +27,7 @@ Keep optional Streamable HTTP disabled. Any future adapter listener requires loo
 | `dwight_calendar_agenda`, `dwight_contacts_search` | Off | Per-tool opt-in, limited to selected calendars or contact fields |
 | `dwight://plugins`, `dwight://apps/running`, `dwight://calendar/today` | Off | Per-resource grant plus permission to read the underlying data |
 | `dwight_app_launch`, `dwight_clipboard_copy`, `dwight_ui_open`, `dwight_system_command` | Off | Explicit tool and action grants; UI control also requires `allow_ui_control` |
-| Clipboard History, Window Management, Snippets, Quicklinks and AI Chat | Unavailable initially | [Desktop-only commands](DESKTOP.md). Exclude their private data, action targets and results from MCP search, resources and follow-up actions. `dwight_clipboard_copy` confers no read access. |
+| [Desktop-only commands](DESKTOP.md) | Unavailable initially | Exclude private data, action targets and results from MCP search, resources and follow-up actions. File Search grants never enable File Manager. `dwight_clipboard_copy` confers no read access or GIF Picker access. |
 | Third-party commands | Off | Trusted plugin plus an explicit grant for that plugin ID and command |
 
 ## Authorization and confirmation

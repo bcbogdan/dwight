@@ -12,7 +12,7 @@ Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running.
 | Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). If it is absent, return `service_unavailable`. Never start a second indexer or silently search an empty catalog. |
 | `dwight ui open` | Explicitly launch or signal the single desktop instance. Without an eligible graphical session return `ui_unavailable`. |
 
-Other commands never start the desktop app. Reading data covered by Dwight's OS permissions requires [headless consent](CONFIGURATION.md#headless-consent). The [five desktop-only modules](DESKTOP.md) are excluded from CLI discovery, search and invocation.
+Other commands never start the desktop app. Reading data covered by Dwight's OS permissions requires [headless consent](CONFIGURATION.md#headless-consent). The [desktop-only modules](DESKTOP.md) are excluded from CLI discovery, search and invocation.
 
 ## Command and action IDs
 

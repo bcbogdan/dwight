@@ -14,6 +14,8 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 `dwight-core` is independent of Rune. It owns configuration, policy, plugin execution, interactive sessions and the published search indexes. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
+The [core data model](CORE-DATA-MODEL.md) defines how the first launcher represents an installation, a query against a snapshot, the exact action a user saw and the history update after success.
+
 **Why start embedded?** The shortcut already needs a resident desktop app. Keeping the core there lets each edit read a warm index without encoding a request, synchronizing two copies of a view or waiting for another process to start. The tradeoff is a shared lifetime: a desktop crash also stops indexing and interrupts external callers. [Phase 0 measures the embedded design](PERFORMANCE.md#benchmark-protocol).
 
 For example, the palette evaluates `32% of 540` locally. Copy checks the action binding and grant, then calls the clipboard adapter in the same process. The CLI links the same evaluator. Only the [native plugin host](PLUGINS.md#host-requirements) starts approved plugin children, beginning in Phase 2.
@@ -54,7 +56,7 @@ Reserve capacity for input, cancellation and explicit actions. Bound [live provi
 | Clipboard and paste | `dwight-ui` | Execute approved requests against the originating desktop only. Paste requires a live target whose [identity was recorded on open](#opening-the-palette) and is [verified again](PALETTE.md#focus-recovery-and-accessibility) before input is sent. |
 | Clipboard monitoring and window placement | `dwight-ui` | Observe permitted clipboard changes only while capture is enabled. Resolve window handles and apply bounds in the originating graphical session. Never send native handles to plugins. |
 | Native calendar and contacts | `dwight-ui` | Ask for initial OS consent only in an explicit desktop flow. Scope external reads separately. |
-| App discovery and launch, files, remote calendar feeds, system controls | Core workers and local adapters | Check grants and desktop availability. Report launch success separately from [observed focus](#desktop-integrations). |
+| App discovery and launch, files, remote calendar feeds, GIF sources and decoding, system controls | Core workers and local adapters | Check grants and desktop availability. Report launch success separately from [observed focus](#desktop-integrations). |
 | Confirmation | `dwight-ui` or interactive CLI | Confirm desktop and MCP actions in the app. Only the CLI can receive a [`confirmation_challenge`](PROTOCOL.md#action-validation-and-errors) for its own invocation. |
 
 The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-operations) and calls [desktop adapters](PROTOCOL.md#desktop-adapters) in process. Phase 1a uses a static allowlist for app discovery, launch and calculator Copy. No action requires confirmation.
@@ -81,10 +83,12 @@ dwight/
 │   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
 ├── plugins/                          # First-party modules (same declarative View/action model)
 │   ├── file-search/
+│   ├── file-manager/
 │   ├── calculator/
 │   ├── system-commands/
 │   ├── calendar/
 │   ├── emoji-picker/
+│   ├── gif-picker/
 │   ├── contacts/
 │   ├── clipboard-history/
 │   ├── window-management/
@@ -101,7 +105,7 @@ macOS is the first desktop target. Linux is the next portability target, with Wa
 ### Shared code and native adapters
 
 - **Shared Rust code:** The core, CLI and MCP adapter build without Rune. CLI and MCP processes need no display connection. Only pure CLI calculations work independently of the resident.
-- **Build-time selection:** Inject target-specific `dwight-os` implementations for app catalogs, launch, file operations and system controls at startup. Keep native window handles, events and focus logic in `dwight-ui`. Tests can supply fake adapters.
+- **Assembly:** `dwight-ui` links the built-ins and passes them and target-specific `dwight-os` adapters to `dwight-core` at startup. The core depends on shared contracts only. Linked modules can use private service interfaces defined by the core. Keep native window handles, events and focus logic in `dwight-ui`. Tests can supply fake adapters.
 - **Repeatable scenarios:** Run the same command and ranking code with real adapters, a demo catalog with simulated effects, or deterministic test adapters with a controlled clock. Test adapters can delay, reorder or fail replies. Demo and test runs use isolated data directories and never execute real desktop actions.
 - **Runtime selection:** Derive available operations from the active adapters. On Linux, select Wayland or X11 using the window connection Rune actually opened. Probe portal and compositor support independently; the presence of `DISPLAY` alone is ambiguous under XWayland.
 

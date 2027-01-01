@@ -1,0 +1,51 @@
+<svg id="flowsvg" width="456" viewBox="0 0 456 936" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc" xmlns="http://www.w3.org/2000/svg" height="936" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Liberation Sans, Arial, sans-serif">
+  <title id="flowsvg-title">Move two screenshots to Design</title>
+  <desc id="flowsvg-desc">Stage a move from Downloads, resolve a name collision and confirm the exact pair of destinations. Report both outcomes.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#9eb3ce" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#152239" />
+    </pattern>
+  </defs>
+  <rect width="456" height="936" rx="14" fill="#070e1e" />
+  <rect width="456" height="936" rx="14" fill="url(#grid)" />
+  <g fill="none">
+    <path d="M123 78 V106 H228 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M332 78 V106 H228 V130" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 178 V230" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 278 V306 H111.5 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 278 V306 H309.5 V330" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M309.5 378 V406 H228 V430" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M111.5 378 V510 H228 V530" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 478 V530" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 578 V630" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 692 V744" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+    <path d="M228 792 V844" stroke="#9eb3ce" stroke-width="1.6" opacity="0.85" marker-end="url(#arrow)" />
+  </g>
+  <g text-anchor="middle">
+    <rect x="34" y="34" width="178" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="123" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Downloads: menu.png</text>
+    <rect x="242" y="34" width="180" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="332" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Downloads: panel.png</text>
+    <rect x="122.5" y="134" width="211" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Stage Move for both files</text>
+    <rect x="142" y="234" width="172" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Move Here in Design</text>
+    <rect x="45" y="334" width="133" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="111.5" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Keep menu.png</text>
+    <rect x="208" y="334" width="203" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="309.5" y="360" fill="#f1f5f9" font-size="14" font-weight="500">panel.png already exists</text>
+    <rect x="140.5" y="434" width="175" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="460" fill="#f1f5f9" font-size="14" font-weight="500">Choose panel-v2.png</text>
+    <rect x="126" y="534" width="204" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="560" fill="#f1f5f9" font-size="14" font-weight="500">Review and confirm both</text>
+    <rect x="160.5" y="634" width="135" height="58" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="660" fill="#f1f5f9" font-size="14" font-weight="500"><tspan x="228">Recheck and</tspan><tspan x="228" dy="15">move each file</tspan></text>
+    <rect x="140.5" y="748" width="175" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="774" fill="#f1f5f9" font-size="14" font-weight="500">Report each outcome</text>
+    <rect x="150" y="848" width="156" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
+    <text x="228" y="874" fill="#f1f5f9" font-size="14" font-weight="500">Refresh both tabs</text>
+  </g>
+</svg>

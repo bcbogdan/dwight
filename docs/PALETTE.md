@@ -210,8 +210,9 @@ This three-column layout takes inspiration from Yazi. It shows the parent, the c
 
 - **Dimensions:** ~1120px × 640px, default column ratios `20% Parent / 35% Current / 45% Preview`.
 - **Navigation:** With results focused, `←` ascends and `→` enters a child or opens a leaf. Typing in search filters the active column. The example footer shows results focused. See [Vim navigation](#vim-navigation) for optional keys.
+- **File Manager only:** In [manager results](plugins/FILE-MANAGER.md#navigate-and-filter), `Mod+Enter` marks a row, `Mod+T` / `Mod+W` open or close a tab and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch tabs. These also work in its list layout. Keep plain `Tab` for focus and `Space` for Quick Preview.
 - **Ancestor path:** In standard themes, the parent column marks the active ancestor folder with `surface_open` and `text` without a selection rail; the leading `▸` shown in the diagram above is the plain-text / [High Contrast](../design/dwight-ui-design.md#26-high-contrast-overrides) path indicator.
-- **Best For:** Hierarchical File Browsing, nested config/JSON/TOML trees, repository explorers.
+- **Best For:** [File Manager](plugins/FILE-MANAGER.md), [File Search directory browsing](plugins/FILE-SEARCH.md#browse-a-directory), nested configuration trees and repository explorers.
 
 ### Grid
 
@@ -219,7 +220,8 @@ Responsive multi-column tile grid with 2D keyboard navigation and a footer metad
 
 - **Dimensions:** ~720px × 480px, with tiles at least 64px wide. Fewer columns fit when text is enlarged.
 - **Navigation:** With results focused, arrows move by tile. Moving up or down preserves the column where possible.
-- **Best For:** Emoji & Symbol Picker, icon sets, color swatches.
+- **GIF Picker:** `Space` toggles the selected preview. `Enter` copies the original GIF; `Shift+Enter` requests verified Paste. Never substitute a link for GIF bytes. [Online search](plugins/GIF-PICKER.md#search-online-deliberately) requires a separate action.
+- **Best For:** [Emoji and symbols](plugins/EMOJI-PICKER.md), [GIF Picker](plugins/GIF-PICKER.md), icon sets and color swatches.
 
 ## Layout resolution
 

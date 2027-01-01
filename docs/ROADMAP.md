@@ -4,7 +4,7 @@
 
 **Release order:** Deliver the first end-to-end launcher on macOS. Keep the shared code building on Linux from Phase 0 and test each new headless workflow there as it lands. Qualify Linux desktop support next. Windows remains a separate [future target](ARCHITECTURE.md#platform-support).
 
-The six planning PRs below predate the resident app design and the five [desktop-only commands](DESKTOP.md). Use this roadmap for scope. Keep their review scenarios, but replace daemon startup, per-edit RPC and reconnect steps with [local session and external control checks](PERFORMANCE.md#acceptance-tests).
+The six planning PRs below predate the resident app design and the [desktop-only commands](DESKTOP.md). Use this roadmap for scope. Keep their review scenarios, but replace daemon startup, per-edit RPC and reconnect steps with [local session and external control checks](PERFORMANCE.md#acceptance-tests).
 
 ## Phase 0: Rune and platform feasibility
 
@@ -43,8 +43,8 @@ For each protected operation record the OS version, launch path, signing identit
 
 ### Phase 1a: Daily-driver MVP
 
-1. **Install and reopen.** Package a signed `Dwight.app` with a menu-bar item offering Open, Launch at Login and Quit. Ship [shortcut conflict setup](PALETTE.md#opening-the-palette), startup [configuration](CONFIGURATION.md) from `config.toml` and `dwight ui open` through native single-instance activation.
-2. **Search and launch.** Embed `dwight-core` in `dwight-ui`. The core owns [Root Search](SEARCH.md#root-search), the app catalog, launch, `nucleo` ranking and SQLite frecency. Deliver `compact`, [immediate input](ARCHITECTURE.md#opening-the-palette), accessible dismissal and `Ctrl+K` / `Ctrl+J`. Vim defaults to `off`. Only primary actions are available; early `Enter` needs a fresh press.
+1. **Install and reopen.** Package a signed `Dwight.app` with a menu-bar item offering Open, Launch at Login, Clear Ranking History and Quit. Ship [shortcut conflict setup](PALETTE.md#opening-the-palette), startup [configuration](CONFIGURATION.md) from `config.toml` and `dwight ui open` through native single-instance activation.
+2. **Search and launch.** Embed `dwight-core` in `dwight-ui`. Use the [core data model](CORE-DATA-MODEL.md) for [Root Search](SEARCH.md#root-search), the app catalog, launch, `nucleo` ranking and SQLite frecency. Show only installed apps and Calculator answers in `compact`. Deliver [immediate input](ARCHITECTURE.md#opening-the-palette), accessible dismissal and `Ctrl+K` / `Ctrl+J`. Vim defaults to `off`. Only primary actions are available; early `Enter` needs a fresh press.
 3. **Calculate and copy.** Implement the [in-process SDK v2 subset](PLUGINS.md#sdk-version-coexistence) for Calculator. Use the same [numeric contract](plugins/CALCULATOR.md#phase-1a-arithmetic) for the hero, Copy and `dwight calc`. Allow only app discovery, launch and calculator Copy as privileged operations. No control listener, prompts for destructive actions or native plugin processes.
 
 **Exit for 1a:** Install the bundle, resolve a shortcut conflict, enable and disable login startup and quit from the menu bar. Launch the selected installation once during a refresh. Check immediate and late launch failures. Verify Copy denial and a stalled acknowledgement. After quitting, run the arithmetic vectors over SSH. `dwight ui open` must restore one instance. The v1 wire test still passes unchanged.
@@ -59,7 +59,7 @@ Add the [control API](PROTOCOL.md), CLI search, launch and [`dwight explain`](CL
 
 [Planning PR #3](https://github.com/bcbogdan/dwight/pull/3)
 
-Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Add a v2 Hello example alongside the v1 fixture and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
+Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Index static commands and aliases from enabled manifests. Add a v2 Hello example alongside the v1 fixture and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
 
 Before enabling external processes, verify launch uses the approved executable and manifest, and test macOS permission attribution for the child. Keep native hosting unavailable where the required boundary cannot be established. Test versioned wire fixtures, including omitted defaults and unknown optional variants. Gate destructive actions on [confirmation](PROTOCOL.md#action-validation-and-errors), including actions requested by plugins.
 
@@ -70,6 +70,8 @@ Before enabling external processes, verify launch uses the approved executable a
 [Planning PR #4](https://github.com/bcbogdan/dwight/pull/4)
 
 Add indexed [file search](SEARCH.md#file-search), content search, `preview` and `miller`, layout switching, lazy previews, native renderers, paging and an interactive file-type filter. Exercise the [negotiated extensions](PLUGINS.md#view-model) through both deployment modes. Verify protected-folder policy for every caller before indexing. Gate Move to Trash on working confirmation.
+
+Once directory browsing works, add the desktop [File Manager](plugins/FILE-MANAGER.md) using the same scoped reads and previews. Ship tabs, filtering and marks before enabling file mutations. Test a destination conflict, a replaced source and a partially completed batch. Verify that recovery never repeats completed work.
 
 **Exit:** Navigate and search the [file fixture during a full rescan](PERFORMANCE.md#responsiveness-under-load), verify [index replacement](SEARCH.md#rebuilding-an-index) and recover from a missing file or denied directory. Change selection mid-preview and verify that late results never replace the active selection's content. Review SDK stability only after Phase 3 and after at least one interactive control works end to end in an independently built plugin. Keep untested extensions experimental.
 
@@ -86,6 +88,8 @@ Implement the stdio MCP adapter, policy settings, scoped resources, consent flow
 [Planning PR #6](https://github.com/bcbogdan/dwight/pull/6)
 
 Add [Calendar](UTILITIES.md#calendar) and its root widget, [Contacts](UTILITIES.md#contacts), [Emoji Picker](UTILITIES.md#emoji-and-symbols) and `grid`. Deliver [Clipboard History](DESKTOP.md#clipboard-history), [Snippets](DESKTOP.md#snippets), [Quicklinks](DESKTOP.md#quicklinks) and [AI Chat](DESKTOP.md#ai-chat) independently, with the [data handling checks](PERFORMANCE.md#acceptance-tests).
+
+Build [GIF Picker](plugins/GIF-PICKER.md) on `grid`. Qualify offline search, bounded decoding, reduced motion and clipboard formats first. Gate online search independently on provider terms, attribution and consent. Verify zero provider traffic from Root Search.
 
 Check clipboard observation, idle wakeups and pasteboard privacy prompts on each supported macOS version before enabling capture. Qualify the Linux desktop launcher, indexing, clipboard and manual invocation paths using the [platform requirements](ARCHITECTURE.md#platform-support). Track Windows qualification independently so it does not block Linux.
 

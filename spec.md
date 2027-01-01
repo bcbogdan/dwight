@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.14** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.15** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, shared core, CLI, MCP adapter, built-ins and SDK v2 are planned.
 
@@ -31,6 +31,7 @@ The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette
 The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to the selected installation or the exact answer shown. Its CLI supports pure calculation and opening the palette. Phase 1b adds the control socket. Qualify OS grants [as each integration ships](docs/ROADMAP.md#macos-launch-matrix).
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
+- [Core data model](docs/CORE-DATA-MODEL.md): how the core identifies installations, publishes search results and binds actions to them.
 - <a name="session-state-and-streaming"></a>[Session state and streaming](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
 - <a name="action-effects-and-navigation"></a>[Action effects and navigation](docs/PROTOCOL.md#action-effects-and-navigation): how a view changes after an action.
 
@@ -116,7 +117,7 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 - <a name="b-emoji--symbol-picker-pluginsemoji-picker--builtinemoji-picker"></a>[Emoji and symbols](docs/UTILITIES.md#emoji-and-symbols): find a character by name or shortcode.
 - <a name="c-contacts-pluginscontacts--builtincontacts"></a>[Contacts](docs/UTILITIES.md#contacts): look up a person and copy a field.
 
-**Desktop access:** The five features below initially require the [desktop client](docs/DESKTOP.md). The CLI and MCP adapter cannot discover or invoke them.
+**Desktop access:** The following features initially require the [desktop client](docs/DESKTOP.md). The CLI and MCP adapter cannot discover or invoke them.
 
 ### 5.6 Clipboard History (`@builtin/clipboard-history`)
 
@@ -137,6 +138,14 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 ### 5.10 AI Chat (`@builtin/ai-chat`)
 
 [Chat with a chosen local or remote model](docs/DESKTOP.md#ai-chat) in a dedicated view. Root Search never sends text to a model.
+
+### 5.11 File Manager (`@builtin/file-manager`)
+
+[Browse folders in three columns](docs/DESKTOP.md#file-manager), mark files, then copy or move them between tabs. Review conflicts before changing files.
+
+### 5.12 GIF Picker (`@builtin/gif-picker`)
+
+[Find a GIF](docs/DESKTOP.md#gif-picker) in a local collection and copy it. Online search requires a separate opt-in inside the picker.
 
 ## 6. Dwight Rust SDK
 
@@ -168,7 +177,7 @@ Target a warm, input-ready palette at P95 under 35 ms at 60 Hz and 25 ms at 120 
 
 ## 9. Phased Implementation Roadmap
 
-The [roadmap](docs/ROADMAP.md) defines exit criteria for each phase. The linked planning PRs predate the five desktop-only additions.
+The [roadmap](docs/ROADMAP.md) defines exit criteria for each phase. The linked planning PRs predate the desktop-only additions.
 
 ### [Phase 0 — Rune and platform feasibility](docs/ROADMAP.md#phase-0-rune-and-platform-feasibility)
 
