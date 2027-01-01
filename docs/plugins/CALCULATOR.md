@@ -2,7 +2,7 @@
 
 [Plugin specs](README.md) · [Plugin terms](calculator/domain.md) · Planned · `@builtin/calculator` · [Product summary](../SEARCH.md#calculator)
 
-You’re filling in a budget and need 32% of 540. Open Dwight from the spreadsheet and type `32% of 540`. The answer `172.8` appears above the other results. Press `Enter` to copy it, or `Shift+Enter` to paste it into the spreadsheet when Dwight can verify the target.
+You’re filling in a budget and need 32% of 540. Open Dwight from the spreadsheet and type `32% of 540`. Dwight shows a single answer, `172.8`. Press `Enter` to copy it, or `Shift+Enter` to paste it into the spreadsheet when Dwight can verify the target.
 
 ## One expression, one answer
 
@@ -25,7 +25,7 @@ Use the same bounded evaluator and formatter in `query` and `invoke`. `execute` 
 - **Formatting:** Round once at output to at most 12 fractional digits, ties to even. Use ASCII digits, optional leading minus, `.` as decimal point, no grouping or exponent, no trailing fractional zeros and `0` for negative zero. Show the same text in the hero, Copy and plain CLI. Emit those digits as a JSON number without conversion through binary floating point. Test the serialized digits directly; clients using binary64 may lose precision.
 - **Errors:** Invalid or incomplete explicit expressions return `invalid_expression`; a zero divisor or zero raised to a negative exponent returns `division_by_zero`. Reject `0^0` as `invalid_expression`. No failed evaluation produces a selectable answer, clipboard write or CLI stdout.
 
-Run these vectors through the hero and Copy. Quit Dwight, then repeat with the plain CLI and `--json`. Check all outputs against the same expected digits. Repeat under a comma-decimal locale.
+In Root Search, prefix each test input with `= ` so bare numbers and incomplete expressions also reach Calculator. Check the hero and Copy for successful results. Quit Dwight, then repeat without the prefix using the plain CLI and `--json`. Check all outputs against the same expected digits. Repeat under a comma-decimal locale.
 
 | Expression | Result or error |
 |---|---|
@@ -37,12 +37,12 @@ Run these vectors through the hero and Copy. Quit Dwight, then repeat with the p
 
 ## Get an answer in Root Search
 
-1. **Type `32% of 540`.** After `session.open`, the UI sends full committed text through `session.query` with a new revision per edit. With live calculation enabled, `dwight-core` calls `query` immediately alongside local catalog matching. Empty Root Search does not calculate.
+1. **Type `32% of 540`.** Each committed edit gets a new revision. After checking [explicit triggers](../SEARCH.md#routing-a-query), the core checks the syntax locally. A complete expression routes only to Calculator. Recognition needs no evaluation, stored state or plugin request. The evaluator remains responsible for numeric limits and errors.
 2. **Type `= 32% of 540` to ask only Calculator.** The core strips the `= ` trigger and routes the remainder exclusively to this provider. If it is disabled or denied, keep the query out of other providers. The [example v2 manifest](../PLUGINS.md#example-v2-manifest) proposes one grapheme minimum after routing, one result and a 10 ms deadline.
-3. **Read the card.** `query` receives `scope = "root"`, the active layout and remaining budget. For a complete calculation it returns a hero containing the original expression and value. With `ranking = "answer"`, the host puts it first without fuzzy filtering and gives the built-in precedence over competing answers. A user-pinned selection stays pinned.
-4. **Keep editing.** Ordinary text such as `term` yields no calculator card. An incomplete expression cannot activate an earlier value. For explicit calculation, explain an invalid expression or unavailable input so the user can correct it. On timeout, report partial results and keep other valid sources usable.
+3. **Read the card.** `query` receives `scope = "root"`, the active layout and remaining budget. With `ranking = "answer"` the hero containing the expression and value is the whole result. No catalog lookup runs.
+4. **Keep editing.** Plain `term`, `2048` or `2 +` stays in the catalog. `= 2048` explicitly asks for a numeric value. Explain invalid explicit expressions, unavailable inputs and timeouts in place. Never activate an earlier value.
 
-The core merges only answers for the [current revision](../PROTOCOL.md#session-state-and-streaming). A newer edit cancels the previous read. Discard late replies even when the evaluator ignores cancellation.
+Publish only the answer for the [current revision](../PROTOCOL.md#session-state-and-streaming). A newer edit cancels the previous read. Discard late replies even when the evaluator ignores cancellation.
 
 ## What can I calculate?
 
@@ -82,7 +82,7 @@ If the deadline expires while the clipboard operation is queued, close the [comm
 The [numeric command](../PLUGINS.md#example-v2-manifest) declares `pure = true` for invocation. The CLI always evaluates pure expressions locally, including over SSH, without a socket, saved state or host calls. A conversion requiring cached rates uses the resident app: `service_unavailable` if it is absent, `rates_unavailable` if the cache is empty.
 
 - **CLI:** `dwight calc "32% of 540" --json` validates `{"expression":"32% of 540"}` and calls the same pure handler as `@builtin/calculator:calculate`. Validate `ActionOutcome.data` and print `{"value":172.8}`. Plain output is `172.8`. Errors go to stderr with nonzero exit. [CLI output](../CLI.md#arguments-output-and-confirmation)
-- **MCP:** `dwight_calculate` always calls the resident app, including for arithmetic. Return `service_unavailable` if it is absent. [Default access](../MCP.md#default-access) covers local evaluation and cached rates only. Enforce the same scope through `dwight_search`. No calculator history, clipboard, paste or network refresh. Neither headless path opens a window or executes the hero’s action.
+- **MCP:** `dwight_calculate` always calls the resident app, including for arithmetic. Return `service_unavailable` if it is absent. [Default access](../MCP.md#default-access) covers local evaluation and cached rates only. `dwight_search` only searches the catalog. No calculator history, clipboard, paste or network refresh. Neither headless path opens a window or executes the hero’s action.
 - **Schema boundary:** The SDK example accepts only a numeric `value`. Define and validate richer outputs for units, radix text, dates, time zones and rate provenance before promising those JSON responses. The example’s `clipboard:write` permission covers Copy only; Paste and optional refresh need their own declarations and grants.
 
 ## Performance
@@ -96,7 +96,7 @@ Use the [shared targets](../PERFORMANCE.md#latency-and-resource-targets) and [be
 | Same edit, first visible matches | UI input commit to first matching frame actually presented | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | `dwight calc "32% of 540"` with the desktop app stopped | Fresh CLI process launch through result output and process exit | < 20 ms |
 
-Repeat with delayed providers and a blocked background rate refresh. Track the first frame containing the correct hero separately if other matches arrive earlier. Record timeouts and stale frames as failures. Measure clipboard acknowledgement and target restoration separately from evaluation; neither is part of the read budget.
+Repeat with a blocked background rate refresh. Record timeouts, competing searches and stale frames as failures. Measure clipboard acknowledgement and target restoration separately from evaluation; neither is part of the read budget.
 
 ## Acceptance cases
 
@@ -104,7 +104,7 @@ Use [controlled adapters](../PERFORMANCE.md#acceptance-tests) for delays and per
 
 | Scenario | Expected result |
 |---|---|
-| Type the budget expression; delay a competing answer | One built-in hero shows `172.8`. A denied Copy leaves it visible; acknowledged Copy closes once. |
+| Type the budget expression | Only Calculator runs on the final edit. One hero shows `172.8`. A denied Copy leaves it visible; acknowledged Copy closes once. |
 | Type `= 32% of 540` with Calculator disabled | No other provider receives the text. |
 | Edit the expression while `Enter` is pending, then deliver the old answer | No stale card or clipboard write. |
 | Refresh cached rates between query and Copy | If the original result remains current, copy its exact value. If replaced, reject the obsolete generation. Never copy a value the user did not see. |

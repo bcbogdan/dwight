@@ -22,6 +22,9 @@ Dwight in its role of running plugins and deciding which requests it can carry o
 **Command**:
 A named task a plugin offers through a view, a direct invocation or both. Calculate is a command.
 
+**Catalog command**:
+A discoverable task in the core index, such as **Search Folders**. This applies to every plugin; [System Commands](plugins/system-commands/domain.md) is the particular plugin for desktop controls.
+
 **Action**:
 A specific choice within a command, such as Copy Result on a calculation or Clear All on a whole view. The primary action is the first choice assigned to an item; other choices may appear in the Action Panel.
 
@@ -34,13 +37,13 @@ A source of matches or answers for a search. A plugin can supply results through
 ### Root Search
 
 **Root Search**:
-The palette's starting view, where the core combines permitted command matches, published items and live answers. A dedicated command view can search a different collection.
+The palette's starting view. Each edit either selects a single command through a trigger or searches the core catalog.
 
 **Query**:
-A read-only request for matches or an answer based on committed text and filters. Typing `volume 40` can find a proposed change without changing the volume.
+A read-only request for matches or an answer based on committed text and filters. Typing `> volume 40` can find a proposed change without changing the volume.
 
 **Command and item catalog**:
-The core's searchable collection of enabled commands and items that plugins have published for local matching. A live answer belongs to its query and stays out of this collection.
+The core's searchable collection of enabled commands and items that plugins have published for local matching. It contains **Search Files**, while the filenames stay in File Search.
 
 **Static discovery**:
 Finding a command by its title, aliases or keywords. A search can find GIF Picker without searching any GIFs.
@@ -54,23 +57,20 @@ Where matching happens for a command's items beyond static discovery. Each comma
 **Catalog**:
 The strategy in which the core matches items published ahead of time. For example, the core finds Terminal for `term` without sending the text to App Launcher.
 
-**Live**:
-The strategy in which a provider answers an eligible query for the current revision. File Search uses Live even when it searches a local index built yesterday.
-
-**Hybrid**:
-The strategy in which the core matches published items and merges a live reply from the same command. A project found both among published pins and in the full collection appears once if both copies agree on its actions.
-
-**Routing mode**:
-The limit on which Root Search text a live provider may receive: none (`off`), only text after its trigger (`prefix`), or unprefixed text too (`live`). A Live strategy alone gives no access to typed text.
+**Triggered**:
+The strategy in which a specific prefix or recognized expression selects one command to answer the query. A command without a trigger can still be opened by selecting its catalog entry.
 
 **Trigger prefix**:
-Text at the start of a query that directs the remainder exclusively to one provider. In `f readme`, only File Search can receive `readme`.
+A token and separating space at the start of the input. In `fs readme`, only File Search can receive `readme`.
+
+**Expression grammar**:
+The syntax that distinguishes calculations from ordinary search text. `2+2` selects Calculator; `fs 2+2` searches for a filename because the prefix takes priority.
 
 **Ranking**:
-The order of results within and across sources. An exact answer comes first, followed by core-ranked matches, sections in each provider's own order and then fallback choices.
+The order of results within a search. The core ranks local matches; a triggered search keeps its command's ordering.
 
 **Local completion**:
-The point when the eligible local catalog search and Calculator have finished or reached their deadlines. Other providers may still have results to offer.
+The point when the selected local search (catalog or Calculator) finishes or expires. Other commands cannot contribute more rows to that search.
 
 ### Results and identity
 
@@ -165,8 +165,8 @@ A kind of access an operation needs, such as reading file contents or writing to
 **Plugin trust**:
 Local approval to run a particular native plugin. It is separate from permission to receive searches or use Dwight's services, and native code retains the user's operating system privileges.
 
-**Live-query consent**:
-Approval for a particular command to receive Root Search text under a specified routing mode. Allowing prefixed queries can keep ordinary typing private.
+**Trigger approval**:
+Local permission for one third-party command to receive text after its registered prefix. Ordinary search text always stays in the core.
 
 **OS consent**:
 Permission the operating system gives Dwight to use a protected resource, such as a native calendar.

@@ -10,7 +10,7 @@
 - **`dwight-core`** owns committed queries, layout, grants, source snapshots, media jobs, action bindings and cancellation. Call handlers directly with the available operations, effective grants, deadline and cancellation token. Route privileged work through the [policy dispatcher](../PLUGINS.md#typed-host-operations).
 - **`dwight-ui`** calls the [embedded session](../PROTOCOL.md#session-state-and-streaming). It owns the draft, IME, focus, selection, scrolling, Rune textures and playback clock. Only its originating desktop adapter holds the saved window identity and touches the clipboard or sends input.
 
-Desktop [Root Search](../SEARCH.md#root-search) matches only the static command title and keywords. Register no live provider, prefix, fallback or widget. Never forward root text, populate the picker from it or index GIFs in the root catalog. Exclude the command and its data from CLI and MCP discovery, search, resources, invocation and targeted `ui.open`, including cold activation. No picker query, selection or favorite trains ranking.
+Desktop [Root Search](../SEARCH.md#root-search) matches only the static command title and keywords. Register no trigger, fallback or widget. Never forward root text, populate the picker from it or index GIFs in the root catalog. Exclude the command and its data from CLI and MCP discovery, search, resources, invocation and targeted `ui.open`, including cold activation. No picker query, selection or favorite trains ranking.
 
 ```mermaid
 flowchart TD

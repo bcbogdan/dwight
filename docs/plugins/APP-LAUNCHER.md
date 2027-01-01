@@ -50,7 +50,7 @@ sequenceDiagram
 
 1. **Start Dwight or install an app.** App Launcher refreshes its catalog on bounded workers. The previous authorized generation stays searchable until the replacement is ready.
 2. **Open the palette and type `term`.** The UI accepts edits during `session.open`, then sends the latest committed draft once via `session.query`. Each subsequent committed edit starts a new revision. For ordinary Root Search, the core matches the permitted snapshot locally with `nucleo`. Typing never rescans installed apps. An explicit provider prefix such as `= ` bypasses app matching.
-3. **Choose a match.** The UI applies the latest [complete snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots). An exact calculator answer precedes host-ranked apps and, from Phase 2, static commands. An explicit manifest alias outranks learned preferences. `Ctrl+J` / `Ctrl+K` move the highlight locally and pin the selected key across reordering. Background updates refresh verified running indicators without moving the caret.
+3. **Choose a match.** The UI applies one [complete snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots) of apps and, from Phase 2, static commands. An explicit manifest alias outranks learned preferences. `Ctrl+J` / `Ctrl+K` move the highlight locally. Background updates refresh verified running indicators without moving rows or the caret. New apps appear on the next search.
 4. **Inspect an app.** Open the dedicated launcher view and use `Mod+L` to cycle supported `list` and `preview` layouts. The core resolves the layout before `query` with `scope = "command"`. Show available metadata such as bundle ID and version; show PID or memory only when the adapter can associate them with that app and policy permits. Unknown running state stays unmarked.
 
 For a lazy detail pane, the UI requests `preview.fetch` after a 25 ms dwell. The core calls `preview` with the item’s scoped token. Moving away cancels the read; ignore chunks for the old request even if they arrive first. [Layout changes](../PALETTE.md#layout-resolution) preserve text and the selected key when possible.
@@ -111,14 +111,14 @@ In 1b, `RevealApp { app_id, version }` revalidates the same installation, then a
 
 ## Terminal and MCP
 
-- **Find or explain:** `dwight search "visual studio" --json` searches permitted entries. `dwight explain ter --json` uses the same catalog scoring pass and reports the generation and contributions without live providers. The local CLI can read personalized order; neither request trains it.
+- **Find or explain:** `dwight search "visual studio" --json` searches permitted entries. `dwight explain ter --json` uses the same catalog scoring pass and reports the generation and contributions. Both requests can read personalized order. Neither calls a plugin or trains the ranker.
 - **Launch (1b):** `dwight run app-launcher:open "Ghostty"` sends `command.invoke` with `{"name":"Ghostty"}`. Register `kind = "both"` and `invoke_action = "launch"`. Accept exactly one nonempty string field, `name` or `app_id`. Resolve an exact name or ID within the permitted catalog. Return `app_not_found` or `ambiguous_app` without dispatch on zero or multiple matches. On submission return only `{"status":"submitted","app_id":"…"}`. No resident gives `service_unavailable`; no eligible desktop gives `ui_unavailable`.
 - **List by agent:** [MCP defaults](../MCP.md#default-access) allow `dwight_apps_list` to return installed names and IDs only. Apply that scope to `dwight_search` too. `dwight://apps/running` needs separate resource and underlying read grants. MCP neither uses nor changes ranking history.
 - **Launch by agent:** `dwight_app_launch` starts off. Use the same invocation contract and require publication eligibility, explicit tool and `@builtin/app-launcher:open:launch` action grants, and underlying authorization. A protected request needs desktop confirmation. The list tool’s command mapping remains to be specified.
 
 ## Refresh and recovery
 
-Keep the last permitted generation searchable during a [rebuild](../SEARCH.md#rebuilding-an-index). Reconcile changes before atomic publication. On queue overflow or scan failure, discard the replacement and rescan with backoff. With no valid generation, show indexing progress while other sources answer. Drop retired results and invalidate revoked rows, previews and pending actions immediately.
+Keep the last permitted generation searchable during a [rebuild](../SEARCH.md#rebuilding-an-index). Reconcile changes before atomic publication. On queue overflow or scan failure, discard the replacement and rescan with backoff. During initial indexing, show progress and keep already indexed commands searchable. Drop retired results and invalidate revoked rows, previews and pending actions immediately.
 
 Cancel superseded reads and reject stale actions. Use the latest local snapshot after a refresh. If an external caller loses the reply after dispatch, report `outcome_unknown` and let the user verify. [Never replay actions](../PROTOCOL.md#action-validation-and-errors).
 
@@ -135,7 +135,7 @@ Use the [shared targets](../PERFORMANCE.md#latency-and-resource-targets) and [be
 | `Enter` on a current Terminal row, no confirmation | Core receives `action.execute` to entry into the launch adapter, including target and grant checks | < 5 ms |
 | Warm adapter submits immediately, completion delayed five seconds | `Enter` keydown to first presented frame without the palette | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 
-Repeat while refreshing the catalog and delaying other providers past their deadlines. Local matching and `local_complete` must proceed independently of those providers. Record OS acceptance, target startup and observed focus separately from core dispatch; mark unobservable focus as unknown.
+Repeat while refreshing the catalog and stalling a previous command. `term` must issue zero plugin queries. Record OS acceptance, target startup and observed focus separately from core dispatch; mark unobservable focus as unknown.
 
 ## Acceptance cases
 
@@ -146,7 +146,7 @@ Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) for dete
 | Delay session creation 250 ms; type `term` immediately | All four characters arrive once. Zero App Launcher `query`, scan or watch calls caused by typing. |
 | Disable App Launcher mid-scan, then re-enable and deliver the old batch | Withdraw app rows and prevent pending launches. Only the new registration can publish. Calculator still answers. |
 | Change the ID or version in a plugin launch request after selection | Dispatcher rejects the mismatch before the adapter runs. |
-| Press `Enter` during a pending search; return Terminal first locally and a late provider afterward | Phase 1a waits for a new press. From 1b, one eligible launch inside the window. Repeat with a further edit or expiry: zero launches. |
+| Press `Enter` during a pending search; return Terminal and then a late reply from an older revision | Phase 1a waits for a new press. From 1b, one eligible launch inside the window. Repeat with a further edit or expiry: zero launches. |
 | Update only the running dot, double-press `Enter` and reopen before the launch reply | One launch of the original installation. No duplicate learning or dismissal of the new session. |
 | Remove the pinned app before dispatch or revoke launch permission | No other row opens. A denied launch leaves permitted search usable. |
 | Two visible apps named Ghostty; run the CLI example | Ambiguity error, nonzero exit, no launch. |

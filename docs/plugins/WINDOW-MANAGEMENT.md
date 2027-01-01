@@ -18,10 +18,10 @@ This is a [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) **desktop
 
 1. **Open Dwight.** Record the original foreground identity without blocking. Draw the input field and start `session.open` immediately. Resolve the window reference and inspect it asynchronously after the first frame. If the adapter cannot prove it is the original window, withhold placement. Never reuse a previous session's reference.
 2. **Search for `Left Half`.** The UI keeps draft text and selection local and sends committed text with `session.query`. The core can match static placement titles in the desktop [Root Search catalog](../SEARCH.md#root-search). A title match alone cannot move anything.
-3. **Check the subtitle.** A read-only `query` obtains the opaque target through [`GetWindowTarget`](../PLUGINS.md#typed-host-operations) with `os:windows:read`. Show the app, window and display on each applicable action. If the adapter cannot identify the original window, explain how to select it again. Never use Dwight itself or whichever window happens to be foreground now.
+3. **Check the subtitle.** With `os:windows:read`, the host can use the original window inspection from step 1 to label the matching row with the app, window and display. Typing never queries the plugin or starts another inspection. If the adapter cannot identify the original window, explain how to select it again. Never use Dwight itself or whichever window happens to be foreground now.
 4. **Choose a current result.** `Enter` runs its primary action. `Mod+.` opens the Action Panel for the highlighted item. No placement accepts [pending Enter](../PALETTE.md#fast-typing-and-activation). `Escape` follows the usual [palette rules](../PALETTE.md#keyboard-shortcuts) without committing a move.
 
-The internal adapter returns an opaque reference with permitted display labels, usable area and placement support. Enrich matching rows on demand, keeping window titles and geometry out of the static index and [ranking history](../SEARCH.md#learning-from-selections). Deliver the resulting `View` through the core's [current snapshot or ordered patches](../PROTOCOL.md#session-state-and-streaming). Keep placements inactive while the target is unresolved.
+[`GetWindowTarget`](../PLUGINS.md#typed-host-operations) supplies an opaque reference, permitted labels, usable area and placement support. Keep the target session-local and window titles and geometry out of the static index and [ranking history](../SEARCH.md#learning-from-selections). Keep placements inactive until verified. A late inspection may update the subtitle and availability in place for the originating session, preserving row order.
 
 ## Apply the selected bounds
 
@@ -77,7 +77,7 @@ Proposed targets only. Use the [shared budgets](../PERFORMANCE.md#latency-and-re
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
 | Open over the editor on a real desktop | OS shortcut event → first visible input-ready frame, including nonblocking identity capture, independent of inspection | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
-| Search `Left Half` | Final input commit → first presented frame with current row and verified subtitle | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
+| Search `Left Half` with target already verified | Final input commit → first presented frame with current row and verified subtitle | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Activate Left Half or Restore | Core receives `action.execute` → authorized dispatch to the adapter, excluding desktop work | < 5 ms |
 | Report an applied placement, 60 Hz, overlay remains open | Core receives adapter acknowledgement → first presented frame with success feedback | < 35 ms |
 

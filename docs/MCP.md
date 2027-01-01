@@ -22,7 +22,7 @@ Keep optional Streamable HTTP disabled. Any future adapter listener requires loo
 |---|---|---|
 | `dwight_calculate` | Allowed | Local calculations and cached rates only; no history, copying, paste or network refresh |
 | `dwight_apps_list` | Allowed | Installed app names and IDs only |
-| `dwight_search` | Allowed | Only providers and fields already available to this caller; no private history or personalized ranking |
+| `dwight_search` | Allowed | Permitted catalog entries and fields only. No palette triggers, plugin queries, private history or personalized ranking. Use dedicated tools for calculations and files. |
 | `dwight_file_search`, `dwight_file_preview` | Off | Separate grants and explicit directory roots; content search also requires preview access |
 | `dwight_calendar_agenda` | Off | Per-tool opt-in, limited to selected calendars |
 | `dwight://plugins`, `dwight://apps/running`, `dwight://calendar/today` | Off | Per-resource grant plus permission to read the underlying data |
@@ -36,7 +36,7 @@ Keep optional Streamable HTTP disabled. Any future adapter listener requires loo
 
 ![Three MCP examples: reject a missing grant without prompting, require fresh desktop confirmation for a permitted protected action, or return only names and IDs for an app listing.](images/mcp-policy.svg)
 
-- Apply policy before provider fan-out, including aliases, fallbacks and widgets. Filter tool listings, returned fields, counts, previews, resources and follow-up actions using the same scope. Resolve paths including symlinks before checking allowed roots. Recheck on each use and invalidate affected cached results and preview tokens on revocation.
+- Apply policy before catalog matching or tool dispatch. Filter tool listings, returned fields, counts, previews, resources and follow-up actions using the same scope. Resolve paths including symlinks before checking allowed roots. Recheck on each use and invalidate affected cached results and preview tokens on revocation.
 - Destructive operations such as power changes, trash and shell execution need an explicit grant and fresh [in-app confirmation](PROTOCOL.md#action-validation-and-errors) of the exact target and arguments. Focus Cancel, omit a default Confirm accelerator and ignore keyboard approval for the first ~400 ms. Neither agent nor adapter can answer the prompt or receive a CLI challenge.
 - Without a confirmation surface return `confirmation_required`. Decline returns `cancelled`; expiry returns `timeout` within 60 s. Cancelling the tool call or closing the adapter withdraws the prompt. Recheck authorization before dispatch.
 - Exclude raw queries, paths, preview bodies, clipboard contents and calendar data from default logs. MCP requests do not update personal search or calculator history. Keep interactive frecency and history local, with controls to disable collection and clear stored data.

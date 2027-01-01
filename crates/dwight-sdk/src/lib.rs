@@ -3,11 +3,6 @@
 mod stdio;
 pub mod ui;
 
-/// Experimental declarations for the proposed v2 SDK.
-pub mod v2 {
-    pub use dwight_protocol::v2::SearchStrategy;
-}
-
 pub use async_trait::async_trait;
 pub use dwight_protocol::{ActionOutcome, ActionRequest, Context, Query, ViewEffect};
 pub use serde_json::{Value, json};

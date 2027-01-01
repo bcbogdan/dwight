@@ -17,7 +17,7 @@ The picker answers two separate questions: which character did you select, and w
 ## Find a character
 
 1. **Start in another app.** On opening, the UI records the previous focus identity when available without blocking and starts `session.open`. Type immediately; the UI retains the draft and sends the latest committed text once the session opens. IME composition stays local.
-2. **Use the Root Search trigger.** `: rocket` uses a colon followed by a space. `dwight-core` strips `: ` and sends `rocket` only to the permitted provider, with `scope = "root"`, the root layout and remaining budget. Apply the [provider minimum](../SEARCH.md#scheduling-live-providers) to the remainder in grapheme clusters. A denied or unavailable prefix never falls through to another provider.
+2. **Use the Root Search trigger.** `: rocket` uses a colon followed by a space. `dwight-core` strips `: ` and sends `rocket` only to the permitted picker, with `scope = "root"`, the root layout and remaining budget. Apply the [command minimum](../SEARCH.md#scheduling-a-command) to the remainder in grapheme clusters. A denied or unavailable prefix never falls through to another command.
 3. **Or open the picker** by selecting its command. On `session.push` the core resolves the dedicated layout, normally `grid`, and calls `query` with `scope = "command"`. Type `:rocket:` here to search by shortcode. The surrounding colons are part of the shortcode; the bare shortcode does not match the `: ` root trigger.
 4. **Try a name or keyword.** Search `rocket`, `rightwards arrow` or `euro sign`. Fuzzy matching covers Unicode names, CLDR keywords and shortcodes, including math, arrow and currency symbols. Return a read-only `View` of selectable entries. Do not query the clipboard, paste or update favorites while matching.
 5. **Refine the search.** Each committed edit calls `session.query` with the full text and a new revision. Cancel obsolete work. Only a snapshot for the current view and revision can replace the grid.
@@ -59,7 +59,7 @@ The product calls for a skin tone preference and **Pin Favorite**. The following
 
 - **Target lost or unsupported:** if the original window closes or the desktop cannot restore and verify it, withhold Paste. This can occur on Wayland; test X11 separately. Respect Windows foreground restrictions and macOS consent. Use [session availability](../ARCHITECTURE.md#operation-availability) to determine which actions to show.
 - **Consent or desktop lost:** invalidate pending actions. Denied consent returns `permission_denied`; a missing desktop returns `ui_unavailable`. Preserve permitted browsing. If a write may have happened, report `outcome_unknown` without replay.
-- **CLI and MCP:** no dedicated picker invocation, tool or headless schema is specified. General [CLI search](../CLI.md#planned-commands) and [`dwight_search`](../MCP.md#default-access) remain subject to caller-visible providers and fields. Discovery grants no paste, clipboard or personal history access. `dwight_clipboard_copy` is separately gated and off by default.
+- **CLI and MCP:** no dedicated picker invocation, tool or headless schema is specified. General [CLI search](../CLI.md#planned-commands) and [`dwight_search`](../MCP.md#default-access) only match permitted catalog entries. Discovery grants no paste, clipboard or personal history access. `dwight_clipboard_copy` is separately gated and off by default.
 
 ## Performance
 

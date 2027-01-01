@@ -71,10 +71,10 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 
 ![Pressing Enter before Root Search has results: an eligible local match can run once within 100 ms. A timeout requires another press, and further typing cancels the pending action.](images/pending-enter.svg)
 
-1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading and are logically non-executable immediately on edit; debounce visual dimming, highlight-rail removal and “Updating…” indicators by ~50–100 ms so rapid typing does not strobe at 60–120 Hz. For the new revision the untouched highlight follows the highest-ranked result until the user navigates, points at a row or presses `Enter`. Then pin its stable key across reordering.
+1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading and are logically non-executable immediately on edit; debounce visual dimming, highlight-rail removal and “Updating…” indicators by ~50–100 ms so rapid typing does not strobe at 60–120 Hz. [Route the edit once](SEARCH.md#routing-a-query). Highlight the first result when the ordered list arrives. Keep the order and highlight stable until user input. Remove revoked data immediately and clear a stale selection without activating its neighbor.
 2. With a current result, capture its key, generation and action on keydown. If its [action binding](PROTOCOL.md#action-validation-and-errors) changes or disappears, cancel activation. Never substitute the next row. Ignore key repeat and suppress further mutations while one is in flight. Keep stream cancellation available.
 3. **From Phase 1b:** If there are no current results **and the query is pending**, retain at most one plain `Enter` for that session, view and revision for **100 ms**. Never queue secondary actions.
-4. Queue activation only in Root Search. Wait for [`local_complete`](SEARCH.md#root-search). Capture the top visible item once and dispatch only if it is a local match with an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, dismissal, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready. Later providers cannot trigger a second execution.
+4. Queue activation only for a catalog or Calculator search. Wait for [`local_complete`](CORE-DATA-MODEL.md#running-a-query). Capture the top visible item once and dispatch only if it has an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, dismissal, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready.
 
 ## Focus, recovery and accessibility
 
@@ -82,8 +82,8 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 - **Placement:** Where supported, choose the pointer display, falling back to the primary display. Clamp to its [usable area](#responsive-sizing). Keep the palette there until dismissal or display removal. Otherwise accept compositor placement. Phase 1a needs no previous-window inspection. From 1b, [defer inspection](ARCHITECTURE.md#opening-the-palette) for target-dependent actions and withhold them if the target is unresolved.
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Temporarily hide the overlay during focus handoff without ending the session. Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. Dismiss on success. On definite failure, restore the same view and offer authorized Copy only if the session is current and the user has not switched apps or dismissed it. If delivery is uncertain, report `outcome_unknown`. Never paste elsewhere or retry automatically.
-- **Updates:** Preserve pinned selection, scroll anchor and caret during streaming. If the pinned item disappears, close its preview and highlight the nearest remaining row without activating it. Clear selection on empty results.
-- **Feedback:** Distinguish loading, no matches, partial provider failure and permission denial. Keep valid results usable during partial failure. Offer Retry for failed reads and a settings link for missing permissions. While retrying, keep the draft editable and stale rows disabled. Never present an error as an empty result.
+- **Updates:** In Root Search, remove revoked data immediately and clear the highlight if its item disappears. In dedicated views, preserve selection, scroll anchor and caret during streaming. If a highlighted item disappears, close its preview and follow that view's selection rules. Never activate a neighbor automatically.
+- **Feedback:** Distinguish loading, no matches, a failed search and permission denial. A failed trigger stays on the chosen command. Offer Retry for failed reads and a settings link for missing permissions. While retrying, keep the draft editable and stale rows disabled. Never present an error as an empty result.
 - **Accessibility:** Expose names, roles, selection, focus and control values through platform accessibility APIs. Announce result counts and errors without moving focus. Provide visible focus that is distinct from the [result highlight](../design/dwight-ui-design.md#41-highlight-and-focus), complete keyboard traversal, scalable text, high contrast and non-color status cues. Honor reduced motion by skipping spring transitions and animated scrolling.
 
 ## Layouts
@@ -231,7 +231,7 @@ Plugins specify layouts both **declaratively at registration** and **dynamically
    ```toml
    [[commands]]
    name = "search-files"
-   title = "File Search"
+   title = "Search Files"
    kind = "view"
    capabilities = ["fs:index"]
    default_layout = "preview"

@@ -12,13 +12,14 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 ![The resident app embeds Rune, the core and desktop adapters. CLI and MCP use a control socket. Native plugins run as supervised children.](images/architecture.svg)
 
-`dwight-core` orchestrates plugins independently of Rune. It owns the command registry, the index of published items, cross-provider ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
+`dwight-core` orchestrates plugins independently of Rune. It owns the command registry, local catalog, ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
-Plugins choose a [search strategy](PLUGINS.md#root-search-strategies) per command:
+The [router](SEARCH.md#routing-a-query) checks a prefix table and one local expression grammar before searching. A plugin registers commands for local discovery. Its [search strategy](PLUGINS.md#root-search-strategies) determines what else it supplies:
 
 - **Catalog:** [App Launcher](plugins/APP-LAUNCHER.md) watches installations and publishes items. The core matches `term` locally and routes the selected action back to App Launcher.
-- **Live:** [Calculator](plugins/CALCULATOR.md) evaluates an expression. [File Search](plugins/FILE-SEARCH.md) searches its own persistent index or a local OS service. The core sees the returned page for that revision. Index storage, watchers and backend choice stay inside File Search.
-- **Hybrid:** The core matches a published subset while a live request searches the rest. [Merge by stable key](SEARCH.md#merging-hybrid-results) and keep one binding per action.
+- **Triggered:** [Calculator](plugins/CALCULATOR.md) evaluates a recognized expression. `fs abc` selects only [File Search](plugins/FILE-SEARCH.md), which owns storage, watchers and backend choice. The command's page is the entire result of that edit.
+
+Typing `search file` finds the registered commands. Selecting **Search File Contents** opens a separate search. Pausing, highlighting a command or getting zero catalog hits cannot start it.
 
 For example, `term` may match two installations named Terminal. The [core data model](CORE-DATA-MODEL.md) shows how the selected item stays bound to one installation as rows move, and when a successful launch can update ranking history.
 
@@ -45,14 +46,14 @@ Press `Cmd+Space` and immediately type `term`. The palette must accept all four 
 
 1. **Show the first frame.** Keep the hidden Rune window, fonts and layout ready. On the shortcut, use the pointer's display or the primary display where placement is supported. Keep that position for the session unless the display disappears. Draw a fresh, focused field and start `session.open` in parallel. Never wait for disk, plugins, another application or session setup. Never show previous results. In 1a use a non-activating macOS panel and verify dismissal returns keyboard input without inspecting the previous window.
 2. **Capture a target only for features that need it (1b onward).** Before taking focus, record the app and window identity only if available without calling into the previous app. After the first frame inspect title, bounds, target display and paste eligibility off the input thread with a 250 ms deadline per inspection. This information never repositions the palette. Discard late replies and results for a different opening or target. Withhold target-dependent actions if identity is missing or uncertain; never substitute the new foreground window.
-3. **Search the current snapshot.** Rune owns input and selection. Once the session is ready, submit the [current draft](PROTOCOL.md#session-state-and-streaming) to the core. Search the published catalog with current permissions. Only results for the active view and revision can be selected for execution.
+3. **Route the edit.** Rune owns input and selection. Once the session is ready, submit the [current draft](PROTOCOL.md#session-state-and-streaming) to the core. Check permissions for the chosen command or catalog lookup. Only results for the active view and revision can be selected for execution.
 4. **Refresh in the background.** After the first frame, refresh stale sources such as running-app indicators and enabled widgets. Compare source versions or visible fields before sending patches. An unchanged refresh should produce no redraw. A change must preserve the caret and pinned selection.
 
 ### Keeping work off the input path
 
 The core serializes updates to each session. Workers return versioned results; only the session owner can merge them and publish a new snapshot. Check the active revision and grants again when work completes. Never hold a session lock across a plugin call, filesystem scan or SQLite write.
 
-Reserve capacity for input, cancellation and explicit actions. Bound [live providers](SEARCH.md#scheduling-live-providers), external requests, previews and [index rebuilds](SEARCH.md#rebuilding-an-index). Default to a bounded compute pool for matching and built-ins. [Compare inline catalog matching](PERFORMANCE.md#benchmark-protocol) in Phase 0. Keep I/O, plugin execution, decoding and blocking [adapter work](PROTOCOL.md#desktop-adapters) off the input thread in either case. On timeout discard late results; uncooperative code still occupies a worker. Mark a plugin at its stuck-handler limit `plugin_unavailable`. While hidden, stop frames and wake for events or scheduled deadlines.
+Reserve capacity for input, cancellation and explicit actions. Bound [command queries](SEARCH.md#scheduling-a-command), external requests, previews and [index rebuilds](SEARCH.md#rebuilding-an-index). Default to a bounded compute pool for matching and built-ins. [Compare inline catalog matching](PERFORMANCE.md#benchmark-protocol) in Phase 0. Keep I/O, plugin execution, decoding and blocking [adapter work](PROTOCOL.md#desktop-adapters) off the input thread in either case. On timeout discard late results; uncooperative code still occupies a worker. Mark a plugin at its stuck-handler limit `plugin_unavailable`. While hidden, stop frames and wake for events or scheduled deadlines.
 
 ## OS ownership
 
@@ -71,7 +72,7 @@ The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-
 
 ## Cargo workspace
 
-This is the target layout. The [SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party modules and Rune integration are planned. Root Search lives in `dwight-core`. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
+This is the target layout. The [v1 SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, core, built-ins and Rune integration are planned. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
 
 ```text
 dwight/

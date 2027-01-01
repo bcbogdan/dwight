@@ -8,7 +8,7 @@
 > **Interactive Preview:** [dwight-ui-preview.html](dwight-ui-preview.html)\
 > **Combined PDF:** [dwight-ui-and-identity-spec.pdf](dwight-ui-and-identity-spec.pdf)
 
-This document defines appearance. [Command palette](../docs/PALETTE.md) defines keyboard behavior, focus and layout resolution, and takes precedence if the two disagree. All sizes are logical pixels at 100% text scale.
+This document defines appearance. [Command palette](../docs/PALETTE.md) defines keyboard behavior, focus and layout resolution. The interactive preview illustrates appearance and predates [exclusive search routing](../docs/SEARCH.md#routing-a-query). Follow the search specification for trigger syntax, matching and failure behavior. All sizes are logical pixels at 100% text scale.
 
 [Principles](#1-core-aesthetic-principle-quiet-obsidian-scarce-accent) · [Color](#2-semantic-color-tokens) · [Type](#3-typography-and-text-scale) · [Selection and focus](#4-selection-focus-and-actions) · [Geometry](#5-geometry-and-responsive-layout) · [States](#6-states) · [Platforms](#7-platform-behavior) · [Rendering](#8-rendering-motion-and-verification)
 
@@ -282,8 +282,8 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 | Searching, no rows | “Searching…”; no fake result rows | Phase 1a requires a fresh press. From 1b, the [pending rule](../docs/PALETTE.md#fast-typing-and-activation) applies for 100 ms |
 | Updating, old rows visible | Debounce by ~50–100 ms to avoid 60–120 Hz flicker during typing, then dim old rows to `text_dim`, remove highlight and ivory key, and show footer “Updating…” | Blocked immediately on edit; old rows cannot run |
 | Pending `Enter` expired | Highlight the new top result; footer: “Press Enter to run” | Runs the highlighted result |
-| No matches | “No matches for ‘query’”; list permitted fallback actions below | Runs a highlighted fallback, otherwise nothing |
-| Partial failure | Keep valid rows; add “File Search didn’t respond” and **Retry** | Runs the highlighted valid result |
+| No matches | “No matches for ‘query’”; only local catalog searches may offer fallback actions | Runs a highlighted fallback, otherwise nothing |
+| `fs abc` times out | Show “File Search didn’t respond” and **Retry**. Keep the query in place. | Retries only when **Retry** has focus |
 | Permission denied | Name the blocked action and permission; offer **Copy instead** or **Open Settings** | Activates only the focused button |
 | Retrying a failed read | Keep the draft; dim old rows; footer: “Retrying…” | Nothing until current results return |
 | Shortcut conflict | Explain that Spotlight uses `⌘Space`; offer **Retry**, **Change shortcut** and **Skip** | Activates the focused button |
@@ -294,7 +294,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 | Surface | Required behavior |
 | :--- | :--- |
-| Index building | Show progress in the footer. Results from other sources remain usable. |
+| Index building | Show progress for the selected search. Keep the previous permitted snapshot usable during a rebuild. |
 | Snippet fields | Show a label, text field and live preview. Put an error directly below its field. The query is replaced by a breadcrumb. |
 | Quicklink prompt | Show the saved host and full resolved URL before Open. Disable Open while a required value is empty. |
 | AI Chat | Show provider and model above the composer. `Enter` sends; `Shift+Enter` adds a line. Replace Send with Stop while streaming. |

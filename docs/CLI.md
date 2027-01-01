@@ -14,6 +14,8 @@ Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running.
 
 Other commands never start the desktop app. Reading data covered by Dwight's OS permissions requires [headless consent](CONFIGURATION.md#headless-consent). The [desktop-only modules](DESKTOP.md) are excluded from CLI discovery, search and invocation.
 
+`dwight search` searches the permitted local catalog. Palette shortcuts such as `fs ` are literal text here. Use `dwight files abc` for file matches or `dwight calc "2+2"` for a calculation.
+
 ## Command and action IDs
 
 The canonical command ID is `plugin_id:command` (e.g. `@builtin/app-launcher:open`); an action adds `:action_id`. Only the CLI expands `app-launcher:open` to `@builtin/app-launcher:open`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
@@ -26,7 +28,7 @@ For commands requiring confirmation, [preflight](PROTOCOL.md#action-validation-a
 
 ## Explain a search result
 
-Run `dwight explain ter` to see why Terminal ranks above another local match. `--json` returns [per-result score contributions](SEARCH.md#explaining-a-ranking) and the catalog generation. This read-only diagnostic covers the app and command catalog visible to the CLI. It never fires an action, queries a live provider or trains the ranker.
+Run `dwight explain ter` to see why Terminal ranks above another local match. `--json` returns [per-result score contributions](SEARCH.md#explaining-a-ranking) and the catalog generation. This read-only diagnostic covers the app and command catalog visible to the CLI. It never fires an action, queries a plugin or trains the ranker.
 
 ## Planned commands
 

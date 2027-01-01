@@ -6,7 +6,7 @@ Change a setting, join a meeting or insert a symbol from the palette. The core c
 
 ## System Commands
 
-Type `volume 40` to change the volume or use `> ` to search only system commands.
+Type `> volume 40` to preview a volume change, or select **Set Volume** from the local command catalog.
 
 `plugins/system-commands` — `@builtin/system-commands` · [Plugin spec](plugins/SYSTEM-COMMANDS.md)
 
@@ -15,7 +15,7 @@ Type `volume 40` to change the volume or use `> ` to search only system commands
 - **Capabilities:** `system:power`, `system:audio`, `system:display`, `system:storage`, `system:network`, `fs:trash` (emptying trash).
 - **Command Groups:**
   - **Power & Session:** Lock Screen, Sleep, Sleep Display, Screen Saver, Log Out, Restart, Shut Down, Hibernate _(confirmation required for destructive actions)_.
-  - **Audio & Media:** Play/Pause, Next/Previous Track, Mute/Unmute, Set Volume (`volume 40`), Switch Audio Output/Input, Per-App Volume Mixer (`list` layout with interactive sliders where OS-supported).
+  - **Audio & Media:** Play/Pause, Next/Previous Track, Mute/Unmute, Set Volume (`> volume 40`), Switch Audio Output/Input, Per-App Volume Mixer (`list` layout with interactive sliders where OS-supported).
   - **Display & Appearance:** Dark/Light Mode toggle, Do Not Disturb, Display Brightness, Night Shift.
   - **Maintenance & Connectivity:** Empty Trash (confirmed), Toggle Hidden Files, Eject Volumes, Toggle Wi-Fi/Bluetooth, Connect Paired Bluetooth Device.
 - **CLI / MCP:** `dwight run system-commands:dark-mode toggle` · opt-in `dwight_system_command` (destructive power commands blocked in MCP by default).

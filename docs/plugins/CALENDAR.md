@@ -63,7 +63,7 @@ Wait for acknowledgement before reporting success. `dwight-core` validates any `
 For native records covered by Dwight's OS consent, require [headless consent](../CONFIGURATION.md#headless-consent) for `calendar` in the requesting context. Check `protected_files` separately for local feeds in protected folders.
 
 - **CLI:** `dwight run calendar:today --json` requests today's agenda; `dwight run calendar:next --json` requests the next event. Only the [CLI](../CLI.md#command-and-action-ids) expands these to `@builtin/calendar:today` and `@builtin/calendar:next`.
-- **MCP:** `dwight_calendar_agenda` and `dwight://calendar/today` are off by default. Grant the tool and resource independently, with underlying read access and selected `[mcp]` `calendar_ids`. An empty list grants none. Apply [MCP policy](../MCP.md#authorization-and-confirmation) before fan-out and to search, widgets, counts, details and follow-up actions.
+- **MCP:** `dwight_calendar_agenda` and `dwight://calendar/today` are off by default. Grant the tool and resource independently, with underlying read access and selected `[mcp]` `calendar_ids`. An empty list grants none. Apply [MCP policy](../MCP.md#authorization-and-confirmation) before reading sources and returning counts, details or follow-up actions. `dwight_search` never queries calendars.
 - **Dispatch:** Invokable commands use `command.invoke` → `invoke` with validated input and `ActionOutcome.data`. MCP command publication also requires `expose_to_mcp = true`. The agenda tool's exact command mapping and response schemas remain open. No interactive session, implicit UI launch, join or clipboard write. CLI errors go to stderr with nonzero exit.
 
 ## Failure and recovery

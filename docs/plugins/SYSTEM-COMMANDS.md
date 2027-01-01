@@ -2,7 +2,7 @@
 
 [Plugin specs](README.md) · [Plugin terms](system-commands/domain.md) · Planned · `@builtin/system-commands` · [Product summary](../UTILITIES.md#system-commands)
 
-Before joining a call, switch the audio output to your headphones. Type `volume 40`, check the output and level on the result, then press `Enter`. Open Audio Mixer to turn down just the music player if the desktop supports per-app volume.
+Before joining a call, switch the audio output to your headphones. Type `> volume 40`, check the output and level on the result, then press `Enter`. Open Audio Mixer to turn down just the music player if the desktop supports per-app volume.
 
 ## Who controls the setting?
 
@@ -18,8 +18,8 @@ This [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) built-in uses 
 
 ## Find and apply a command
 
-1. **Type `volume 40` in Root Search.** After `session.open`, the UI sends committed edits via `session.query`. The core can match static titles locally. Parsing an unprefixed value requires an enabled, opted-in live provider. With `> volume 40`, [routing](../SEARCH.md#root-search) sends only `volume 40` to System Commands. A blocked prefix never falls through.
-2. **Check the proposed setting.** `query` with `scope = "root"` uses the resolved layout, normally `compact`. Show the intended level and identifiable target. For invalid or incomplete values, explain the accepted range and withhold the change. The core merges the read-only `View` into the current [snapshot or ordered patches](../PROTOCOL.md#session-state-and-streaming). Discard late revisions.
+1. **Type `> volume 40` in Root Search.** The core [routes](../SEARCH.md#routing-a-query) `volume 40` only to System Commands. A blocked prefix never falls through. Typing `volume` without the prefix can find **Set Volume** locally; select it to enter a level.
+2. **Check the proposed setting.** `query` with `scope = "root"` uses the resolved layout, normally `compact`. Show the intended level and identifiable target. For invalid or incomplete values, explain the accepted range and withhold the change. Publish the command's [snapshot](../PROTOCOL.md#session-state-and-streaming) only for the current revision.
 3. **Press `Enter` on the current row.** The UI sends `action.execute` with session, view, revision, stable item key, generation and declared action ID. No system action qualifies for [pending Enter](../PALETTE.md#fast-typing-and-activation). The core rejects a stale target or value before calling `execute`; the host checks the resolved device again before changing it.
 4. **Check the result.** Await the host acknowledgement before returning `ActionOutcome`. Report only what the OS confirmed. For example, acceptance of a sleep request does not establish that the machine slept. Deliver validated feedback or a refreshed view once through [`session.effects`](../PROTOCOL.md#action-effects-and-navigation). A failed write returns an error and leaves the palette usable.
 

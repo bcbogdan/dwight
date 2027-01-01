@@ -13,10 +13,13 @@ An approved directory that bounds the search, such as `~/projects`. Exclusions n
 A searchable collection of names and relative paths under approved roots. The portable index belongs to File Search; the optional system index supplies candidates from a desktop service such as Spotlight.
 
 **Filename search**:
-Matching against indexed names and paths without reading file contents. A match for `LayoutEngine` might be `LayoutEngine.rs`.
+Matching against indexed names and paths without reading file contents. **Search Files** or `fs LayoutEngine` can find `LayoutEngine.rs`.
+
+**Folder search**:
+An indexed name search restricted to directories. **Search Folders** finds matching folders across approved roots; browsing opens one directory at a time.
 
 **Content search**:
-An explicit search inside permitted files. It can find `LayoutEngine` in `layout.rs` even when the name gives no clue.
+An explicit search inside permitted files. **Search File Contents** can find `LayoutEngine` in `layout.rs` even when the name gives no clue.
 
 **Traversal**:
 Browsing a directory one level at a time. In Miller columns the filter applies to the current directory, while the other columns show its parent and a preview.

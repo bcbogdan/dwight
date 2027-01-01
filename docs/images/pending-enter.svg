@@ -43,7 +43,7 @@
   <text x="168" y="373" class="note" style="fill:#6ee7b7">Launch an app or copy a value</text>
   <rect x="336" y="308" width="288" height="84" rx="12" fill="#142137" stroke="#445a76" stroke-width="1.5"/>
   <text x="480" y="346" class="title">Wait for a new Enter</text>
-  <text x="480" y="373" class="note" style="fill:#c4d2e3">Show results as they arrive</text>
+  <text x="480" y="373" class="note" style="fill:#c4d2e3">Show the list when ready</text>
   <rect x="648" y="308" width="288" height="84" rx="12" fill="#142137" stroke="#445a76" stroke-width="1.5"/>
   <text x="792" y="346" class="title">Cancel pending Enter</text>
   <text x="792" y="373" class="note" style="fill:#c4d2e3">Ignore the old results</text>

@@ -1,8 +1,8 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.17** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.18** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
-**Available today:** the experimental Rust SDK, native plugin protocol v1, [Hello example](README.md#try-the-sdk) and [v2 search strategy type](docs/PLUGINS.md#root-search-strategies). The desktop app, shared core, CLI, MCP adapter, built-ins and v2 handlers are planned.
+**Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, core, built-in plugins, CLI, MCP adapter and [v2 SDK](docs/PLUGINS.md#root-search-strategies) are planned.
 
 ## 1. Vision & Design Philosophy
 
@@ -20,7 +20,7 @@ One resident desktop app embeds `dwight-core`, a Rust library for search, sessio
 
 The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the core catalog and enabled plugins' indexes warm when the palette is hidden. Quitting stops live search and automation. Pure calculations still work from the CLI, including over SSH.
 
-The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette). Each edit starts a local search against in-memory snapshots. The previous index stays searchable [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
+The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette). Each edit selects a command or searches the local catalog. The previous index stays searchable [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
 
 <a name="22-daemon--transport-specification-dwightd"></a>
 
@@ -95,15 +95,15 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 ### 5.1 Root Search & App Launcher
 
-<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) indexes plugin commands and published items, then ranks matches alongside live answers. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions. Typing searches the index without calling App Launcher.
+<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) checks for an explicit command prefix or a recognized expression. If neither matches, it searches the local index of commands and published items. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions.
 
-Local matches appear before slow providers finish. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
+`term` queries zero plugins. Each edit produces one ordered list. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
 
 ### 5.2 File Search (`plugins/file-search` — `@builtin/file-search`)
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
 
-File Search is a live provider. It searches its [persistent filename index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or an [existing OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes) and returns a bounded page of authorized results.
+File Search registers **Search Files**, **Search File Contents** and **Search Folders**. Choosing a command starts a separate search. `fs abc` directly requests names from its [persistent filename index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or an [existing OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes).
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
 

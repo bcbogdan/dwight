@@ -2,11 +2,23 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher), `f LayoutEngine` to [search files](#file-search) or `= 32% of 540` to [calculate](#calculator). See [keyboard shortcuts](PALETTE.md#keyboard-shortcuts) for selecting results and opening actions.
+Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher), `fs LayoutEngine` to [search files](#file-search) or `32% of 540` to [calculate](#calculator). See [keyboard shortcuts](PALETTE.md#keyboard-shortcuts) for selecting results and opening actions.
 
 ## Root Search
 
-The core combines its command and item catalog with results from permitted live providers. A command's [search strategy](PLUGINS.md#root-search-strategies) is `catalog`, `live` or `hybrid`. [Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) matches installed apps and shows Calculator answers. Static command rows and manifest aliases arrive with Phase 2 command views.
+**One edit, one search.** The core recognizes shortcuts and expressions locally. A match routes to one command. Otherwise Dwight searches its own index, even if the user pauses or nothing matches. Ordinary typing starts zero plugin searches.
+
+| Input or action | What runs | What appears |
+|---|---|---|
+| `term` | Core catalog lookup | Matching apps and commands, such as Terminal |
+| `search file` | Core catalog lookup | **Search Files**, **Search File Contents** |
+| `directory` | Core catalog keyword lookup | **Search Folders** |
+| Select **Search Folders** and type `abc` | File Search in a dedicated view | Matching folders |
+| `fs abc` | File Search receives `abc` | Only matching names from the authorized index |
+| `fs 2+2` | File Search receives `2+2` literally | Matching names, even though the argument looks like arithmetic |
+| `32% of 540` or `= 32% of 540` | Calculator | `172.8` |
+
+[Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) covers apps and calculations. Static commands arrive in Phase 2, File Search in Phase 3.
 
 `@core/root-search`
 
@@ -14,47 +26,33 @@ The core combines its command and item catalog with results from permitted live 
 - **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
 - **Published items:** A linked plugin with an approved [catalog source](CORE-DATA-MODEL.md#app-catalog) can publish stable, actionable rows. Index them by command and item ID, apply caller scope before matching and route actions back to the owner. App Launcher uses this path. Never add arbitrary `query` replies, previews or submitted text to the index.
 - **Desktop command matches:** [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only static command metadata. Never forward a root edit to either plugin, prefill their filters or search a GIF provider from root.
-- **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their internal metadata snapshot of opted-in IDs, titles and keywords at startup and after committed edits. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or live query crosses this interface.
-- **Live providers:** For `live` and `hybrid`, `mode = "off"` (default) sends no text. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access. Turning off live calls leaves authorized catalog matches available.
-- **Routing:** Resolve the longest explicit prefix first (`= ` calculator, `f ` files, `: ` emoji, `> ` system commands). Reject duplicate trigger assignments. A prefix routes exclusively to that permitted provider; a denied or unavailable provider never falls through to another. Apply `min_chars` to the remaining text in grapheme clusters. For regular searches, apply policy before sending text to any live provider. Empty queries run only explicitly enabled widgets.
+- **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their snapshot of opted-in IDs, titles and keywords at startup and after saved definitions change. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or palette query crosses this interface.
 
-### Scheduling live providers
+### Routing a query
 
-For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the in-memory catalog and local calculator finish or hit their deadlines. Adapter-backed built-ins and external providers never delay `local_complete` or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
+The core chooses one route for each committed edit. Ignore unfinished IME composition. Empty input has no search job; optional widgets can run only while it stays empty.
 
-For unprefixed third-party searches and adapter-backed or expensive built-in live providers, wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
+1. **Explicit trigger.** Look up the first token followed by a space in the registered [prefix table](PLUGINS.md#root-search-strategies): `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip the prefix once. `fs` and `fsharp` are catalog text. `fs ` and `fs a` reserve the file route but need more input. Never parse an argument as another trigger.
+2. **Expression.** Apply one bounded, local [syntax check](plugins/CALCULATOR.md#get-an-answer-in-root-search) to the whole input. A complete arithmetic expression selects Calculator. A plain number, `1Password` or `2 +` stays searchable. Use `= ` to request Calculator explicitly, including diagnostics for incomplete input. Extend the grammar alongside the supported calculations. No process starts and no plugin `query` runs during recognition.
+3. **Local catalog.** For everything else, match only permitted command metadata and published items. No plugin receives text, even after a miss. Selecting a command starts a separate operation with its own view and permissions. Its filter starts empty unless the user explicitly passes an argument.
 
-Call `query` with `scope = "root"`, the active root layout and the remaining budget. The provider's `supported_layouts` apply when opening its dedicated view. The initial limits are:
+### Scheduling a command
 
-| Limit | Behavior |
-|---|---|
-| Per provider | Default to two characters, ten rows and 50 ms unless overridden. Start the deadline when the provider becomes eligible after any typing delay. Queue time counts. |
-| Third-party work per revision | Run at most four calls concurrently and merge at most 20 third-party rows. Dispatch in configured order. Enforce the cap in that order even when replies arrive out of order. |
-| Late work | Skip expired queued calls. Ignore stale replies and report partial results on timeout. A slow provider cannot hold up an app launch. |
+Check registration, approval, grants, availability and `min_chars` in grapheme clusters before dispatch. A recognized route stays exclusive on denial, disable, failure, timeout or no matches. Show the corresponding state. Never try another command or the catalog with that argument.
+
+For a trigger, send one read-only `query` with `scope = "root"`, the root layout, stripped argument and remaining budget. Default to two graphemes, ten rows and 50 ms including queueing, subject to host caps. A selected command opens its own view with `scope = "command"` and its own layout. These interactive reads are separate from headless `invoke`.
+
+Cancel obsolete jobs on edit. Publish one ordered result set for the active revision, after checking the [expected job](CORE-DATA-MODEL.md#running-a-query). Never append or reorder rows because another search finished. Catalog additions and new ranking signals take effect on the next edit or explicit refresh. Immediately remove revoked data and invalidate unsafe actions without substituting a neighbor. Dedicated views may still page, update previews or reflect their own changes.
 
 ### Ranking and fallback actions
 
-| `ranking` | Merge rule |
+| Source | Ordering |
 |---|---|
 | `host` | Match titles, aliases and keywords with `nucleo`. Apply [local ranking history](#learning-from-selections) only to eligible app and command matches. |
-| `provider` | Preserve provider order in its labeled section, without re-filtering or comparing scores across plugins. |
-| `answer` | Accept at most one exact answer, including its original expression and value. Place it in the hero slot without fuzzy filtering. `32% of 540` therefore retains `172.8`. |
+| `provider` | Preserve the selected command's order without re-filtering. |
+| `answer` | Show one exact answer with its expression and value in the hero slot. |
 
-Show an exact answer first, then host matches, then provider sections in configured order, then fallbacks. Break ties by canonical command and item ID. Give the built-in calculator first priority for competing answers. Only explicitly opted-in live providers can contribute unprefixed results. File Search requires at least two characters.
-
-- **Root Widget Slot:** Optional compact cards at the top of Root Search when the input is empty (e.g., [Calendar](UTILITIES.md#calendar)’s next meeting countdown).
-- **Fallback Commands:** Configurable bottom fallback actions when no strong match exists (e.g., "Search Files for `<query>`", web search templates).
-
-### Merging hybrid results
-
-For example, a project picker publishes two pinned projects and responds to `dwi` with one pin and three other projects. Show the pin once and add the three new matches, subject to the limit.
-
-1. Match the authorized catalog immediately. Schedule the live part under the [same routing rules](#root-search) as a live-only command. For an explicit prefix, restrict both paths to its command and use the stripped text. Never wait for live work to mark local matching complete.
-2. Keep the two sets separate for this revision. Validate each set and filter by scope before merging. Deduplicate by `(plugin_id, command, item_id)` before applying the command's combined row limit. Catalog hits get first claim on that limit. Fill remaining places with unique live hits in provider order for `provider` or core score order for `host`. Then apply [display ranking](#ranking-and-fallback-actions): host-ranked survivors compete with other host matches; provider-ranked survivors stay in their own section. Arrival order never breaks ties.
-3. If both copies have identical action bindings, keep the catalog row and its generation. On conflicting bindings, invalidate that item, cancel pending activation and require a fresh consistent result. Never combine one copy's label with another's action. Equal titles with different keys remain distinct.
-4. On timeout keep authorized catalog hits and mark the live part incomplete. A new revision drops all live rows. A catalog change invalidates affected bindings and outstanding hybrid work; rerun against the new generation within the original deadline. Live replies never update the catalog.
-
-**Open design question: when should the list change?** The current [streaming behavior](#scheduling-live-providers) gives a repeatable final order, but a late reply can still move visible rows. One proposal is to show local matches together at `local_complete`, then buffer additional results behind **Show more results** in a fixed footer. If there are no local matches, show one combined page when eligible providers finish or expire. An explicit `f term` would show File Search's first page directly. In all cases a new edit discards buffered results, and lost access or a changed target invalidates the affected binding immediately.
+Break catalog ties by canonical command and item ID. When there is no strong local match, an optional **Search Files for “abc”** fallback is a locally constructed command row. Only activating it supplies `abc` to File Search. Never start a search on highlight or automatically after a pause.
 
 ### Matching a large catalog
 
@@ -74,7 +72,7 @@ The local CLI receives personalized results for permitted catalog entries withou
 
 The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same matcher, ranking inputs and tie-breaks as local catalog search. For each returned row, show its stable ID, matched field, match class, priority, lexical score, frecency and affinity contributions, final score and tie-break key. Include the catalog generation so two runs can be compared. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
 
-Calculate these details from the actual scoring pass. Do not launch live providers, reveal filtered candidates, expose the stored history or record an explanation in logs. Scores apply within host-ranked results; exact answers and provider sections follow the [placement rules](#ranking-and-fallback-actions).
+Calculate these details from the actual catalog scoring pass. Do not call plugins, reveal filtered candidates, expose stored history or record an explanation in logs.
 
 ## App Launcher
 
@@ -100,7 +98,7 @@ Search by name, browse a directory or opt into content search.
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
 - **Engine:** File Search owns a [persistent filename index](plugins/FILE-SEARCH.md#persistent-filename-index), watches for changes and ranks matches. It can optionally query [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes). The core receives only bounded pages of permitted results.
 - **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; [filter menu](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
-- **Root Search Integration:** `live`, minimum two graphemes, up to 20 provider-ranked names in 50 ms. `f ` skips the typing delay. Unprefixed matches require opt-in. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
+- **Root Search Integration:** Index [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` triggers a filename query only, minimum two graphemes, up to 20 ranked names in 50 ms. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
 
@@ -112,9 +110,9 @@ The core owns the searchable generation of App Launcher's published items. File 
 
 1. A worker builds a replacement from the current roots and exclusions. Track changes that arrive during the scan in a bounded queue. Coalesce repeated rescan requests.
 2. Reconcile queued additions, renames and deletions before publishing. If the queue overflows, the scan fails or the scope changes, discard the incomplete replacement and schedule a fresh scan with backoff. Keep serving the last valid data under current permissions.
-3. Atomically replace the published generation and apply subsequent events to it. Drop late results from retired generations, refresh affected views and invalidate stale paging cursors. Keep the selected key when it still exists. Reclaim old snapshots when readers finish.
+3. Atomically replace the published generation and apply subsequent events to it. Drop late results from retired generations and invalidate stale paging cursors. Refresh dedicated views as needed. Keep visible Root Search order stable until the next edit or explicit refresh. Reclaim old snapshots when readers finish.
 
-Revocation takes effect immediately, even during a scan. Remove affected rows and cached previews, cancel pending actions and recheck targets on dispatch. If no index exists yet, report indexing progress and let other sources answer.
+Revocation takes effect immediately, even during a scan. Remove affected rows and cached previews, cancel pending actions and recheck targets on dispatch. If the chosen index is still building, show its progress. Keep the palette available for another search.
 
 ### Switching files during a lazy preview
 

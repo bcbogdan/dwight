@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="604" viewBox="0 0 960 604"
      role="img" aria-labelledby="title description" text-anchor="middle">
-  <title id="title">Live search</title>
-  <desc id="description">Two edits start local searches. The palette drops a late update for the first edit and displays the current results. Activation uses the selected key and generation.</desc>
+  <title id="title">Exclusive search routing</title>
+  <desc id="description">A file query is superseded by a local search. The palette drops the late file reply. Activation uses the selected key and generation.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
     .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
@@ -24,7 +24,7 @@
   <rect x="696" y="24" width="240" height="76" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
   <text x="816" y="58" class="title">Core</text>
   <text x="816" y="85" class="note" style="fill:#6ee7b7">dwight-core</text>
-  <text x="480" y="57" class="title">Live search</text>
+  <text x="480" y="57" class="title">Search routing</text>
   <text x="480" y="84" class="note">Two edits in one process</text>
   <g stroke="#677d9b" stroke-width="2" stroke-dasharray="5 6">
     <line x1="144" x2="144" y1="100" y2="581"/>
@@ -32,11 +32,11 @@
   </g>
   <circle cx="144" cy="155" r="4" fill="#67e8f9"/>
   <path d="M144 155H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="143" class="note">session.query  ·  “ter”  ·  revision 7</text>
+  <text x="480" y="143" class="note">session.query  ·  “fs abc”  ·  revision 7</text>
   <text x="888" y="160" class="tag" style="fill:#6ee7b7">Search</text>
   <circle cx="816" cy="214" r="4" fill="#6ee7b7"/>
   <path d="M816 214H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="202" class="note">Local matches  ·  revision 7</text>
+  <text x="480" y="202" class="note">Searching files  ·  revision 7</text>
   <text x="72" y="219" class="tag" style="fill:#67e8f9">Show</text>
   <circle cx="144" cy="273" r="4" fill="#67e8f9"/>
   <path d="M144 273H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
@@ -48,11 +48,11 @@
   <text x="72" y="337" class="tag" style="fill:#67e8f9">Show</text>
   <circle cx="816" cy="391" r="4" fill="#6ee7b7"/>
   <path d="M816 391H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="379" class="note">Late provider result  ·  revision 7</text>
+  <text x="480" y="379" class="note">Late file reply  ·  revision 7</text>
   <text x="72" y="396" class="tag" style="fill:#fcd38b">Discard</text>
   <circle cx="816" cy="450" r="4" fill="#6ee7b7"/>
   <path d="M816 450H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="438" class="note">Updated results  ·  revision 8  ·  Terminal selected</text>
+  <text x="480" y="438" class="note">Same list  ·  revision 8  ·  Terminal selected</text>
   <text x="72" y="455" class="tag" style="fill:#67e8f9">Show</text>
   <circle cx="144" cy="509" r="4" fill="#67e8f9"/>
   <path d="M144 509H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>

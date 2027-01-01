@@ -16,9 +16,9 @@ Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#defau
 
 **Local data:** Install native binaries and manifests under `plugins/<plugin-id>/`. Host storage (`StoreGet`/`StorePut`/`StoreDelete`) scopes atomic writes to `data/<plugin-id>/` without a general `fs:write` grant. This directory convention does not isolate native code from the user's other files. See [native plugin trust](PLUGINS.md#host-requirements).
 
-Keep approvals, live-query consent, UI-saved layout preferences, indexes and history outside the dotfile. Bind approval to the reviewed executable and manifest. A copied configuration cannot transfer plugin trust or grant access to data protected by the OS.
+Keep approvals, UI-saved layout preferences, indexes and history outside the dotfile. Bind approval to the reviewed executable and manifest. Approve a third-party [trigger](PLUGINS.md#root-search-strategies) locally for the effective command and prefix. Reject conflicting assignments. A copied configuration cannot transfer trust, authorize access to ordinary typing or grant access to OS-protected data.
 
-**File Search:** `backend = "portable"` uses a [plugin-owned filename cache](plugins/FILE-SEARCH.md#persistent-filename-index). `backend = "system"` requests a [qualified desktop index](plugins/FILE-SEARCH.md#existing-os-indexes) instead. Switching to a system service requires local approval before sending terms. Changing the backend cancels searches and invalidates cursors. The backend setting grants no roots or live-query access.
+**File Search:** `backend = "portable"` uses a [plugin-owned filename cache](plugins/FILE-SEARCH.md#persistent-filename-index). `backend = "system"` requests a [qualified desktop index](plugins/FILE-SEARCH.md#existing-os-indexes) instead. Switching to a system service requires local approval before sending terms. Changing the backend cancels searches and invalidates cursors. Neither backend receives ordinary palette searches.
 
 **Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
@@ -74,7 +74,7 @@ exclude = ["node_modules", ".git", "target"]
 
 [plugins."@builtin/file-search".commands.search-files]
 default_layout = "preview"
-trigger_prefix = "f "
+trigger_prefix = "fs "
 
 [plugins."@builtin/app-launcher"]
 enabled = true                          # Disable to stop discovery and remove app results

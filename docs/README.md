@@ -1,6 +1,6 @@
 # Dwight documentation
 
-**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The [v2 search strategy type](PLUGINS.md#root-search-strategies) is available separately. The desktop app, built-in commands, CLI, MCP adapter and v2 handlers are planned.
+**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The desktop app, core, built-in plugins, CLI, MCP adapter and SDK v2 are planned.
 
 These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
 
@@ -11,11 +11,11 @@ For a step-by-step account of each feature, open the [plugin specifications](plu
 ## Planned features
 
 Start with the [command palette](PALETTE.md) for shortcut setup, [keyboard navigation](PALETTE.md#keyboard-shortcuts) and [layouts](PALETTE.md#layouts).
-For visual examples, see the [design system](../design/dwight-ui-design.md) or open the [interactive preview](../design/dwight-ui-preview.html) locally in a browser.
+For visual examples, see the [design system](../design/dwight-ui-design.md) or open the [interactive preview](../design/dwight-ui-preview.html) locally. Its sample searches predate the [current routing rules](SEARCH.md#routing-a-query).
 
 | I want to… | Feature |
 |---|---|
-| Search across commands and choose which providers receive my query | [Root Search](SEARCH.md#root-search) |
+| Find commands locally or trigger one plugin directly | [Root Search](SEARCH.md#root-search) |
 | Launch an app or switch to its window | [App Launcher](SEARCH.md#app-launcher) |
 | Find a file, search its contents or browse a folder | [File Search](SEARCH.md#file-search) |
 | Calculate a percentage, convert units or compare time zones | [Calculator](SEARCH.md#calculator) |

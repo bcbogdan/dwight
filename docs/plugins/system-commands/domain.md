@@ -5,7 +5,7 @@ The [System Commands spec](../SYSTEM-COMMANDS.md) covers changes to desktop sett
 ## Language
 
 **Proposed setting**:
-The specific target and change shown before the user acts. For `volume 40`, the proposal includes both the output device and the requested level; the current level can still be different.
+The specific target and change shown before the user acts. For `> volume 40`, the proposal includes both the output device and the requested level; the current level can still be different.
 
 **Hub**:
 A view grouping related controls or devices, such as Audio Mixer or Power Menu. Opening Power Menu leaves the machine's power state unchanged.
