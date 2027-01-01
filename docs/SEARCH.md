@@ -6,20 +6,21 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 ## Root Search
 
-The daemon combines a local index with results from permitted providers.
+The core combines a local index with results from permitted providers.
 
 `@core/root-search`
 
 - **Default Layout:** `compact` (user-overridable to `list` or `preview`).
 - **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
+- **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their internal metadata snapshot of opted-in IDs, titles and keywords at startup and after committed edits. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or live query crosses this interface.
 - **Live providers:** A command may declare `[commands.root]` with `mode`, `prefix`, `min_chars`, `limit`, `deadline_ms` and `ranking`. Default `mode = "off"` indexes only metadata. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access.
 - **Routing:** Resolve the longest explicit prefix first (`= ` calculator, `f ` files, `: ` emoji, `> ` system commands). Reject duplicate trigger assignments. A prefix routes exclusively to that permitted provider; a denied or unavailable provider never falls through to another. Apply `min_chars` to the remaining text in grapheme clusters. For regular searches, apply policy before sending text to any live provider. Empty queries run only explicitly enabled widgets.
 
 ### Scheduling live providers
 
-For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the in-memory catalog and local calculator finish or hit their deadlines. Bridge-backed built-ins and external providers never delay `local_complete` or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
+For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the in-memory catalog and local calculator finish or hit their deadlines. Adapter-backed built-ins and external providers never delay `local_complete` or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
 
-For unprefixed third-party searches and bridge-backed or expensive built-in live providers (such as Contacts), wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
+For unprefixed third-party searches and adapter-backed or expensive built-in live providers (such as Contacts), wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
 
 Call `query` with `scope = "root"`, the active root layout and the remaining budget. The provider's `supported_layouts` apply when opening its dedicated view. The initial limits are:
 
@@ -69,7 +70,7 @@ Press `Enter` to open the selected app or switch to it.
 `plugins/app-launcher` — `@builtin/app-launcher` · [Plugin spec](plugins/APP-LAUNCHER.md)
 
 - **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
-- **Index:** The daemon watches the app catalog and issues a read-only `query` with `scope = "catalog"` on startup and changes. The launcher obtains the catalog through `ListApps` and returns stable app IDs and searchable metadata for host ranking. Typing searches this cached snapshot locally. No user text is passed to catalog queries.
+- **Index:** The core's catalog worker reads permitted installed apps through `dwight-os` on startup and on changes. It publishes a [replacement snapshot](#rebuilding-an-index) of stable app IDs and searchable metadata. Root Search and App Launcher read that snapshot under the caller’s scope. Typing never starts discovery or calls a plugin to enumerate apps.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
 - **Actions:** Open/Focus (`Enter`), Reveal in file manager (`Shift+Enter`), Quit, Force Quit, Hide, Restart, Copy Path, Copy Bundle/App ID. Offer only operations available for that app and desktop.

@@ -14,19 +14,19 @@ Only the definition and its search preference survive dismissal.
 | Owner | Responsibility |
 |---|---|
 | Rust built-in | Keep definitions in the plugin's [local data directory](../CONFIGURATION.md#settings-and-local-data). Match titles and keywords, validate templates and resolve submitted values. |
-| `dwightd` | Own the desktop session, visible catalog, current item generations, action validation and access to host operations. |
+| `dwight-core` | Own the desktop session, visible catalog, current item generations, action validation and access to host operations. |
 | `dwight-ui` | Render the list, fields and destination. Keep drafts, IME composition, focus and selection local. Perform approved clipboard writes on this desktop. |
 
-This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [SDK v2 `Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations) inside `dwightd`.
-The daemon calls Rust directly. The experimental SDK v1 and its native stdio example do not implement this flow.
-The palette uses planned [client RPC v1](../PROTOCOL.md#connection-and-initialization) and negotiates text fields during `initialize`.
+This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [SDK v2 `Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations) inside `dwight-core`.
+The experimental SDK v1 and its native stdio example do not implement this flow.
+Check support for text fields and live previews when opening the view.
 Without field support, omit editing and parameterized links; a fixed link can still work if the full destination can be shown.
 
 ## Save a destination
 
-1. **Open Quicklinks.** Enter the dedicated view from Root Search. `dwightd` [resolves the layout](../PALETTE.md#layout-resolution) and calls read-only `query` with `scope = "command"`. The UI receives a snapshot with stable rows for saved links and a view-level **Create** action (`view_generation` target in `action.execute`) that works even when the list is empty.
+1. **Open Quicklinks.** Enter the dedicated view from Root Search. `dwight-core` [resolves the layout](../PALETTE.md#layout-resolution) and calls read-only `query` with `scope = "command"`. The UI receives a snapshot with stable rows for saved links and a view-level **Create** action (`view_generation` target in `action.execute`) that works even when the list is empty.
 2. **Enter a title, optional keyword and template.** For example, save **Dwight issues**, `issues` and `https://github.com/bcbogdan/dwight/issues?q={query}`. Choose whether the title and keyword may appear in desktop Root Search.
-3. **Save.** The UI submits committed fields through `action.execute`. After [validating the action](../PROTOCOL.md#action-validation-and-errors), the daemon passes the input to `execute`. Show errors beside the offending field. On validation or storage failure, preserve the last saved definition and let the user correct the draft.
+3. **Save.** The UI submits committed fields through `action.execute`. After [validating the action](../PROTOCOL.md#action-validation-and-errors), the core passes the input to `execute`. Show errors beside the offending field. On validation or storage failure, preserve the last saved definition and let the user correct the draft.
 4. **Find it again.** After a successful save, refresh the dedicated list and eligible desktop matches. Removing the opt-in removes those matches. Cancelling the editor discards the draft without changing the catalog.
 
 ### Template rules
@@ -51,39 +51,36 @@ Use the same validated serialization for review, Open and Copy URL. Never pass a
 4. **Check the destination.** Show the host and [full, untruncated URL](../../design/dwight-ui-design.md#62-later-phases) before enabling Open or Copy URL. Changing an input invalidates the old result immediately. Discard a late resolution for an earlier submission.
 5. **Cancel.** `Escape` closes the innermost prompt and restores prior focus. Drop the temporary values and destination on cancellation or dismissal. Saving, typing, reviewing and cancelling make no request to the destination, including for an icon or page title.
 
-**Shared form and live-preview integration:** Use `list` for the dedicated view and persist definitions through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes (no general `fs:write` needed). Publish opted-in metadata through `query` with `scope = "catalog"` so `dwightd` can match it locally without sharing root queries.
-Use the shared declarative [form/live-preview view capability](../PLUGINS.md#view-model) (the same generic template/encoding preview contract used by Snippets, with no plugin-specific code in `dwight-ui`) so the user sees the live resolved URL immediately without a two-step submit-then-open loop; `dwightd` re-validates and re-resolves the URL in `execute` before Open or Copy URL.
+**Storage and preview:** Use `list` for the dedicated view and persist definitions through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) with atomic writes. Publish opted-in titles and keywords through the [internal metadata snapshot](../SEARCH.md#root-search). Use the same [form capability](../PLUGINS.md#view-model) as Snippets to show the resolved URL locally on every field edit.
 The v2 field submission format and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
 
 ## Open or copy
 
-`action.execute` identifies the session, view, revision, item key, generation and declared action.
-`dwightd` checks that the selected destination is still current. A changed definition or resolved value requires a new generation and fresh review.
-The built-in uses [`ctx.host.call`](../PLUGINS.md#typed-host-operations) for the chosen operation. The host checks current grants, target and any required confirmation at dispatch.
+`action.execute` identifies the session, view, revision, item key, generation and declared action. Submit the committed fields and the destination shown for comparison. `dwight-core` checks the bound template version and resolves the destination independently before any required confirmation. A changed definition or mismatched URL requires fresh review. `execute` requests the validated operation through [`ctx.host.call`](../PLUGINS.md#typed-host-operations). Check the exact destination and grants again at dispatch.
 
 | Choice | Operation and result |
 |---|---|
 | **Open** (`Enter` on review) | `Open { target }` requires `os:open` and any grants for the resolved target. Hand the URL to the default browser. Report handoff acceptance separately from focus or page load. Never repeat an accepted open to gain focus. |
-| **Copy URL** (Action Panel) | `CopyText { text }` requires `clipboard:write`. Await acknowledgement from the originating `dwight-ui` over the [desktop bridge](../ARCHITECTURE.md#os-ownership). No browser handoff occurs. |
+| **Copy URL** (Action Panel) | `CopyText { text }` requires `clipboard:write`. Await acknowledgement from the originating [desktop adapter](../ARCHITECTURE.md#os-ownership). No browser handoff occurs. |
 
-`dwightd` routes browser handoff through the OS adapter, delegating any window-dependent step to the originating UI.
+`dwight-core` routes browser handoff through the OS adapter, delegating any window-dependent step to the originating UI.
 Use [per-session availability](../ARCHITECTURE.md#operation-availability), including separate Wayland and X11 checks on Linux.
-If Open is unsupported, offer authorized Copy URL explicitly. A denial, missing bridge or rejected handoff leaves the destination available for review when connected.
+If Open is unsupported, offer authorized Copy URL explicitly. A denial, missing adapter or rejected handoff leaves the destination available for review while the view remains open.
 Show the error without retrying. Apply accepted [session effects](../PROTOCOL.md#action-effects-and-navigation) once; on dismissal after Open, leave focus with the new target.
-If disconnected mid-operation, report `outcome_unknown` when execution is uncertain. Reconnect with a fresh session and never replay the action.
+If the browser handoff times out after dispatch, report `outcome_unknown` and never replay the action.
 
 Never log resolved URLs. Exclude the command, saved metadata, prompts, previews and actions from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search and invocation, even for opted-in links.
 
 ## Performance
 
-Proposed targets for warm runs using the [shared budgets](../PERFORMANCE.md#latency-and-resource-targets) and [benchmark protocol](../PERFORMANCE.md#benchmark-protocol). Use 100 or more samples per case, fixed grants and an in-memory catalog.
+Proposed targets for warm runs using the [shared budgets](../PERFORMANCE.md#latency-and-resource-targets) and [benchmark protocol](../PERFORMANCE.md#benchmark-protocol). Use fixed grants and an in-memory catalog.
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| Search `issues` among 500 catalog entries including the opted-in link | `dwightd` receives decoded query → local ranked results ready for serialization | < 5 ms |
+| Search `issues` among 500 catalog entries including the opted-in link | `dwight-core` receives query → local ranked results ready for display | < 5 ms |
 | Same Root Search on a warm desktop | Final character committed → first presented frame with the current match | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
-| Resolve the example with `a&b` | Daemon receives decoded field submission → validated destination ready for serialization | < 2 ms |
-| Review the same result | Submit fields in the UI → first presented frame with the full encoded URL | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
+| Open the example with `a&b` | Core receives Open action → validated destination ready for dispatch | < 2 ms |
+| Review the same result | Commit the final field edit locally → first presented frame with the full encoded URL | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 
 Time browser handoff and clipboard acknowledgement separately from review. Delay the browser adapter by 500 ms and keep navigating: input must remain responsive and only one Open may reach the adapter.
 

@@ -1,68 +1,85 @@
-# Client protocol v1
+<a name="client-protocol-v1"></a>
+
+# Control API v1 and local palette operations
 
 [Dwight docs](README.md) · Planned
 
-A client connects to `dwightd`, negotiates a version and sends requests. Interactive clients also open sessions to receive results as they arrive. See [startup and recovery](ARCHITECTURE.md#startup-and-recovery) for process lifetime and [OS ownership](ARCHITECTURE.md#os-ownership) for desktop requests.
+The resident app exposes a small control API to the CLI and stdio MCP adapter. [Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. The [native plugin protocol](PLUGINS.md#native-transport-and-example) has its own channel and version.
 
 ## Connection and initialization
 
-- **IPC Transport:**
-  - macOS: Prefer the OS-provided per-user temporary directory. Linux: prefer `$XDG_RUNTIME_DIR`. Create `dwight/dwightd.sock` beneath it. For the `/tmp/dwight-$UID/dwightd.sock` fallback, create or open the private directory without following symlinks. Verify user ownership and `0700` directory mode, reject symlinks at the socket path and use `0600` for the socket. Fail closed on unsafe paths.
-  - Windows: Use `\\.\pipe\dwight-<user-SID>-daemon` with a local-only, user-only ACL.
-- **Access:** Restrict IPC to the signed-in user. Fix the client context for the connection during initialization. Individual calls cannot override it. See the [limits of same-user identity](MCP.md#transport-and-trust).
-- **Framing:** Client protocol v1 uses JSON-RPC 2.0, one UTF-8 message per frame, prefixed by a four-byte big-endian byte count. Reject frames above 8 MiB before allocating the body. Page large result sets and chunk large previews. The [native plugin protocol](PLUGINS.md#native-transport-and-example) is versioned independently.
-- **Handshake:** `initialize` is the first request. The client offers supported versions and features; the daemon returns the highest common version and agreed features. Only send negotiated event types. On incompatible versions, return `unsupported_version` with supported versions and close. Show an update/restart instruction; never replace a running daemon automatically to satisfy a mismatched client.
-- **Requests:** `search`, `command.invoke`, `action.execute`, `preview.fetch`, `plugins.list`. `ui.open` and `ui.focus` are explicit, policy-checked requests. Return `ui_unavailable` when no eligible GUI bridge exists, or `ambiguous_ui_session` when multiple bridges match without disambiguating session affinity.
-- **Ranking diagnostics:** A local CLI with negotiated `search.explain` support may send `search` with `explain: true`. Return [ranking details](SEARCH.md#explaining-a-ranking) only for permitted local catalog matches. Reject unsupported requests with `unsupported_feature` and unauthorized requests with `permission_denied`. Ordinary search responses omit diagnostics.
+- **Endpoint:** Use `dwight/control.sock` under the macOS per-user temporary directory or Linux `$XDG_RUNTIME_DIR`. For the `/tmp/dwight-$UID/control.sock` fallback, open or create the private directory without following symlinks. Require user ownership, `0700` directory mode and a `0600` socket. Reject symlinks and unsafe paths. Future Windows target: `\\.\pipe\dwight-<user-SID>-control` with a local-only, user-only ACL.
+- **Lifetime:** A missing resident returns `service_unavailable`. Only explicit CLI `dwight ui open` may [launch the app](ARCHITECTURE.md#startup-and-recovery) via single-instance activation. Pure CLI calculations bypass IPC. MCP always uses the resident for tools and resources.
+- **Framing:** JSON-RPC 2.0, one UTF-8 message per frame with a four-byte big-endian length. Reject frames above 8 MiB before allocation. Bound concurrent work and queued bytes per connection, page large results and disconnect stalled readers. Keep control I/O off the input thread.
+- **Handshake:** Establish [peer identity](#local-peer-identity) before accepting work. `initialize` fixes the connection context (`cli` or `mcp`), highest common version and agreed features. Reject role changes. On `unsupported_version` report supported versions and close; never replace the running app.
+- **Requests:** Allow scoped `search`, `plugins.list` and `command.invoke` with validated arguments. `ui.open` requests explicit activation of the running app. Add `resource.read` for granted MCP resources. Require declared invocations for file previews and mutations. Return bounded data, never palette sessions, action bindings or view events. Reject unknown or unnegotiated operations with `unsupported_feature`.
+- **Scope:** Apply caller policy before discovery, provider dispatch and delivery. A denied operation returns `permission_denied`. From Phase 1b a CLI negotiating `search.explain` may request `search` with `explain: true` for [permitted catalog matches](SEARCH.md#explaining-a-ranking). Omit diagnostics otherwise.
+- **Cancellation:** `$/cancelRequest` names an outstanding request on that connection. Disconnect withdraws uncommitted work. Never automatically repeat a mutation after losing its reply.
+
+**Activation boundary:** Treat `ui.open` as a request to show a permitted destination. Validate the command, layout and arguments against caller scope even on cold launch. Never accept a session ID, action, approval or simulated input. The app creates its own local session and requires user interaction to run an action. Return activation status only.
+
+## Local peer identity
+
+Both ends check the connected peer. A user mismatch closes the connection.
+
+| Level | Evidence | Limit |
+|---|---|---|
+| `uid_only` | Kernel peer credentials (`SO_PEERCRED` on Linux, `LOCAL_PEERCRED` on macOS) | Same OS user. Another program can claim either caller context or impersonate the resident by binding the endpoint. |
+| `verified` | Platform evidence binding the connected process to the expected executable, role and signing identity | Identifies the program. A script or agent can still launch it. Verification grants no authority by itself. |
+
+Use the strongest qualified check in both directions. Never trust a reported role, path or PID as proof. Linux currently assumes `uid_only`; macOS requires a race-free signing check in the [Phase 0 launch matrix](ROADMAP.md#macos-launch-matrix). Refuse a failed qualified check without downgrade. Qualify Windows separately.
+
+External access relying on Dwight's OS consent, including cached data, requires `verified` peers, OS permission, caller grants and [headless consent](CONFIGURATION.md#headless-consent). Return `unsupported_platform` when verification is unavailable and `permission_denied` for missing grants. Neither a prompt nor an MCP tool grant can confer OS access. In-app actions use the app's own authorization and OS checks.
+
+Keep development [settings, endpoint and data](CONFIGURATION.md#settings-and-local-data) separate. Start development builds explicitly. Reject release/development mismatches; use test adapters for consent and confirmation until stable development identities can be verified. No setting lowers release requirements.
 
 ## Session state and streaming
 
-| Owner | State and responsibilities |
-|---|---|
-| `dwightd` | Session and navigation stack, committed query per view, resolved layout, ranked items and stable IDs, preview content, plugin work, policy and execution |
-| `dwight-ui` | Draft input, IME composition, caret, focus, highlighted item, scroll position, rendering and animation. Moving the highlight never waits for RPC. |
+These labels describe **in-process operations and events only**. The core owns navigation, committed queries, layouts, results, previews, bindings and work cancellation. Rune owns draft text, IME composition, caret, highlight, scroll, focus and rendering.
 
-The **revision** identifies which query a response belongs to. The **sequence** orders updates within that revision. In this example, typing the final `m` makes the results for `ter` obsolete. A missing update for `term` requires a fresh snapshot.
+1. **Open and navigate.** `session.open` creates a `session_id` and active-view snapshot. `session.push`, `session.pop` and `session.set_layout` preserve stacked queries and assign a fresh `view_id` on every activation, even on return. `session.close` cancels reads and uncommitted actions. Discard a late open after dismissal.
+2. **Query.** Keep typing while opening. Submit the latest committed draft once when ready. Each committed edit increments `revision`; `session.query` carries the full text. Accept work only for the current `(session_id, view_id, revision)`. Cancel obsolete reads and uncommitted actions. Keep at most one replacement query per busy sequential provider.
+3. **Publish.** The session owner serializes merges, checking grants and source generations. Apply `view.patch` changes atomically by stable key (plugin, command, item ID), including ordering, loading state and ordered `append_text` deltas. Coalesce redraws by replacing the pending `view.snapshot` with the latest complete local snapshot. `session.snapshot` reads that state directly. Never roll back the displayed revision or drop text while coalescing.
+4. **Preview.** Render inline content immediately. After a 25 ms dwell, `preview.fetch` starts a cancellable read tied to the active identifiers, item key, generation and request ID. Discard stale or incomplete content on selection or version change.
+5. **Activate.** Phase 1a requires a fresh keypress if Enter precedes results. Phase 1b permits [pending Enter](PALETTE.md#fast-typing-and-activation) only for eligible local results after `local_complete`.
 
-![The palette discards a late patch for revision 7. When sequence 2 arrives before sequence 1 for revision 8, it pauses actions and requests a replacement snapshot.](images/search-stream.svg)
+![The session owner rejects obsolete work and publishes the latest local snapshot.](images/search-stream.svg)
 
-1. **Open and navigate.** `session.open` returns a `session_id` and a full active-view snapshot. `session.push`, `session.pop` and `session.set_layout` return a fresh snapshot with a new `view_id` and the next session-wide `event_seq` for each activation, including a return to a previous view, sharing the same `event_seq` ordering as `session.effects` so transitions cannot reorder. Preserve the prior query on the stack. `session.close` or disconnect releases the session and cancels outstanding reads.
+<a name="desktop-bridge-reverse-rpc"></a>
 
-2. **Query.** If the user types before `session.open` returns, keep the draft locally. When the matching session opens, preserve the draft and send its latest committed text once. Ignore a late open after dismissal and close the abandoned session. For each subsequent committed edit, increment `revision` within the active view and send `session.query` with the full text. The daemon rejects older revisions. The initial response is a snapshot at `sequence: 0`, possibly empty and loading. Only apply responses for the latest `(session_id, view_id, revision)`.
+## Desktop adapters
 
-3. **Update.** The daemon merges complete plugin snapshots into the active view. Each `view.patch` carries the same three identifiers, the next consecutive `sequence` and ordered operations: upsert or remove by stable item key, `append_text` keyed by item ID (for O(N) incremental streaming updates such as AI Chat turns), replace display order, or update loading, widget and error state. Keys include plugin, command and item ID. Apply each patch atomically. Ignore duplicates; on a gap, suspend actions and request `session.snapshot` (the client recovery request, distinct from the daemon's coalesced `view.snapshot` push event). The replacement snapshot includes `last_applied_sequence`; during gap recovery, ignore in-flight patches with `sequence <= snapshot.last_applied_sequence` and resume with the next sequence.
+The [policy dispatcher](PLUGINS.md#typed-host-operations) calls injected adapters in the resident process. Phase 1a uses a static allowlist for app discovery, launch and calculator `CopyText` (`ui.copy_text`). Add paste, native data reads, window operations and `ui.confirm` with their first consumers. External callers cannot register adapters or invoke adapter methods directly.
 
-4. **Preview.** After a 25 ms dwell on a lazy preview, send `preview.fetch` with the active identifiers and item key. Each `preview.chunk` also carries the originating request ID, a zero-based chunk index and a final flag. Accept only the current selection's request in order. Discard incomplete content on a gap and refetch if still selected. Inline previews render immediately.
+Check the originating desktop and target again at dispatch. Without an eligible desktop return `ui_unavailable`; never redirect to another login. Run blocking work off the input thread and schedule only short main-thread OS calls there. Never hold a session lock while awaiting an adapter.
 
-5. **Cancel and recover.** Send `$/cancelRequest` with the original JSON-RPC ID for unfinished requests. A newer revision supersedes all work for the previous one, including updates after its initial response. Cancellation is best effort; both ends discard stale output. Keep at most one pending replacement query per view while a sequential plugin is busy. Cap queued outbound data at 16 MiB per connection; coalesce pending patches into a `view.snapshot`, cancel obsolete previews and disconnect peers that cannot drain replies. On reconnect, initialize again, open a fresh session and resubmit only the current safe read. Never replay actions automatically.
-
-## Desktop bridge (reverse RPC)
-
-The `dwight-ui` connection is bidirectional JSON-RPC 2.0 over the same framed socket: the UI sends client requests and `dwightd` sends reverse RPC bridge calls back to that UI.
-
-- **Disjoint request IDs:** Partition JSON-RPC request IDs by sender prefix (e.g., `c:<n>` for client-originated requests and `d:<n>` for daemon-originated bridge calls). `$/cancelRequest` is sender-scoped to the matching ID namespace so neither side can accidentally cancel the other's calls.
-- **Bridge registration and peer verification:** During `initialize`, `dwight-ui` advertises its desktop-bridge role, active window backend, supported bridge operations and graphical-session identity (e.g., `XDG_SESSION_ID`, `WAYLAND_DISPLAY` or `DISPLAY` on Linux; Aqua session on macOS). Before accepting a desktop-bridge registration, `dwightd` verifies peer credentials where available (`LOCAL_PEERCRED` and code signature on macOS; `SO_PEERCRED` on Linux) so a stray same-user process cannot impersonate `dwight-ui` as a confirmation surface when the UI is not running.
-- **Daemon→UI bridge calls:** `ui.copy_text`, `ui.paste`, `ui.read_calendar`, `ui.read_contacts`, `ui.clipboard_query`, `ui.clipboard_update`, `ui.window_target`, `ui.window_place`, `ui.confirm`, `ui.open` and `ui.focus`.
-- **Graphical-session affinity:** Interactive UI requests bind implicitly to the originating bridge. Headless CLI and MCP requests supply graphical-session context when available so `dwightd` routes desktop calls to the matching bridge. Return `ui_unavailable` when no eligible bridge exists and `ambiguous_ui_session` when multiple bridges match with no disambiguating affinity. Never silently route desktop work to an arbitrary session.
+Use the earlier of the parent deadline and 2 s including queueing, except for [confirmation](#action-validation-and-errors). Cancel expired reads and prompts. Never start expired work. Return `timeout` for reads or definite nonexecution and `outcome_unknown` for uncertain mutations.
 
 ## Action validation and errors
 
-`action.execute` includes the session, view, revision, action ID and a target union: either an item target `(item_key, item_generation)` or a view-level target `(view_generation)` for view-wide and empty-view actions (such as `Send`, `Stop`, `New Chat`, `Create`, `Clear All` and `Pause Capture`). Increment `item_generation` when an item's action targets or values change, and `view_generation` when view-level action targets or state change, never for a position change alone. Resolve the exact displayed target again and reject stale, changed or undeclared actions before dispatch.
+**Local bindings.** On publication retain the declared action and [plugin-supplied](PLUGINS.md#view-model) opaque `target`, exact `value` and `version` where present. Local `action.execute` selects this immutable binding by session, view, revision, action ID and either `(item_key, item_generation)` or `view_generation` for view-wide and empty-view actions. The palette supplies only identifiers and validated control input. Drop obsolete bindings on replacement or departure.
 
-**Confirmation wire protocol:** Protected or destructive mutations require a single-use `confirmation_id` minted by `dwightd` and bound to the caller, operation, resolved target and arguments.
-- **Interactive desktop / CLI:** When confirmation is required, `action.execute` or `command.invoke` returns a `confirmation_required` challenge containing the `confirmation_id` and host-resolved summary (or the interactive CLI prompts locally in its terminal). Re-submitting with that `confirmation_id` revalidates the bound target, grants and generation before executing once.
-- **MCP:** `dwightd` blocks on a reverse RPC `ui.confirm` call to an eligible, peer-verified `dwight-ui` bridge, revalidates the bound target and grants upon approval, and returns `confirmation_required` without executing if no confirmation surface is reachable or the user cancels.
+Advance the relevant generation when an action, target, value, version or input contract changes. Preserve it for cosmetic changes such as moving a row. Streaming changes Copy Response's value while Stop remains bound to the same stream. Without binding fields, advance on any content change except position.
 
-Use JSON-RPC errors with a numeric `code`, display-safe `message` and `data` containing `kind` and `retryable`. Canonical `kind` values:
+Reject missing or superseded bindings with `stale_view`. Pass stored values unchanged to `execute`; if the handler cannot honor the exact target and version, return `stale_view`. External `command.invoke` resolves its own declared action from validated arguments without selecting a palette row.
 
-`unsupported_version`, `unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `ambiguous_ui_session`, `service_unavailable`, `confirmation_required`, `not_invokable`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`.
+**Concurrency and commit.** Allow concurrent reads and one `action.execute` per session. Suppress repeat activation and return `busy` for another mutation. A `cancels_stream` action always has access to cancellation only. Starting a stream settles when its handle returns.
 
-If the connection drops during a mutation, report `outcome_unknown` and let the user verify it.
+- **Before commit:** Recheck grants, availability, deadline and any revision and binding immediately before the first state-changing dispatch to an adapter, internal service or independently mutating native handler. Cancellation, dismissal, supersession, revocation or external disconnect before then prevents dispatch.
+- **After commit:** Never assume cancellation or replay work. Reauthorize subsequent operations. Retain [learning signals](SEARCH.md#learning-from-selections) only for eligible confirmed successes. If the result becomes uncertain, report `outcome_unknown` and let the user verify it.
+
+**Confirmation.** Phase 1a excludes confirmable actions. Later, resolve the exact operation, target and arguments from the [declaration](PLUGINS.md#host-requirements) and binding or invocation before calling the handler. Deny unresolved or uncovered operations. Bind approval to the requester and request contents, revalidate before dispatch and consume it once. Never prompt mid-handler.
+
+- **Desktop and MCP:** The app displays its own `ui.confirm` prompt and holds the request open. Neither agent nor adapter receives a confirmation ID. Allow four outstanding app prompts including one visible.
+- **Interactive CLI only:** `command.invoke` with `interactive_terminal: true` may receive `confirmation_challenge` with a single-use `confirmation_id`, summary and expiry. On approval resubmit the unchanged invocation with that ID and a fresh RPC ID on the same connection. Allow one challenge per connection. The flag proves neither identity nor approval. Unattended calls fail with `confirmation_required`.
+- **Expiry:** Use the earlier of 60 s or the original deadline. Resubmission never extends it. Return `confirmation_required` without an eligible confirmation surface, `cancelled` on decline or withdrawal, and `timeout` on expiry. Close prompts and invalidate approval on cancellation, requester loss, binding replacement, revocation or expiry. Ignore late approvals.
+
+Local failures are typed. On the wire use a numeric JSON-RPC `code`, display-safe `message` and `data` with `kind` and `retryable`. Canonical kinds:
+
+`unsupported_version`, `unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`.
 
 ## Action effects and navigation
 
-- Serialize navigation commits per session. Client-initiated `session.push`, `session.pop` and `session.set_layout` share the same consecutive session-wide `event_seq` as `session.effects` so transitions cannot reorder. A successful interactive action returns data and an `effect_id` when effects were accepted. Deliver the effects once via `session.effects` with that ID, the next `event_seq`, source view and revision, ordered effects and, for navigation or refresh, the resulting full snapshot. Send this event before patches for the new view. The client never independently applies the raw plugin outcome.
+The session owner serializes transitions. Validate all effects against the current source view and revision, then apply `session.effects` once with any destination snapshot. Allow a toast followed by at most one final `PushView`, `PopView`, `SetLayout`, `Refresh` or `CloseOverlay`. Refresh creates a new activation. Reject invalid destinations and discard stale effects. Report completed OS work separately.
 
-- Validate the whole effect list before committing. Allow at most one `PushView`, `PopView`, `SetLayout`, `Refresh` or `CloseOverlay`, placed last. A toast may precede it. A refresh issues a new activation. Reject invalid destinations and never apply navigation or close to a superseded source view. Report any already-completed OS operation separately.
-
-- Ignore duplicate events. On a gap, fetch `session.snapshot`, including the current `event_seq`, and restore authoritative state without replaying transient effects. When the client initiates a transition, buffer edits made after dispatch. On success, apply those edits to the destination's initial text and send one full `session.query` with the new `view_id`; on failure, apply them to the original view. For `CloseOverlay`, discard the buffer. Cancel pending activation on any transition.
+Cancel pending activation on transition. Buffer edits while navigation is pending. Apply them to the destination on success or the original view on failure and submit one `session.query`. On dismissal discard the buffer.

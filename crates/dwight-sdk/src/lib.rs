@@ -10,7 +10,7 @@ pub use stdio::serve;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
-/// Handlers may be called directly by the daemon or through the stdio adapter.
+/// Handlers may be called directly by the core or through the stdio adapter.
 /// Keep IDs stable across queries and report errors suitable for the caller to see.
 #[async_trait]
 pub trait Plugin: Send + Sync {

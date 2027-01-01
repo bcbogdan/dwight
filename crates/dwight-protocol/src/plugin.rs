@@ -1,4 +1,4 @@
-//! Plugin protocol types shared between `dwightd` and native Rust plugins.
+//! Plugin protocol types shared between `dwight-core` and native Rust plugins.
 
 use crate::view::LayoutMode;
 use serde::{Deserialize, Serialize};

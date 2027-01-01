@@ -2,7 +2,7 @@
 
 [Plugin specs](README.md) · Experimental SDK v1 · `example.hello`
 
-Filter three greetings with `HOL`, preview **Hola**, then choose it. The [integration test](../../examples/hello/tests/plugin.rs) plays the role of the host. It checks that calling Rust directly and running an executable return identical data. No running daemon, palette or desktop is needed.
+Filter three greetings with `HOL`, preview **Hola**, then choose it. The [integration test](../../examples/hello/tests/plugin.rs) plays the role of the host. It checks that calling Rust directly and running an executable return identical data. No desktop session is needed.
 
 ```sh
 cargo test -p dwight-plugin-hello --locked
@@ -41,7 +41,9 @@ Hello has no mutable session state. The same stable IDs (`en`, `es`, `fr`) work 
 }
 ```
 
-Prefix the UTF-8 body with its byte length as a four-byte big-endian integer. Read the reply the same way and match its `id`. Reserve stdout for frames. The [v1 protocol](../../crates/dwight-protocol/src/lib.rs) has no `invoke`, host calls or cancellation. [Phase 2](../ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) covers the v2 port.
+Prefix the UTF-8 body with its byte length as a four-byte big-endian integer. Read the reply the same way and match its `id`. Reserve stdout for frames. The [v1 protocol](../../crates/dwight-protocol/src/plugin.rs) has no `invoke`, host calls or cancellation. [Phase 2](../ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) covers the v2 port.
+
+The [wire compatibility test](../../examples/hello/tests/plugin.rs) sends fixed JSON with `args` omitted and an unknown optional query field. It checks full query, preview and execution replies against literal examples, including omitted defaults. This catches changes that would otherwise affect both sides of the Rust comparison together.
 
 ## Failure cases
 
@@ -69,4 +71,4 @@ One headless Linux run at `8ecf343` used `cargo build --release --locked -p dwig
 | Query | 0.192 ms | 0.342 ms | 0 |
 | Query through choose | 0.577 ms | 0.999 ms | 0 |
 
-All 100 recovery pairs returned `-32000` for the missing token followed by the expected `es` preview. These observations cover v1 stdio on this machine only. They exclude startup, the daemon, desktop rendering and user input.
+All 100 recovery pairs returned `-32000` for the missing token followed by the expected `es` preview. These observations cover v1 stdio on this machine only. They exclude startup, the core, desktop rendering and user input.

@@ -36,7 +36,7 @@
     <rect x="240.5" y="234" width="205" height="44" rx="8" fill="#201b3e" stroke="#7762b2" stroke-dasharray="4 3" />
     <text x="343" y="260" fill="#f1f5f9" font-size="14" font-weight="500">Identical text in buffer?</text>
     <rect x="34.5" y="334" width="209" height="44" rx="8" fill="#201b3e" stroke="#7762b2" stroke-dasharray="4 3" />
-    <text x="139" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Space or unpinned entry?</text>
+    <text x="139" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Fits while keeping pins?</text>
     <rect x="273.5" y="334" width="208" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="377.5" y="360" fill="#f1f5f9" font-size="14" font-weight="500">Move existing entry first</text>
     <rect x="34" y="434" width="202" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />

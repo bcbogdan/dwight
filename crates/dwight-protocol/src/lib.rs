@@ -1,4 +1,4 @@
-//! Data shared by Dwight clients, the daemon, and native Rust plugins.
+//! Data shared by Dwight clients, the core, and native Rust plugins.
 
 pub mod plugin;
 pub mod view;

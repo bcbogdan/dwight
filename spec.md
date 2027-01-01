@@ -1,31 +1,37 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.11** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.13** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
-**Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The daemon, clients, built-in modules, configuration, SDK v2 and performance targets are planned.
+**Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, shared core, CLI, MCP adapter, built-ins and SDK v2 are planned.
 
 ## 1. Vision & Design Philosophy
 
 Dwight is a keyboard-first desktop command palette in Rust. On macOS, press **⌘ Space** in place of Spotlight, type a few characters and launch an app, preview a file or copy a calculation. The [CLI](docs/CLI.md) and [MCP adapter](docs/MCP.md) will share the same commands where policy permits.
 
-One local daemon owns search and permissions. A native [Rune](https://github.com/anomalyco/rune) client adapts the layout to the task, from a single search field to a file browser with live previews. Built-in and custom [Rust plugins](docs/PLUGINS.md) share one contract so people can extend Dwight without recompiling the daemon.
+One resident desktop app embeds `dwight-core`, a Rust library for search, sessions and policy. Only the desktop UI depends on [Rune](https://github.com/anomalyco/rune). Built-ins and [custom Rust plugins](docs/PLUGINS.md) share a view and action model. Custom plugins run as native executables.
 
-## 2. Client–Server Architecture & Monorepo Structure
+<a name="2-clientserver-architecture--monorepo-structure"></a>
+
+## 2. Resident desktop architecture and workspace
 
 ### 2.1 High-Level System Architecture
 
-![The Rune palette, CLI and MCP adapter share a local daemon that manages search, permissions, plugins and OS adapters.](docs/images/architecture.svg)
+![The Rune palette calls the embedded core directly. CLI and MCP clients use a control socket for live state. Native plugins run as child processes.](docs/images/architecture.svg)
 
-[See how the three clients share `dwightd`](docs/ARCHITECTURE.md#three-clients-one-daemon), including a calculation with and without a desktop.
+The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps one warm catalog and index when the palette is hidden. Quitting stops live search and automation. Pure calculations still work from the CLI, including over SSH.
 
-The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette) while the daemon connects. The daemon searches in-memory snapshots and keeps the previous index available [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
+The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette). Each edit starts a local search against in-memory snapshots. The previous index stays searchable [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
 
-### 2.2 Daemon & Transport Specification (`dwightd`)
+<a name="22-daemon--transport-specification-dwightd"></a>
 
-[Startup and recovery](docs/ARCHITECTURE.md#startup-and-recovery) · [Client RPC](docs/PROTOCOL.md) · [Action validation and errors](docs/PROTOCOL.md#action-validation-and-errors)
+### 2.2 Local sessions and external control
+
+[Startup and recovery](docs/ARCHITECTURE.md#startup-and-recovery) · [Control API](docs/PROTOCOL.md) · [Action validation and errors](docs/PROTOCOL.md#action-validation-and-errors)
+
+Verify the [macOS launch and permission matrix](docs/ROADMAP.md#macos-launch-matrix) before relying on OS grants. The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to the exact result shown and performs Copy through a local desktop adapter.
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
-- <a name="session-state-and-streaming"></a>[Session state and streaming](docs/PROTOCOL.md#session-state-and-streaming): how clients discard stale results.
+- <a name="session-state-and-streaming"></a>[Session state and streaming](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
 - <a name="action-effects-and-navigation"></a>[Action effects and navigation](docs/PROTOCOL.md#action-effects-and-navigation): how a view changes after an action.
 
 ### 2.3 Monorepo Layout (Rust Cargo Workspace)
@@ -80,7 +86,7 @@ The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette
 
 ### 4.3 Plugin-Controlled Layout Resolution
 
-[How the daemon resolves layouts](docs/PALETTE.md#layout-resolution) from plugin defaults, saved preferences and explicit requests.
+[How the core resolves layouts](docs/PALETTE.md#layout-resolution) from plugin defaults, saved preferences and explicit requests.
 
 ## 5. Core & First-Party Feature Modules
 

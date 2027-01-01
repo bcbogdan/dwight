@@ -278,14 +278,14 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 | State | Appearance and copy | `Enter` |
 | :--- | :--- | :--- |
-| Connecting | Draft and caret stay live; footer: “Connecting…” | Keep the draft; ask for another press when results arrive |
-| Searching, no rows | “Searching…”; no fake result rows | [Pending rule](../docs/PALETTE.md#fast-typing-and-activation) applies for 100 ms |
+| Opening session | Draft and caret stay live; footer: “Opening…” | Keep the draft; ask for another press when results arrive |
+| Searching, no rows | “Searching…”; no fake result rows | Phase 1a requires a fresh press. From 1b, the [pending rule](../docs/PALETTE.md#fast-typing-and-activation) applies for 100 ms |
 | Updating, old rows visible | Debounce by ~50–100 ms to avoid 60–120 Hz flicker during typing, then dim old rows to `text_dim`, remove highlight and ivory key, and show footer “Updating…” | Blocked immediately on edit; old rows cannot run |
 | Pending `Enter` expired | Highlight the new top result; footer: “Press Enter to run” | Runs the highlighted result |
 | No matches | “No matches for ‘query’”; list permitted fallback actions below | Runs a highlighted fallback, otherwise nothing |
 | Partial failure | Keep valid rows; add “File Search didn’t respond” and **Retry** | Runs the highlighted valid result |
 | Permission denied | Name the blocked action and permission; offer **Copy instead** or **Open Settings** | Activates only the focused button |
-| Reconnecting | Keep the draft; dim old rows; footer: “Reconnecting…” | Nothing until current results return |
+| Retrying a failed read | Keep the draft; dim old rows; footer: “Retrying…” | Nothing until current results return |
 | Shortcut conflict | Explain that Spotlight uses `⌘Space`; offer **Retry**, **Change shortcut** and **Skip** | Activates the focused button |
 | Confirmation | Modal dialog described in §4.5 | Activates the focused button, initially Cancel |
 | Modal Normal, no matches | Footer `NORMAL`; ring around empty results | Nothing |

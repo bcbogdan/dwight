@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · Planned
 
-Change a setting, join a meeting, insert a symbol or find a contact from the palette. The daemon checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
+Change a setting, join a meeting, insert a symbol or find a contact from the palette. The core checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
 
 ## System Commands
 
@@ -29,7 +29,7 @@ Open My Schedule or join the next meeting from a [Root Search widget](SEARCH.md#
 - **Default Layout:** `list` (agenda grouped by Today / Tomorrow / Upcoming); `preview` shows full event notes, attendees, status, and meeting link.
 - **Supported Layouts:** `list`, `preview`, `compact`
 - **Capabilities:** `os:calendar:read`, `os:open`, `clipboard:write`, `fs:read` (local ICS), `network:calendar` (remote ICS/CalDAV).
-- **Features:** Native OS calendar bridge (EventKit on macOS, ICS/CalDAV cross-platform), automatic conference link extraction (Zoom, Meet, Teams, Webex, custom regex), and optional **Root Search Widget** showing the next upcoming event with one-keystroke join.
+- **Features:** Native OS calendar adapter (EventKit on macOS, ICS/CalDAV cross-platform), automatic conference link extraction (Zoom, Meet, Teams, Webex, custom regex), and optional **Root Search Widget** showing the next upcoming event with one-keystroke join.
 - **Actions:** Join Meeting (`Enter`), Open in Calendar, Copy Meeting Link, Copy Summary.
 - **CLI / MCP:** `dwight run calendar:today --json` · `dwight_calendar_agenda` + resource `dwight://calendar/today`.
 

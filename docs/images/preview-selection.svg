@@ -22,8 +22,8 @@
   <text x="144" y="58" class="title">Palette</text>
   <text x="144" y="85" class="note" style="fill:#67e8f9">dwight-ui</text>
   <rect x="696" y="24" width="240" height="76" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
-  <text x="816" y="58" class="title">Daemon</text>
-  <text x="816" y="85" class="note" style="fill:#6ee7b7">dwightd</text>
+  <text x="816" y="58" class="title">Core</text>
+  <text x="816" y="85" class="note" style="fill:#6ee7b7">dwight-core</text>
   <text x="480" y="57" class="title">Lazy file previews</text>
   <text x="480" y="84" class="note">Selection moves from A to B</text>
   <g stroke="#677d9b" stroke-width="2" stroke-dasharray="5 6">
@@ -36,7 +36,7 @@
   <text x="888" y="160" class="tag" style="fill:#6ee7b7">Read A</text>
   <circle cx="144" cy="214" r="4" fill="#67e8f9"/>
   <path d="M144 214H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="202" class="note">Selection moves to B  ·  $/cancelRequest  #41</text>
+  <text x="480" y="202" class="note">Selection moves to B  ·  cancel local read #41</text>
   <text x="888" y="219" class="tag" style="fill:#fcd38b">Cancel A</text>
   <circle cx="144" cy="273" r="4" fill="#67e8f9"/>
   <path d="M144 273H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
