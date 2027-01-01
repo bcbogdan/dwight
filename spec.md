@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.15** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.16** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, shared core, CLI, MCP adapter, built-ins and SDK v2 are planned.
 
@@ -95,7 +95,7 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 ### 5.1 Root Search & App Launcher
 
-<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) ranks commands, answers and files alongside <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[installed apps](docs/SEARCH.md#app-launcher).
+<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) indexes plugin commands and published items, then ranks matches alongside live answers. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions. Typing searches the index without calling App Launcher.
 
 Local matches appear before slow providers finish. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
 
@@ -115,7 +115,6 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 
 - <a name="a-calendar--my-schedule-pluginscalendar--builtincalendar"></a>[Calendar](docs/UTILITIES.md#calendar): inspect an event or join the next meeting.
 - <a name="b-emoji--symbol-picker-pluginsemoji-picker--builtinemoji-picker"></a>[Emoji and symbols](docs/UTILITIES.md#emoji-and-symbols): find a character by name or shortcode.
-- <a name="c-contacts-pluginscontacts--builtincontacts"></a>[Contacts](docs/UTILITIES.md#contacts): look up a person and copy a field.
 
 **Desktop access:** The following features initially require the [desktop client](docs/DESKTOP.md). The CLI and MCP adapter cannot discover or invoke them.
 

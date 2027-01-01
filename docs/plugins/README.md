@@ -17,7 +17,6 @@ Each spec follows a task from the user's first input to the result, including wh
 | [System Commands](SYSTEM-COMMANDS.md) | Adjust audio or confirm a power action | [Authorized commands](SYSTEM-COMMANDS.md#terminal-and-agent-access) | Phase 4 |
 | [Window Management](WINDOW-MANAGEMENT.md) | Move a window between displays and restore it | None | Phase 4 |
 | [Calendar](CALENDAR.md) | Read an agenda and join the right meeting | [Read agenda](CALENDAR.md#read-from-a-terminal-or-agent) | Phase 5 |
-| [Contacts](CONTACTS.md) | Find a person and choose a phone number or address | [Scoped lookup](CONTACTS.md#search-from-a-terminal-or-agent) | Phase 5 |
 | [Emoji and symbols](EMOJI-PICKER.md) | Choose a character or variant and insert it | [No dedicated command specified](EMOJI-PICKER.md#availability-and-recovery) | Phase 5 |
 | [GIF Picker](GIF-PICKER.md) | Find a local favorite or search an approved provider and copy a GIF | None | Phase 5 |
 | [Clipboard History](CLIPBOARD-HISTORY.md) | Capture eligible text, pin an entry and reuse it | None | Phase 5 |
@@ -38,7 +37,7 @@ Take the [Calculator](CALCULATOR.md). Typing `32% of 540` asks for a view. Press
 3. **The host authorizes work.** The core retains the [action binding](../PROTOCOL.md#action-validation-and-errors) for the displayed result. For Copy, `execute` requests `CopyText` with that value. The core checks `clipboard:write` and routes it to the originating desktop. Only an acknowledgement establishes success. [OS ownership](../ARCHITECTURE.md#os-ownership) differs by operation.
 4. **The client sees the outcome.** The core merges current reads and sends [accepted effects](../PROTOCOL.md#action-effects-and-navigation) once. A failed copy leaves the answer visible. CLI and MCP callers get validated data or an error.
 
-The [SDK](../PLUGINS.md#typed-host-operations) exposes general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage). Built-ins can also use private services such as the file index and chat engine. All host calls pass through the same policy checks. App Launcher uses the core catalog directly. Its `@builtin` ID remains stable.
+The [SDK](../PLUGINS.md#typed-host-operations) exposes general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage). Built-ins can also use private services such as the file index and chat engine. All host calls pass through the same policy checks. [App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes a catalog for the core to index. Its `execute` handler receives the selected installation only when the user acts.
 
 ## Reading the performance targets
 

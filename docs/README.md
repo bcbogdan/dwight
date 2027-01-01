@@ -20,7 +20,6 @@ For visual examples, see the [design system](../design/dwight-ui-design.md) or o
 | Change audio output, adjust brightness or lock the screen | [System Commands](UTILITIES.md#system-commands) |
 | Check my schedule or join a meeting | [Calendar](UTILITIES.md#calendar) |
 | Find and insert a character | [Emoji and symbols](UTILITIES.md#emoji-and-symbols) |
-| Look up a phone number or copy an email address | [Contacts](UTILITIES.md#contacts) |
 
 ### Desktop only
 
@@ -50,7 +49,7 @@ Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; 
 
 ## Building Dwight
 
-`dwight-core` owns Root Search, the app catalog, routing and policy. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
+`dwight-core` owns Root Search, indexing, routing and policy. [App Launcher](plugins/APP-LAUNCHER.md) supplies the app catalog. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
 
 - [Rust plugin SDK](PLUGINS.md): compare the current v1 API with proposed v2 handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.

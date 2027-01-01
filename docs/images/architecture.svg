@@ -78,7 +78,7 @@
   <text x="176" y="387" class="title">Sessions</text>
   <text x="176" y="416">Snapshots and bindings</text>
   <text x="480" y="387" class="title">Search</text>
-  <text x="480" y="416">App Launcher and ranking</text>
+  <text x="480" y="416">Index and rank plugin results</text>
   <text x="784" y="387" class="title">Plugin host</text>
   <text x="784" y="416">Check grants and run actions</text>
 
@@ -103,13 +103,13 @@
       <line x1="707" x2="707" y1="556" y2="562"/>
     </g>
   </g>
-  <text class="title" x="195" y="556">Built-in modules</text>
+  <text class="title" x="195" y="556">Built-in plugins</text>
   <text class="title" x="499" y="556">Custom plugins</text>
   <text class="title" x="803" y="556">OS adapters</text>
   <text x="176" y="585" style="fill:#c4b5fd">In-process Rust modules</text>
   <text x="480" y="585" style="fill:#c4b5fd">Native Rust executables</text>
   <text x="784" y="585" class="code" style="fill:#fcd38b">dwight-os</text>
-  <text x="176" y="611">Calculator, files, calendar</text>
+  <text x="176" y="611">App Launcher, Calculator</text>
   <text x="480" y="611">Dwight SDK over stdio</text>
   <text x="784" y="611">Apps, files and system controls</text>
 </svg>

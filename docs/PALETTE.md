@@ -184,7 +184,7 @@ This two-pane layout takes inspiration from Telescope. Search results appear on 
 
 - **Dimensions:** ~1040px × 620px ([responsive](#responsive-sizing)), configurable split ratio (default `40% / 60%`).
 - **Native Preview Renderers (in `dwight-ui`):** Syntax-highlighted code (Tree-sitter / Syntect), rendered Markdown, GPU-textured images, PDF page previews, structured metadata cards, directory summaries, and archive manifests.
-- **Best For:** File Search (filename & grep), Contacts, Calendar event detail, Git/Doc plugins.
+- **Best For:** File Search (filename & grep), Calendar event detail, Git/Doc plugins.
 
 ### Miller
 

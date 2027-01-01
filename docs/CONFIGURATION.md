@@ -30,7 +30,7 @@ Keep [File Manager](DESKTOP.md#file-manager) selections and pending operations o
 
 ### Headless consent
 
-When access depends on [Dwight's OS consent](ARCHITECTURE.md#os-ownership), require a separate local approval for each caller context (`cli` or `mcp`) and data class (`contacts`, `calendar` or `protected_files`). Store it as `headless_consent.<context>.<class>` in local approval state, default `false`. Only the desktop settings flow can grant it. Never read it from `config.toml`. Explain that other software can launch the approved client.
+When access depends on [Dwight's OS consent](ARCHITECTURE.md#os-ownership), require a separate local approval for each caller context (`cli` or `mcp`) and data class (`calendar` or `protected_files`). Store it as `headless_consent.<context>.<class>` in local approval state, default `false`. Only the desktop settings flow can grant it. Never read it from `config.toml`. Explain that other software can launch the approved client.
 
 Check this grant before discovery, lookup and delivery, including cached rows, counts and previews. Revocation cancels pending reads and removes affected results immediately. Existing tool, field, calendar and root restrictions still apply. Keep all other uses of Dwight's OS consent unavailable to headless clients until separately specified.
 
@@ -60,7 +60,6 @@ allowed_actions = []
 allowed_plugin_commands = []
 file_roots = []
 calendar_ids = []
-contact_fields = []
 denied_capabilities = ["system:power", "fs:trash", "shell:exec"]
 
 [plugins."@builtin/file-search"]
@@ -74,8 +73,8 @@ exclude = ["node_modules", ".git", "target"]
 default_layout = "preview"
 trigger_prefix = "f "
 
-[plugins."@builtin/contacts"]
-enabled = false                         # Any built-in plugin can be turned off cleanly
+[plugins."@builtin/app-launcher"]
+enabled = true                          # Disable to stop discovery and remove app results
 
 [plugins."@builtin/clipboard-history"]
 enabled = false

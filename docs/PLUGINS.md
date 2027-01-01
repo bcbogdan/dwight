@@ -23,11 +23,13 @@ Three kinds of code emit the same declarative `View` and action model:
 
 | Kind | Examples | Privileged work |
 |---|---|---|
-| Core module in `dwight-core` | Root Search, app catalog and launch | [Internal services](#typed-host-operations) |
-| In-process built-in | Calculator implements `Plugin` first. Stateful modules can use internal handlers. | Public host operations, plus internal services when needed |
+| Core in `dwight-core` | Root Search, command registry, matching and ranking | Authorizes and routes operations |
+| In-process built-in | App Launcher and Calculator implement `Plugin` in 1a | Public host operations, plus [internal services](#typed-host-operations) when needed |
 | Custom plugin, a native executable | Hello | Public host operations only |
 
-Calculator is the first consumer of the v2 contract and the only v2 `Plugin` in Phase 1a. The core app catalog keeps the `@builtin/app-launcher` command and action IDs so grants, CLI shorthand and stored references stay stable. Custom plugins ship as native Rust executables per OS and architecture. The current Hello entry point calls `dwight_sdk::serve(plugin).await`; v2 executables will call `dwight_sdk::v2::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
+`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) produces a live answer. Both handle their own `execute` calls. Keep the existing `@builtin/app-launcher:open:launch` ID for grants, CLI shorthand and stored references.
+
+Custom plugins ship as native Rust executables per OS and architecture. The current Hello entry point calls `dwight_sdk::serve(plugin).await`; v2 executables will call `dwight_sdk::v2::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
 
 Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and protocol negotiation. Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
 
@@ -37,14 +39,14 @@ Keep `dwight_sdk::ui`, the v1 trait signatures, serialized types and `serve` beh
 
 | Phase | First required v2 surface |
 |---|---|
-| 1a | Linked Calculator only. `query` returns a hero or no answer; `execute` receives the bound Copy value and awaits `CopyText`; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
+| 1a | Linked App Launcher and Calculator. `execute` receives a versioned installation or exact Copy value. Calculator `query` returns a hero or no answer; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
 | 1b | Secondary actions, Paste and the resident command dispatcher. The CLI control protocol evolves independently of plugin stdio. |
 | 2 | Negotiate native v2 over stdio. Run a second Hello implementation through both v2 paths while keeping the v1 fixtures. |
 | 3 | Add negotiated previews, filters and pagination. |
 
 `dwight_protocol::v2` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::v2::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately. The v1 boxed error and its wire mapping stay unchanged.
 
-**Compatibility gate:** In one workspace run the v1 fixed-wire test, the original Hello parity test and the linked v2 [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic). Phase 1a needs no v2 wire codec or child supervisor.
+**Compatibility gate:** In one workspace run the v1 fixed-wire test, the original Hello parity test, the linked v2 [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) and [App Launcher publication and activation tests](plugins/APP-LAUNCHER.md#acceptance-cases). Phase 1a needs no v2 wire codec or child supervisor.
 
 ## Commands, views and host operations
 
@@ -100,13 +102,14 @@ Every privileged operation Dwight performs for a module enters one **policy disp
 
 | Service | Required capability | Success result |
 |---|---|---|
-| `ListApps` | `os:apps:read` | Scoped catalog of stable app IDs and metadata |
-| `LaunchApp { app_id }` | `os:apps:launch` | [Submission status and app ID](plugins/APP-LAUNCHER.md#launch-handoff); completion and focus observed separately |
-| `RevealApp { app_id }` | `os:open` plus grants for the resolved installation | File manager accepted the selection request (1b) |
+| `ListApps`, `WatchApps` | `os:apps:read` | Scoped installation records and a cancellable change stream for App Launcher |
+| `PublishCatalog` | Registered linked source and current read grants | [Atomic replacement](CORE-DATA-MODEL.md#app-catalog) of that command's searchable items |
+| `LaunchApp { app_id, version }` | `os:apps:launch` and exact resolved binding | [Submission status and app ID](plugins/APP-LAUNCHER.md#launch-handoff); completion and focus observed separately |
+| `RevealApp { app_id, version }` | `os:open` plus grants for the resolved installation | File manager accepted the selection request (1b) |
 | `PublishMetadata` | Module-scoped; desktop only | Replaces the module's [internal metadata snapshot](#host-requirements) |
 | `ListDirectory`, `ResolveFileSelection`, `ReadFilePreview` | `fs:read` for live reads; `fs:index` permits resolving indexed selections only | [Directory page, versioned selection or preview](plugins/FILE-MANAGER.md#shared-file-services) |
 | `PlanFileOperation`, `ApplyFileOperation` | Check source and destination scope, `fs:write` or `fs:trash` and [operation-specific grants](plugins/FILE-MANAGER.md#review-and-apply-changes) | Immutable plan or per-entry report; confirm destructive actions before applying |
-| `ReadCalendar`, `ReadContacts` | `os:calendar:read` or `os:contacts:read`, respectively | Scoped records (with push-down query/field filtering) |
+| `ReadCalendar` | `os:calendar:read` | Scoped events from approved calendars |
 | `ListClipboardEntries`, `ReadClipboardEntry`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Filtered rows, one versioned entry or local-change confirmation; no clipboard write |
 | `GetWindowTarget`, `PlaceWindow` | `os:windows:read`; placement also requires `os:windows:manage` | Opaque target reference or applied bounds |
 | `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Local chat session's stream handle (`request_id`) returned immediately, or cancellation acknowledgement |
@@ -117,10 +120,10 @@ The host resolves [confirmation](PROTOCOL.md#action-validation-and-errors) from 
 
 ### Phase 1 acceptance examples
 
-Phase 1a uses linked v2 Calculator handlers and a core app catalog. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
+Phase 1a uses linked v2 handlers for Calculator and App Launcher. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
 
 1. `dwight calc "32% of 540" --json` calls the linked evaluator directly. `dwight_calculate` invokes `@builtin/calculator:calculate` through the resident. Both return `{"value":172.8}` without touching the clipboard. The palette renders a hero whose `copy` action carries `value = "172.8"`. On `Enter`, `execute` awaits the local `CopyText` acknowledgement before dismissal and focus restoration. A denied copy keeps the answer visible.
-2. Searching `term` selects an installation in the core catalog. `Enter` executes `@builtin/app-launcher:open:launch` with `os:apps:launch`. Dismiss when `LaunchApp` submits to the OS. An immediate refusal keeps the palette open. From 1b, [CLI launch](plugins/APP-LAUNCHER.md#terminal-and-mcp) resolves the exact installation before using the same dispatcher.
+2. Searching `term` matches App Launcher's published items in the core index. `Enter` calls the plugin's `execute` with the exact ID and version. The dispatcher checks `os:apps:launch` for `LaunchApp`. Dismiss on OS submission. An immediate refusal keeps the palette open. From 1b, [CLI launch](plugins/APP-LAUNCHER.md#terminal-and-mcp) resolves the exact installation before using the same dispatcher.
 
 ## Native transport and example
 
@@ -147,7 +150,7 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 - **Discovery:** Load `plugin.toml` and the platform-specific executable from the [local data directory](CONFIGURATION.md#settings-and-local-data). Reject duplicate IDs, external claims to `@builtin/` or `@core/` IDs, unsupported protocol versions and invalid schemas.
 - **Registration:** A command declares a unique name within its plugin, title, kind and capability requirements. View commands declare layouts and may register a [root provider](SEARCH.md#root-search). Only an invokable command with valid schemas and `expose_to_mcp = true` is eligible for [MCP publication](MCP.md#authorization-and-confirmation).
 - **Pure calculation:** Only a linked built-in invocation with no capabilities or `invoke_action` may declare `pure = true`. The CLI runs pure inputs directly with no host handle, desktop, stored state or network. From Phase 1b classify rate-dependent inputs before evaluation and route them to the resident (`service_unavailable` if absent, `rates_unavailable` if the cache lacks the rate). MCP always uses the resident.
-- **Catalog metadata:** Index installed apps in the core and static command metadata from manifests. There is no `catalog` query scope. Snippets and Quicklinks publish complete, versioned snapshots of opted-in IDs, titles and keywords at startup and after each committed edit. The core swaps snapshots atomically and matches locally without forwarding queries. Exclude these snapshots from CLI and MCP. Custom plugins contribute manifest metadata only.
+- **Catalog metadata:** Index static command metadata from manifests. A linked plugin may also register a private catalog source with the core. Publication is independent of `query`; there is no `catalog` query scope. App Launcher supplies actionable rows. Snippets and Quicklinks supply desktop-only metadata for opted-in entries. The host sets each source's scope. Native plugins contribute manifest metadata and explicitly authorized live results; they cannot publish catalogs over stdio.
 - **Action policy:** Declare each action's ID, title, capabilities, `destructive`, `headless`, `allow_pending_enter` and `cancels_stream` flags and, where required, a confirmation description. The host decides [confirmation](PROTOCOL.md#action-validation-and-errors) from this declaration before the handler runs. A `cancels_stream` action may call only cancellation operations and is admitted while another action is in flight. Rows reference registered actions by ID. Reject undeclared IDs, unauthorized parameters and capabilities outside the plugin's declared permissions. The host can require stronger checks than the manifest. Pending Enter is restricted to the built-in app launcher’s `launch` and calculator’s `copy` actions and is disabled whenever confirmation is required. Display the host-resolved target and arguments in confirmations.
 - **Capabilities:** Use the [capability names in each feature guide](README.md#permissions) for built-in operations. Reserve `shell:exec` for explicit process execution and `network` for general network access. Scoped grants such as `network:rates` and `network:calendar` authorize only their named integrations. Reject unknown capability names during registration. No capability is granted merely by declaring it.
 - **Trust:** A native child runs with the user's OS privileges. Assume it may exercise the app's OS consent, warn on approval and disable native hosting until [Phase 2](ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) verifies attribution and launch integrity. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval, except executable rebuilds in explicit local development mode. Manifest changes always require approval. Stop the old process and revoke grants on expiry. An empty permission list does not sandbox a process.

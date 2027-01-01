@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · Planned
 
-Change a setting, join a meeting, insert a symbol or find a contact from the palette. The core checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
+Change a setting, join a meeting or insert a symbol from the palette. The core checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
 
 ## System Commands
 
@@ -44,16 +44,3 @@ Find a character by name or shortcode and [paste it into the original window](PA
 - **Capabilities:** `clipboard:read`, `clipboard:write`, `os:paste`.
 - **Features:** Fuzzy search across Unicode names, CLDR keywords, shortcodes (`:rocket:`), math/arrow/currency symbols, skin tone preference, and frequently used pinning.
 - **Actions:** Paste into Active App (`Enter`), Copy Character (`Shift+Enter`), Copy Shortcode, Copy Codepoint, Pin Favorite.
-
-## Contacts
-
-Search for a person and choose which field to copy. [Live Root Search](SEARCH.md#root-search) requires permission before sending text to Contacts.
-
-`plugins/contacts` — `@builtin/contacts` · [Plugin spec](plugins/CONTACTS.md)
-
-- **Default Layout:** `preview` (left: searchable contact list; right: structured contact card with avatar/initials, organization, phone numbers, emails, addresses, quick actions).
-- **Supported Layouts:** `preview`, `list`, `compact`
-- **Capabilities:** `os:contacts:read`, `clipboard:write`, `os:open`.
-- **Root Search Integration:** Surfaces matching contacts inline in `compact` Root Search; `Enter` opens the contact card in `preview` (or copies primary email if configured).
-- **Actions:** Copy Email, Copy Phone, Compose Email (`mailto:`), Call/Message, Open in Native Contacts App.
-- **CLI / MCP:** `dwight run contacts:search "Alex" --json` · `dwight_contacts_search`.

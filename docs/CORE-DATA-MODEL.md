@@ -15,7 +15,7 @@ Each boundary has its own types. Convert once at the edge. Never use a wire or d
 | Data | Lives in | Meets the core | Status |
 |---|---|---|---|
 | Plugin v1 | `dwight-protocol`, `dwight-sdk`, builders in `dwight_sdk::ui` | Never. Only the [Hello fixture](plugins/HELLO.md) uses it. Provide no conversion from the flat v1 `View`. | Today |
-| Plugin v2 | `dwight_protocol::v2` (data), `dwight_sdk::v2` (trait, `Context`), `dwight_sdk::v2::ui` (builders) | `normalize` turns a v2 `View` into core rows and bindings. `execute` receives the binding's original strings. | 1a: linked Calculator, no codec |
+| Plugin v2 | `dwight_protocol::v2` (data), `dwight_sdk::v2` (trait, `Context`), `dwight_sdk::v2::ui` (builders) | Normalize catalog items and live views to rows and bindings. `execute` receives the binding's original strings. | 1a: linked App Launcher and Calculator, no codec |
 | Domain | `dwight-core` | The types below. Process-local IDs do not implement `Serialize`. | 1a |
 | Desktop adapters | Traits in `dwight-core`, implemented by `dwight-os` and `dwight-ui` | Plain requests and results. No Rune types, window handles or OS objects. | 1a: apps and clipboard |
 | Persisted | `history.sqlite3` in [local data](CONFIGURATION.md#settings-and-local-data) | The history owner loads and writes [ranking rows](#ranking-history). `config.toml` arrives as validated settings. | 1a |
@@ -32,25 +32,25 @@ Stable IDs name something across restarts. Process-local IDs name one occurrence
 | `CommandId` | `@builtin/app-launcher:open` | Parsed [canonical ID](CLI.md#command-and-action-ids) |
 | `ItemKey` | (`@builtin/app-launcher:open`, `mac-7f3a…`) | Command plus item ID. Survives reordering and restarts. |
 | `ActionName` | `launch` | Resolved within the item's command, giving `@builtin/app-launcher:open:launch` |
-| `AppId` | `mac-7f3a…` | One installation at one location. Also its item ID. |
-| `InstallVersion` | opaque | The bundle observed at that location. Compare for equality only. |
+| `SourceId` | 3 | One registration of a catalog producer, invalidated on disable |
 | `SessionId`, `ViewId` | 9, 31 | One opening; one activation of a view |
 | `Revision` | 4 | One committed edit in that view |
 | `JobId` | 62 | One provider attempt, including a replacement within the same revision |
 | `ItemGeneration` | 12 | One executable meaning of a row |
-| `CatalogGeneration` | 8 | One published app catalog |
+| `CatalogGeneration` | 8 | One accepted snapshot of a registered source |
 | `OperationId` | 57 | One activation attempt, including completion after the session closes |
 | `HistoryEpoch` | 2 | Period between clears or changes to history settings |
 
 Use distinct Rust newtypes over increasing `u64` counters. Never reuse a session, view, job or operation ID within a process. Scope revisions to a view and item generations to a session. A new view starts at revision zero.
 
-**App IDs.** `dwight-os` derives `AppId` from the [bundle ID and canonical installation URL](plugins/APP-LAUNCHER.md#macos-catalog). *Proposed:* `mac-` plus the first 32 lowercase hex digits of SHA-256 over the two UTF-8 strings in that order, each prefixed by its byte length as a big-endian `u32`. Fix canonicalization and test vectors before release: changing the derivation orphans ranking history. Updating an app in place keeps its `AppId` and changes its `InstallVersion`. Moving it creates a new `AppId`.
+`ItemKey` includes the command, so two plugins can both publish `terminal`. The plugin defines the [domain identity and version](plugins/APP-LAUNCHER.md#macos-catalog). The core compares opaque IDs and versions for equality.
 
 ## Ownership and lifetimes
 
 | Owner | State it alone changes | Lifetime |
 |---|---|---|
-| Catalog owner | Current `CatalogSnapshot`, running apps, rebuild queue | Resident app |
+| Registry and index owner | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app |
+| App Launcher plugin | Installation discovery, running status and reconciliation queue | While enabled and authorized |
 | Session owner, one task per session | Active view and revision, provider slots, bindings, published snapshot, action slot | `open_session` until close or drop |
 | Operation tracker | Running actions and late launch completions | Until settled, observed or quit |
 | History owner | Frecency map, epoch, pending writes | Resident app |
@@ -79,40 +79,30 @@ trait SessionApi {                                 // dropping the handle closes
 
 ## App catalog
 
+App Launcher is the first producer of **published items**. The core also indexes static command metadata from Phase 2. Live `query` results belong to a revision and never populate either index. The registry maps `CommandId` to the validated declaration and its handler; catalog rows cannot select another handler.
+
 ```rust
-struct AppRecord {
-    id: AppId,
-    version: InstallVersion,
-    locator: AppLocator,        // adapter-defined; never parsed, displayed or logged
-    name: Arc<str>,
+struct CatalogItem {
+    id: ItemId,
+    title: Arc<str>,
+    subtitle: Option<Arc<str>>,
     keywords: Vec<Arc<str>>,
-    location_label: Arc<str>,   // shown when names collide
+    icon: Option<IconRef>,
+    actions: Vec<(ActionName, BindingData)>,
 }
-struct CatalogSnapshot { generation: CatalogGeneration, apps: Vec<Arc<AppRecord>> } // sorted by ID
-
-enum CatalogChange { At(AppLocator), Rescan }
-
-#[async_trait]
-trait AppAdapter: Send + Sync {
-    fn watch(&self) -> ChangeStream;
-    async fn scan(&self) -> Result<Vec<AppRecord>, AdapterError>;
-    async fn inspect(&self, at: &AppLocator) -> Result<Option<AppRecord>, AdapterError>;
-    async fn launch(&self, request: LaunchRequest, permit: CommitPermit)
-        -> Result<Submitted, AdapterError>;
+struct CatalogSnapshot {
+    source: SourceId,
+    command: CommandId,
+    generation: CatalogGeneration,
+    items: Arc<[CatalogItem]>,
 }
 ```
 
-The running-app set is a separate snapshot. It changes an indicator and never touches `InstallVersion` or `CatalogGeneration`.
-
-**Publish a catalog** using the shared [rebuild rules](SEARCH.md#rebuilding-an-index):
-
-1. Start watching, then scan. Starting in the other order can miss an install.
-2. Collect changed locations in a set of at most 256 (*proposed*). A change says where to look, not what is there.
-3. After the scan, `inspect` each collected location and replace or remove its record. Drain new changes during reconciliation. Serialize the final empty-queue check and publication with event intake; later events apply to the published snapshot.
-4. Reject a result with duplicate `AppId`s. On rejection, scan failure, overflow or `Rescan`, discard the replacement and retry with backoff. Keep serving the previous generation.
-5. Publish under the next generation. If the records are unchanged, publish nothing.
-
-Before the first generation the snapshot is absent, which the view reports as `Indexing`. An empty catalog is a different state.
+1. **Register.** Give the linked producer a private `PublishCatalog` handle scoped to one `SourceId` and command. The host chooses the caller visibility, required grants, item and byte limits. In 1a allow only App Launcher's `open` command. The extension stays outside v2 stdio.
+2. **Prepare.** The [plugin reconciles the source](plugins/APP-LAUNCHER.md#catalog-publication) and submits a complete replacement with an increasing sequence. Permit one build and one pending replacement per source. Reject duplicate item IDs, undeclared actions, invalid bindings or a batch over budget as a unit. Build matching data on a bounded worker.
+3. **Publish.** Recheck registration, grants and latest sequence. Atomically replace only this source, incrementing its generation if content changed. Invalidate affected bindings before exposing the new rows. Keep the last permitted snapshot on failure. Distinguish initial indexing, a successful empty batch and a failed first load.
+4. **Read.** Match only visible sources and fields. For example, the default MCP app listing can see names and IDs only. Keep cosmetic badges such as a running dot in a separate map keyed by source, generation and item. Badge updates never reindex or change bindings.
+5. **Withdraw.** On disable or lost read access retire the registration, cancel its jobs, remove its rows and badges and invalidate its open permits. Reject all later publications from that handle. A new registration gets a new `SourceId` even if it reuses a command ID.
 
 ## Sessions and snapshots
 
@@ -129,12 +119,12 @@ struct Row {
     key: ItemKey,
     generation: ItemGeneration,
     title: Arc<str>, subtitle: Option<Arc<str>>, icon: Option<IconRef>,
-    running: RunningState,      // Unknown, No or Yes
+    badge: Option<Badge>,
     actions: Vec<ActionLabel>,  // name and title only
 }
 ```
 
-Only the core holds launch locators and executable bindings. The UI displays the calculator value but cannot supply a replacement when requesting Copy. `IconRef` names an app; the desktop loads the image.
+Only the adapter needs an installation locator. The session holds executable bindings. The UI displays the calculator value but cannot supply a replacement when requesting Copy. `IconRef` identifies an image for the desktop to load.
 
 A Phase 1a session has one Root Search view in `compact`. Opening publishes revision 0 with an empty query and no rows. Results are apps and the calculator answer. List static commands once there is a view for them to open.
 
@@ -148,8 +138,8 @@ The owner captures the inputs for each revision once: text, catalog snapshot, hi
 | Empty text | As above, without jobs. Publish no rows with `local_complete = true`. |
 | Expected result | Consume the slot, normalize, merge in [ranking order](SEARCH.md#ranking-and-fallback-actions), update bindings and publish once. |
 | Provider fails or misses its deadline | Empty its slot, record the issue and publish even if no rows matched. Show expression errors only for an explicit `= ` query. |
-| New catalog | Invalidate changed or removed installations and their open gates before exposing the new generation. Replace the eligible app job using the same revision, history and time. Keep unchanged rows available. |
-| Running apps change | Update indicators. Keep generations and bindings. |
+| New catalog | Invalidate changed or removed items and their open gates before exposing the new generation. Replace the affected matching job using the same revision, history and time. Keep unchanged rows available. |
+| Badge changes | Update indicators. Keep generations and bindings. |
 | History cleared or disabled | Replace the captured history with an empty snapshot. Discard old scoring jobs and rerank with the same text and clock. |
 | Close or drop | Cancel jobs and uncommitted work, then discard the view. |
 
@@ -174,14 +164,19 @@ The UI sends back what the user saw. The core looks up what it means.
 ```rust
 struct ActionSelection { stamp: ViewStamp, item: ItemKey, generation: ItemGeneration, action: ActionName }
 
-struct Binding { generation: ItemGeneration, operation: BoundOperation }   // private to the session
-enum BoundOperation {
-    LaunchApp { app: AppId, version: InstallVersion },
-    Plugin { target: Option<Arc<str>>, version: Option<Arc<str>>, value: Option<Arc<str>> },
+struct Binding {
+    generation: ItemGeneration,
+    source: Option<SourceId>,   // present for published items
+    data: BindingData,
+}
+struct BindingData {
+    target: Option<Arc<str>>,
+    version: Option<Arc<str>>,
+    value: Option<Arc<str>>,
 }
 ```
 
-Strings keep plugin bindings opaque, easy to bound and exactly comparable. The core uses its own typed variant for apps.
+The session keys bindings by `(ItemKey, ActionName)`. App Launcher binds the installation ID and version; Calculator binds the exact string to copy. Both use the same dispatch path.
 
 ### Commit exactly once
 
@@ -198,7 +193,7 @@ stateDiagram-v2
 
 The adapter receives a `CommitPermit` containing the gate and deadline. It finishes read-only checks, calls `permit.commit()` and, only if that returns `true`, immediately makes the OS call. `commit` checks the monotonic deadline. Both transitions use compare-and-swap from `Open`, so exactly one can succeed. An action waiting in an adapter's queue can still be cancelled.
 
-Serialize permit registration with revision and catalog invalidation. In a short critical section, validate the stamp and installation against the current snapshots and register the open gate. An edit, session drop or catalog replacement closes affected gates in the same section before publishing the change. Release the lock before queueing work. This covers an edit arriving between a selection check and adapter dispatch.
+Serialize permit registration with revision and catalog invalidation. In a short critical section, validate the stamp and binding against the current snapshots and register the open gate. An edit, session drop or catalog replacement closes affected gates in the same section before publishing the change. Release the lock before queueing work. This covers an edit arriving between a selection check and adapter dispatch.
 
 | Gate at the deadline | Report |
 |---|---|
@@ -208,9 +203,9 @@ Serialize permit registration with revision and catalog invalidation. In a short
 
 ### Dispatch
 
-1. **Accept.** If an action is unsettled, return `busy`. Otherwise require the current stamp, an exact binding and generation, and, for apps, the same ID and version in the current catalog. Failures return `stale_view`.
-2. **Authorize.** Phase 1a has a fixed allowlist: the catalog owner may list apps, `@builtin/app-launcher:open:launch` may launch and `@builtin/calculator:calculate:copy` may copy text. Everything else returns `permission_denied`.
-3. **Run.** Launch goes straight to the app adapter. Copy calls Calculator's `execute` with the bound value; its `CopyText` host call returns to the same dispatcher. The host handle belongs to this operation and stops working when it settles. Since an operation has one gate, it can commit one mutation.
+1. **Accept.** If an action is unsettled, return `busy`. Otherwise require the current stamp, an exact binding and generation, and, for published items, a live source with the same item and binding. Failures return `stale_view`.
+2. **Authorize.** Phase 1a has a fixed allowlist: App Launcher may read and publish installations, `@builtin/app-launcher:open:launch` may launch and `@builtin/calculator:calculate:copy` may copy text. Everything else returns `permission_denied`.
+3. **Run.** Look up the owning plugin by command and call `execute` with the stored fields. Its `LaunchApp` or `CopyText` request returns through the dispatcher. Check the exact arguments against the binding and issue one permit for the operation. The request-scoped handle expires on settlement.
 4. **Settle.** Send `ActionSettled { operation, stamp, result }`. Include `CloseOverlay` only if its stamp is still current. The UI checks again against its latest `query` stamp before closing.
 
 | Adapter result | Reported as |
@@ -304,6 +299,7 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 10 | Clear survives failure and restart | Clear with a launch and a write in flight, fail the first deletion, retry and reopen the file. No rows return. |
 | 11 | Ranking is reproducible | Repeat with the same catalog, history and time. Order matches, including ties. |
 | 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. The [v1 fixtures](plugins/HELLO.md) pass unchanged. |
+| 13 | Routing depends on registration alone | Publish identical item IDs from two fake commands. Match both without calling either plugin, dispatch only to the selected owner, then disable it. The other result survives. |
 
 ## What comes later
 

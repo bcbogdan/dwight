@@ -12,7 +12,9 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 ![The resident app embeds Rune, the core and desktop adapters. CLI and MCP use a control socket. Native plugins run as supervised children.](images/architecture.svg)
 
-`dwight-core` is independent of Rune. It owns configuration, policy, plugin execution, interactive sessions and the published search indexes. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
+`dwight-core` orchestrates plugins independently of Rune. It owns the command registry, search indexes, ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
+
+Plugins own the meaning of their results. [App Launcher](plugins/APP-LAUNCHER.md) watches installations through a scoped OS adapter and publishes a catalog. The core indexes those rows, matches `term` locally and routes the selected action back to App Launcher. [Calculator](plugins/CALCULATOR.md) answers each eligible query directly. Its answers expire with the revision. The core never needs to parse a bundle or evaluate arithmetic.
 
 The [core data model](CORE-DATA-MODEL.md) defines how the first launcher represents an installation, a query against a snapshot, the exact action a user saw and the history update after success.
 
@@ -55,7 +57,7 @@ Reserve capacity for input, cancellation and explicit actions. Bound [live provi
 | Global shortcut, foreground window, display, focus restoration | `dwight-ui` | Own the registration and saved target for this desktop session. On Wayland use the desktop portal where available and respect its consent and remapping decisions. |
 | Clipboard and paste | `dwight-ui` | Execute approved requests against the originating desktop only. Paste requires a live target whose [identity was recorded on open](#opening-the-palette) and is [verified again](PALETTE.md#focus-recovery-and-accessibility) before input is sent. |
 | Clipboard monitoring and window placement | `dwight-ui` | Observe permitted clipboard changes only while capture is enabled. Resolve window handles and apply bounds in the originating graphical session. Never send native handles to plugins. |
-| Native calendar and contacts | `dwight-ui` | Ask for initial OS consent only in an explicit desktop flow. Scope external reads separately. |
+| Native calendar | `dwight-ui` | Ask for initial OS consent only in an explicit desktop flow. Scope external reads separately. |
 | App discovery and launch, files, remote calendar feeds, GIF sources and decoding, system controls | Core workers and local adapters | Check grants and desktop availability. Report launch success separately from [observed focus](#desktop-integrations). |
 | Confirmation | `dwight-ui` or interactive CLI | Confirm desktop and MCP actions in the app. Only the CLI can receive a [`confirmation_challenge`](PROTOCOL.md#action-validation-and-errors) for its own invocation. |
 
@@ -65,7 +67,7 @@ The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-
 
 ## Cargo workspace
 
-This is the target layout. The [SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party modules and Rune integration are planned. Root Search and the app catalog live in `dwight-core`. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
+This is the target layout. The [SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, first-party modules and Rune integration are planned. Root Search lives in `dwight-core`. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
 
 ```text
 dwight/
@@ -73,7 +75,7 @@ dwight/
 ├── crates/
 │   ├── dwight-protocol/              # Shared request, view, action and preview data
 │   ├── dwight-sdk/                   # Plugin trait, UI builders and stdio adapter
-│   ├── dwight-core/                  # Root Search, App Launcher, ranking, policy, config
+│   ├── dwight-core/                  # Registry, Root Search, ranking, sessions and policy
 │   ├── dwight-os/                    # Platform-specific native adapters
 │   └── dwight-runtime/               # Native Rust plugin child supervisor
 ├── examples/hello/                   # One plugin exercised in-process and over stdio
@@ -82,6 +84,7 @@ dwight/
 │   ├── dwight-cli/                   # CLI client binary (`dwight`)
 │   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
 ├── plugins/                          # First-party modules (same declarative View/action model)
+│   ├── app-launcher/                 # Installation catalog and launch actions
 │   ├── file-search/
 │   ├── file-manager/
 │   ├── calculator/
@@ -89,7 +92,6 @@ dwight/
 │   ├── calendar/
 │   ├── emoji-picker/
 │   ├── gif-picker/
-│   ├── contacts/
 │   ├── clipboard-history/
 │   ├── window-management/
 │   ├── snippets/
@@ -130,7 +132,7 @@ Expose available operation names through the proposed v2 `Context` alongside [ef
 | Applications | [Scan and watch app roots](plugins/APP-LAUNCHER.md#macos-catalog); launch by bundle URL | XDG desktop entries and desktop launch services | Start Menu and registered applications |
 | Filename search | Spotlight metadata plus the shared walker | Shared walker and filesystem notifications; no desktop indexer required | Windows Search plus the shared walker |
 | Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |
-| Optional integrations | EventKit, Contacts and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |
+| Optional integrations | EventKit and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |
 
 **Linux behavior:**
 

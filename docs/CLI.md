@@ -16,7 +16,7 @@ Other commands never start the desktop app. Reading data covered by Dwight's OS 
 
 ## Command and action IDs
 
-The canonical command ID is `plugin_id:command` (e.g. `@builtin/contacts:search`); an action adds `:action_id`. Only the CLI expands `contacts:search` to `@builtin/contacts:search`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
+The canonical command ID is `plugin_id:command` (e.g. `@builtin/app-launcher:open`); an action adds `:action_id`. Only the CLI expands `app-launcher:open` to `@builtin/app-launcher:open`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
 
 ## Arguments, output and confirmation
 
@@ -42,7 +42,7 @@ dwight files "LayoutEngine" --dir ~/projects --content --limit 20
 # Execute permitted commands with headless support
 dwight run @builtin/system-commands:audio-output --args-json '{"device":"AirPods Pro"}'
 dwight run calendar:next --json
-dwight run @builtin/contacts:search --args-json '{"query":"Alex","field":"email"}'
+dwight run @builtin/app-launcher:open --args-json '{"name":"Terminal"}'
 
 # List plugins visible to the CLI
 dwight plugins list
@@ -51,4 +51,4 @@ dwight plugins list
 dwight ui open --plugin @builtin/file-search --layout miller --arg ~/projects
 ```
 
-The initial control API supports `plugins.list`. Reserve `dwight plugins disable @builtin/contacts` and `dwight plugins reload com.user.git-branches` for a later CLI-only extension. Disable must revoke active work and remove affected rows. Reload must repeat the [native trust checks](PLUGINS.md#host-requirements) before starting a replacement. Neither operation may grant approval.
+The initial control API supports `plugins.list`. Reserve `dwight plugins disable @builtin/app-launcher` and `dwight plugins reload com.user.git-branches` for a later CLI-only extension. Disable must revoke active work and remove affected rows. Reload must repeat the [native trust checks](PLUGINS.md#host-requirements) before starting a replacement. Neither operation may grant approval.

@@ -8,15 +8,47 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 
 An app’s name helps you find it. Its stable app ID determines what opens. A running indicator can change while you type.
 
-- **`dwight-core`** watches the catalog, publishes searchable generations, ranks authorized results and owns the session, action targets and policy. Its `dwight-os` adapter discovers and launches apps.
-- **App Launcher** is a module of `dwight-core`. Its stable command ID is `@builtin/app-launcher:open`. It uses the shared [view and action model](../PLUGINS.md#commands-views-and-host-operations) without requiring a plugin crate or a native child. The internal launch service enforces the current request's policy, deadline and cancellation.
+- **`plugins/app-launcher`** is a linked Rust [v2 `Plugin`](../PLUGINS.md#commands-views-and-host-operations). It owns the installation catalog, duplicate labels, running indicators and actions for `@builtin/app-launcher:open`. Its catalog producer runs independently of the palette. No Rune dependency or child process.
+- **`dwight-core`** schedules the producer, indexes its published rows, ranks authorized matches and binds actions to the selected item. It routes `execute` back to the plugin and authorizes each OS request.
+- **`dwight-os`** supplies platform discovery, watching and activation. It keeps native installation locators private and verifies the exact installation at use.
 - **`dwight-ui`** owns the draft, highlight, focus and rendering. The palette uses the embedded core directly. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization) for permitted operations.
 
 The [first launcher](../ROADMAP.md#phase-1a-daily-driver-mvp) offers Open/Focus in `compact` Root Search on macOS. Phase 1b adds CLI search and launch, the Action Panel, Reveal and queued activation. The roadmap adds `list` in Phase 2, `preview` in Phase 3 and MCP in Phase 4.
 
+## Catalog publication
+
+```mermaid
+sequenceDiagram
+    participant OS as OS adapter
+    participant App as App Launcher plugin
+    participant Core as Dwight core
+    participant UI as Palette
+    Core->>App: Start scoped catalog producer
+    App->>Core: WatchApps and ListApps
+    Core->>OS: Authorize watch and scan
+    OS-->>Core: Installation records
+    Core-->>App: Scoped records
+    App->>Core: PublishCatalog with versioned items
+    UI->>Core: Query term
+    Core-->>UI: Ranked local matches
+    UI->>Core: Enter on Terminal
+    Core->>App: execute launch with bound ID and version
+    App->>Core: LaunchApp with that binding
+    Core->>OS: Recheck and submit once
+    OS-->>Core: Submitted
+    Core-->>App: Submission acknowledged
+    App-->>Core: CloseOverlay
+    Core-->>UI: Dismiss if still current
+```
+
+1. **Subscribe before listing.** Use the [private host services](../PLUGINS.md#typed-host-operations) under `os:apps:read`. `WatchApps` supplies changed installation references and a rescan signal. `ListApps` returns a full set or a scoped refresh of changed references. Keep at most 256 distinct pending changes initially. Coalesce repeats, reconcile changes during scans and serialize the final queue check with publication. On overflow, discard the candidate and rescan.
+2. **Publish a complete replacement.** For each permitted installation, use `app_id` as the item ID and `target`, and the opaque installation version as `version`. Supply title, keywords, icon reference, location subtitle for duplicates and declared action references. Keep locators out of the [core index](../CORE-DATA-MODEL.md#app-catalog). Bind running indicators to the accepted generation separately. Never send a root query to discovery.
+3. **Serve actions.** Register `open` as a view command in 1a. Its `query` reads the approved snapshot for dedicated views when supported. Root Search matches published items directly. `execute` receives the original binding. From 1b, `invoke` resolves a permitted exact match and uses the same launch service.
+4. **Disable cleanly.** Stop watching, withdraw the source, remove actions and cancel uncommitted launches. Ignore old scans after re-enable. Already submitted launches keep their completion tracking. Calculator and other providers remain available.
+
 ## Find an app
 
-1. **Start Dwight or install an app.** On startup and catalog changes, the core's catalog worker discovers apps through `dwight-os` under `os:apps:read`. It publishes stable app IDs and searchable metadata off the input path. Neither discovery nor refresh receives user text.
+1. **Start Dwight or install an app.** App Launcher refreshes its catalog on bounded workers. The previous authorized generation stays searchable until the replacement is ready.
 2. **Open the palette and type `term`.** The UI accepts edits during `session.open`, then sends the latest committed draft once via `session.query`. Each subsequent committed edit starts a new revision. For ordinary Root Search, the core matches the permitted snapshot locally with `nucleo`. Typing never rescans installed apps. An explicit provider prefix such as `= ` bypasses app matching.
 3. **Choose a match.** The UI applies the latest [complete snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots). An exact calculator answer precedes host-ranked apps and, from Phase 2, static commands. An explicit manifest alias outranks learned preferences. `Ctrl+J` / `Ctrl+K` move the highlight locally and pin the selected key across reordering. Background updates refresh verified running indicators without moving the caret.
 4. **Inspect an app.** Open the dedicated launcher view and use `Mod+L` to cycle supported `list` and `preview` layouts. The core resolves the layout before `query` with `scope = "command"`. Show available metadata such as bundle ID and version; show PID or memory only when the adapter can associate them with that app and policy permits. Unknown running state stays unmarked.
@@ -26,7 +58,7 @@ For a lazy detail pane, the UI requests `preview.fetch` after a 25 ms dwell. The
 ## Open or focus
 
 1. **Press `Enter`.** `action.execute` carries the session, view, revision, item key, item generation and action ID. The core looks up the [published binding](../PROTOCOL.md#action-validation-and-errors) for that installation and checks grants and `available_operations`. A changed installation invalidates the launch. Reordering or updating a running dot alone preserves it.
-2. **Request activation.** The internal dispatcher authorizes `LaunchApp { app_id }` under `os:apps:launch`. Revalidate the installation and ask the [platform adapter](../ARCHITECTURE.md#desktop-integrations) to open or activate it once. Suppress repeated activation. Never retry by display name.
+2. **Request activation.** The plugin's `execute` requests `LaunchApp { app_id, version }`. The dispatcher checks `os:apps:launch` and both fields against the approved binding. The [platform adapter](../ARCHITECTURE.md#desktop-integrations) revalidates the installation and takes the [commit permit](../CORE-DATA-MODEL.md#commit-exactly-once) immediately before opening or activating it once. Suppress repeated activation. Never retry by display name.
 3. **Hand off focus.** Dismiss on successful submission without restoring the previous app. If focus loss already closed the session, never send `CloseOverlay` to a later view.
 
 ### Launch handoff
@@ -57,7 +89,7 @@ Open `Mod+.` on the selected row. The plugin supplies registered action referenc
 | Force Quit | Treat as destructive. The [confirmation dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation) names the app and warns of lost work. Focus Cancel first. Provide no default shortcut. Cancel or a changed target stops dispatch. |
 | Restart | Proposed behavior: request a normal quit, wait for verified exit, then revalidate and launch once. If quit fails, stop. If reopening fails, report that the app exited and remains closed. |
 
-In 1b, `RevealApp { app_id }` revalidates the same installation, then asks Finder to select its bundle. Hide Reveal if selection is unsupported. Never substitute Open or silently select a different copy.
+In 1b, `RevealApp { app_id, version }` revalidates the same installation, then asks Finder to select its bundle. Hide Reveal if selection is unsupported. Never substitute Open or silently select a different copy.
 
 **Open contracts:** Process controls need typed operations, target identity checks, results and confirmation rules under `os:process:manage`; relaunch also requires `os:apps:launch`. Define any additional runtime metadata reads before exposing them. A displayed PID alone cannot authorize an operation.
 
@@ -69,6 +101,8 @@ In 1b, `RevealApp { app_id }` revalidates the same installation, then asks Finde
 2. **Identify installations.** Deduplicate paths resolving to the same bundle. Derive a stable opaque `app_id` from the bundle identifier and canonical installation URL. Keep paths out of ranking history and external IDs. Two copies at different URLs get different IDs; a move creates a new ID. Show location subtitles for duplicate names. Bind the row version to the observed file identity and bundle version so replacement at the same path invalidates pending activation.
 3. **Refresh.** Watch roots for additions, removals and changes. Reconcile a missed event or watcher overflow with a [rescan](../SEARCH.md#rebuilding-an-index). Recheck the bound identity before submission, even if a watcher event is still queued.
 4. **Launch by URL.** Use public `NSWorkspace` APIs for the selected bundle URL. Activate a running instance only when its installation matches. If macOS cannot distinguish copies, refuse an ambiguous request. Verify the actual launched URL across full-screen Spaces in Phase 0.
+
+**Proposed ID format:** `dwight-os` derives `AppId` as `mac-` plus the first 32 lowercase hex digits of SHA-256 over the bundle ID and canonical installation URL, in that order. Prefix each UTF-8 string with its byte length as a big-endian `u32`. Fix canonicalization and test vectors before release to preserve ranking history. Updating in place preserves `AppId` and changes `InstallVersion`.
 
 ### Other desktops
 
@@ -109,7 +143,9 @@ Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) for dete
 
 | Scenario | Expected result |
 |---|---|
-| Delay session creation 250 ms; type `term` immediately | All four characters arrive once. No catalog request contains them. |
+| Delay session creation 250 ms; type `term` immediately | All four characters arrive once. Zero App Launcher `query`, scan or watch calls caused by typing. |
+| Disable App Launcher mid-scan, then re-enable and deliver the old batch | Withdraw app rows and prevent pending launches. Only the new registration can publish. Calculator still answers. |
+| Change the ID or version in a plugin launch request after selection | Dispatcher rejects the mismatch before the adapter runs. |
 | Press `Enter` during a pending search; return Terminal first locally and a late provider afterward | Phase 1a waits for a new press. From 1b, one eligible launch inside the window. Repeat with a further edit or expiry: zero launches. |
 | Update only the running dot, double-press `Enter` and reopen before the launch reply | One launch of the original installation. No duplicate learning or dismissal of the new session. |
 | Remove the pinned app before dispatch or revoke launch permission | No other row opens. A denied launch leaves permitted search usable. |

@@ -12,6 +12,7 @@ The core combines a local index with results from permitted providers. [Phase 1a
 
 - **Default Layout:** `compact` (user-overridable to `list` or `preview`).
 - **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
+- **Published items:** A linked plugin with an approved [catalog source](CORE-DATA-MODEL.md#app-catalog) can publish stable, actionable rows. Index them by command and item ID, apply caller scope before matching and route actions back to the owner. App Launcher uses this path. Never add arbitrary `query` replies, previews or submitted text to the index.
 - **Desktop command matches:** [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only static command metadata. Never forward a root edit to either plugin, prefill their filters or search a GIF provider from root.
 - **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their internal metadata snapshot of opted-in IDs, titles and keywords at startup and after committed edits. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or live query crosses this interface.
 - **Live providers:** A command may declare `[commands.root]` with `mode`, `prefix`, `min_chars`, `limit`, `deadline_ms` and `ranking`. Default `mode = "off"` indexes only metadata. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access.
@@ -21,7 +22,7 @@ The core combines a local index with results from permitted providers. [Phase 1a
 
 For a nonempty query without an explicit prefix, start local matching on every committed edit. Search the in-memory app and command catalog and run the eligible local calculator immediately. Publish available results as they arrive. Mark `local_complete` once the in-memory catalog and local calculator finish or hit their deadlines. Adapter-backed built-ins and external providers never delay `local_complete` or participate in [queued activation](PALETTE.md#fast-typing-and-activation).
 
-For unprefixed third-party searches and adapter-backed or expensive built-in live providers (such as Contacts), wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
+For unprefixed third-party searches and adapter-backed or expensive built-in live providers, wait for a short typing debounce (**100 ms without another edit**, or a configured override) before dispatching the query so rapid typing does not hammer native OS frameworks or external plugins on every character. A new edit resets the timer and cancels superseded reads. An explicit prefix skips the delay and routes exclusively to the selected provider. Recheck permission and minimum length at dispatch in both cases.
 
 Call `query` with `scope = "root"`, the active root layout and the remaining budget. The provider's `supported_layouts` apply when opening its dedicated view. The initial limits are:
 
@@ -39,7 +40,7 @@ Call `query` with `scope = "root"`, the active root layout and the remaining bud
 | `provider` | Preserve provider order in its labeled section, without re-filtering or comparing scores across plugins. |
 | `answer` | Accept at most one exact answer, including its original expression and value. Place it in the hero slot without fuzzy filtering. `32% of 540` therefore retains `172.8`. |
 
-Show an exact answer first, then host matches, then provider sections in configured order, then fallbacks. Break ties by canonical command and item ID. Give the built-in calculator first priority for competing answers. Only explicitly opted-in live providers can contribute unprefixed results. File Search requires at least two characters; [Contacts](UTILITIES.md#contacts) requires the user's permission before receiving text.
+Show an exact answer first, then host matches, then provider sections in configured order, then fallbacks. Break ties by canonical command and item ID. Give the built-in calculator first priority for competing answers. Only explicitly opted-in live providers can contribute unprefixed results. File Search requires at least two characters.
 
 - **Root Widget Slot:** Optional compact cards at the top of Root Search when the input is empty (e.g., [Calendar](UTILITIES.md#calendar)’s next meeting countdown).
 - **Fallback Commands:** Configurable bottom fallback actions when no strong match exists (e.g., "Search Files for `<query>`", web search templates).
@@ -68,10 +69,10 @@ Calculate these details from the actual scoring pass. Do not launch live provide
 
 Press `Enter` to open the selected app or switch to it.
 
-`dwight-core` — `@builtin/app-launcher` · [App Launcher spec](plugins/APP-LAUNCHER.md)
+`plugins/app-launcher` — `@builtin/app-launcher` · [App Launcher spec](plugins/APP-LAUNCHER.md)
 
 - **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
-- **Index:** The core's catalog worker reads permitted installed apps through `dwight-os` on startup and on changes. It publishes a [replacement snapshot](#rebuilding-an-index) of stable app IDs and searchable metadata. Root Search and App Launcher read that snapshot under the caller’s scope. Typing never starts discovery or calls a plugin to enumerate apps.
+- **Index:** App Launcher discovers installations through `dwight-os` on startup and on changes. It publishes a [replacement snapshot](#rebuilding-an-index) of stable IDs, searchable metadata and versioned actions. The core matches the permitted index locally. Root Search never forwards keystrokes to App Launcher.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
 - **Actions:** Open/Focus (`Enter`) in 1a, Reveal in file manager (`Shift+Enter`) from 1b. Later actions include Quit, Force Quit, Hide, Restart, Copy Path and Copy Bundle/App ID. Offer only operations available for that app and desktop.

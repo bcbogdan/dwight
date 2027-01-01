@@ -33,7 +33,6 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 | [System Commands](plugins/SYSTEM-COMMANDS.md#performance) | Commit one level in a 32-app mixer | Action submission to authorized OS adapter dispatch | < 5 ms |
 | [Window Management](plugins/WINDOW-MANAGEMENT.md#performance) | Left Half or Restore, two displays | Action submission to authorized desktop adapter dispatch | < 5 ms |
 | [Calendar](plugins/CALENDAR.md#performance) | `review`, 1,000 occurrences | Query submission to filtered agenda ready for display | < 15 ms |
-| [Contacts](plugins/CONTACTS.md#performance) | `Alex`, 10,000 synthetic contacts | Dedicated query submission to results ready for display, including filtering in the desktop adapter | < 20 ms |
 | [Emoji and symbols](plugins/EMOJI-PICKER.md#performance) | First 20 matches in the picker | Query submission to results ready for display | < 10 ms |
 | [GIF Picker](plugins/GIF-PICKER.md#performance) | `wave`, 1,000 local GIF names, first 24 matches | Dedicated query submission to metadata ready, including queueing and policy, excluding decode | < 10 ms |
 | [Clipboard History](plugins/CLIPBOARD-HISTORY.md#performance) | Filter 100 entries of 1 KiB each | Desktop adapter receives filter to matching rows ready for display | < 5 ms |
@@ -44,7 +43,7 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 
 **Separate dispatch from completion.** A fast handoff can still leave the user waiting. Record adapter acknowledgement, observed focus, provider time to first token and other external delays separately where applicable. Measure confirmations from approval onward and report time in the prompt separately. For intervals spanning processes, use a shared monotonic timebase or report the spans separately. Never subtract timestamps from unrelated clocks.
 
-**Exercise failure paths.** Use synthetic contacts, messages and clipboard data. Simulate destructive actions and remote model calls with isolated adapters. Record the fixture and delay profile alongside results. Recheck responsiveness with a slow adapter, revoked access and a newer request in flight. A stale result, leaked value or duplicate action fails the scenario regardless of timing.
+**Exercise failure paths.** Use synthetic calendar events, messages and clipboard data. Simulate destructive actions and remote model calls with isolated adapters. Record the fixture and delay profile alongside results. Recheck responsiveness with a slow adapter, revoked access and a newer request in flight. A stale result, leaked value or duplicate action fails the scenario regardless of timing.
 
 ## Benchmark protocol
 
@@ -106,7 +105,8 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Request five confirmations on one adapter from independent callers | One visible, three waiting, fifth returns `busy`. Expire at 60 s or an earlier parent deadline. `timeout` executes nothing. |
 | Cancel a requester or revoke a grant, then deliver approval | Zero handler invocations and zero OS changes. A fresh request needs its own approval. |
 | Try a CLI challenge on a different connection, with changed arguments or after consumption | No dispatch. An unchanged, live challenge on its original connection authorizes exactly one invocation. |
-| Grant a tool access to Contacts while headless consent is off, then enable consent and revoke it during a lookup | No protected results or counts escape before approval or after revocation, including through cached Root Search. |
+| Grant File Search a protected root while headless consent is off, then enable consent and revoke it during a lookup | No protected results or counts escape before approval or after revocation, including through cached Root Search. |
+| Disable App Launcher during a catalog refresh, then deliver the old batch after re-enabling it | No stale apps or actions return. Calculator still answers. Only a fresh publication can restore app rows. |
 | Request `action.execute` or `session.open` over the control socket | Refuse both. No external caller can create a palette session or act as the local UI. |
 | Request a desktop-only command through `ui.open` or attach an action to an activation request | Reject the request before showing the view or dispatching work. Apply the same checks to CLI startup arguments. |
 | Stop Dwight and request MCP calculation, CLI arithmetic and CLI currency conversion | Only CLI arithmetic succeeds. The other requests return `service_unavailable`. With Dwight running but no cached rates, conversion returns `rates_unavailable`. |

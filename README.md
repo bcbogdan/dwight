@@ -12,7 +12,7 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 - [Command palette](docs/PALETTE.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
 - [File Manager](docs/plugins/FILE-MANAGER.md): browse three columns, mark files and move them between tabs.
 - [GIF Picker](docs/plugins/GIF-PICKER.md): search a local collection offline or opt into an online provider.
-- [Everyday utilities](docs/UTILITIES.md): adjust the volume, join a meeting, insert an emoji or find a contact.
+- [Everyday utilities](docs/UTILITIES.md): adjust the volume, join a meeting or insert an emoji.
 - [Desktop-only commands](docs/DESKTOP.md): recall copied text, arrange windows, fill in snippets, open Quicklinks or chat with a model you choose.
 - [CLI](docs/CLI.md) and [MCP](docs/MCP.md): run commands from scripts or grant an agent access to selected tools.
 
@@ -23,9 +23,9 @@ One resident desktop application keeps the catalog warm while the palette is hid
 | Component | Responsibility |
 |---|---|
 | `dwight-ui` | Host the core, render the native [Rune](https://github.com/anomalyco/rune) overlay and handle input, focus and clipboard operations. |
-| `dwight-core` | Maintain the app catalog, rank results, manage sessions, check permissions and run plugins independently of Rune. |
+| `dwight-core` | Index plugin commands and published items, rank results, manage sessions, check permissions and dispatch actions. |
 | `dwight` and `dwight-mcp` | Request permitted operations from the running app. The CLI can also evaluate pure expressions directly. |
-| Rust modules and plugins | Share a declarative view and action model. Custom plugins use the public SDK over stdio. |
+| Rust plugins | App Launcher publishes installed apps; Calculator answers live queries. Built-ins run in process. Custom plugins use the public SDK over stdio. |
 
 The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 

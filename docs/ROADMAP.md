@@ -32,7 +32,7 @@ On a real Mac, open Dwight over a text editor. Type `term` immediately and launc
 |---|---|
 | 1b: control socket and Paste | Verify [peer identity](PROTOCOL.md#local-peer-identity) on both ends. Test target inspection, Accessibility permission and revocation before enabling Paste. Keep Copy independent. |
 | 2–3: native plugins, additional layouts and files | Verify native child permission attribution, test layout resizing at 120 Hz and qualify protected folders before indexing. |
-| 4–5: window placement, Contacts and Calendar | Qualify each OS grant separately. Check that headless callers cannot use it without separate consent. Test color emoji and font fallback before shipping the picker. |
+| 4–5: window placement and Calendar | Qualify each OS grant separately. Check that headless callers cannot use it without separate consent. Test color emoji and font fallback before shipping the picker. |
 | Linux desktop | Probe Rune on Wayland and X11 separately, including shortcut delivery, focus and normal-window fallback. Linux builds and headless tests run from Phase 0. |
 
 For each protected operation record the OS version, launch path, signing identity, requesting process, prompt owner and result after grant, denial, revocation and upgrade. Use explicit interactive probes with test data. Leave unqualified operations disabled.
@@ -44,10 +44,10 @@ For each protected operation record the OS version, launch path, signing identit
 ### Phase 1a: Daily-driver MVP
 
 1. **Install and reopen.** Package a signed `Dwight.app` with a menu-bar item offering Open, Launch at Login, Clear Ranking History and Quit. Ship [shortcut conflict setup](PALETTE.md#opening-the-palette), startup [configuration](CONFIGURATION.md) from `config.toml` and `dwight ui open` through native single-instance activation.
-2. **Search and launch.** Embed `dwight-core` in `dwight-ui`. Use the [core data model](CORE-DATA-MODEL.md) for [Root Search](SEARCH.md#root-search), the app catalog, launch, `nucleo` ranking and SQLite frecency. Show only installed apps and Calculator answers in `compact`. Deliver [immediate input](ARCHITECTURE.md#opening-the-palette), accessible dismissal and `Ctrl+K` / `Ctrl+J`. Vim defaults to `off`. Only primary actions are available; early `Enter` needs a fresh press.
-3. **Calculate and copy.** Implement the [in-process SDK v2 subset](PLUGINS.md#sdk-version-coexistence) for Calculator. Use the same [numeric contract](plugins/CALCULATOR.md#phase-1a-arithmetic) for the hero, Copy and `dwight calc`. Allow only app discovery, launch and calculator Copy as privileged operations. No control listener, prompts for destructive actions or native plugin processes.
+2. **Search and launch.** Embed `dwight-core` in `dwight-ui` and register two linked Rust plugins through the [in-process SDK v2 subset](PLUGINS.md#sdk-version-coexistence). [App Launcher](plugins/APP-LAUNCHER.md) publishes a catalog and handles launch. The core [indexes its items](CORE-DATA-MODEL.md#app-catalog), ranks them with `nucleo` and SQLite frecency, and dispatches the selected action. Show only installed apps and Calculator answers in `compact`. Deliver [immediate input](ARCHITECTURE.md#opening-the-palette), accessible dismissal and `Ctrl+K` / `Ctrl+J`. Vim defaults to `off`. Only primary actions are available; early `Enter` needs a fresh press.
+3. **Calculate and copy.** Calculator answers live queries. Use the same [numeric contract](plugins/CALCULATOR.md#phase-1a-arithmetic) for the hero, Copy and `dwight calc`. Allow only app discovery, launch and calculator Copy as privileged operations. No control listener, prompts for destructive actions or native plugin processes.
 
-**Exit for 1a:** Install the bundle, resolve a shortcut conflict, enable and disable login startup and quit from the menu bar. Launch the selected installation once during a refresh. Check immediate and late launch failures. Verify Copy denial and a stalled acknowledgement. After quitting, run the arithmetic vectors over SSH. `dwight ui open` must restore one instance. The v1 wire test still passes unchanged.
+**Exit for 1a:** Install the bundle, resolve a shortcut conflict, enable and disable login startup and quit from the menu bar. Verify typing in Root Search triggers zero App Launcher calls. Launch the selected installation once during a refresh. Check immediate and late launch failures. Disable App Launcher and verify Calculator still works. Verify Copy denial and a stalled acknowledgement. After quitting, run the arithmetic vectors over SSH. `dwight ui open` must restore one instance. The v1 wire test still passes unchanged.
 
 ### Phase 1b: Expanded launcher & diagnostics
 
@@ -87,7 +87,7 @@ Implement the stdio MCP adapter, policy settings, scoped resources, consent flow
 
 [Planning PR #6](https://github.com/bcbogdan/dwight/pull/6)
 
-Add [Calendar](UTILITIES.md#calendar) and its root widget, [Contacts](UTILITIES.md#contacts), [Emoji Picker](UTILITIES.md#emoji-and-symbols) and `grid`. Deliver [Clipboard History](DESKTOP.md#clipboard-history), [Snippets](DESKTOP.md#snippets), [Quicklinks](DESKTOP.md#quicklinks) and [AI Chat](DESKTOP.md#ai-chat) independently, with the [data handling checks](PERFORMANCE.md#acceptance-tests).
+Add [Calendar](UTILITIES.md#calendar) and its root widget, [Emoji Picker](UTILITIES.md#emoji-and-symbols) and `grid`. Deliver [Clipboard History](DESKTOP.md#clipboard-history), [Snippets](DESKTOP.md#snippets), [Quicklinks](DESKTOP.md#quicklinks) and [AI Chat](DESKTOP.md#ai-chat) independently, with the [data handling checks](PERFORMANCE.md#acceptance-tests).
 
 Build [GIF Picker](plugins/GIF-PICKER.md) on `grid`. Qualify offline search, bounded decoding, reduced motion and clipboard formats first. Gate online search independently on provider terms, attribution and consent. Verify zero provider traffic from Root Search.
 
