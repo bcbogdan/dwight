@@ -257,6 +257,6 @@ Plugins specify layouts both **declaratively at registration** and **dynamically
 **Resolution and transitions:**
 
 1. On entry, use an explicit request (`--layout` or `PushView.layout`), then a saved command override, plugin override, manifest default, or first supported layout, in that order. Intersect `supported_layouts` with client support. Skip unavailable defaults; reject invalid explicit requests or an empty intersection with `unsupported_layout`.
-2. Resolve **before** calling `query`. Pass the result in [`Query.layout`](PLUGINS.md#commands-views-and-host-operations). The experimental v1 `View.layout` is a rendering hint only. In v2 the core owns the layout; a returned snapshot cannot switch it.
+2. Resolve **before** calling `query`. Pass the result in [`Query.layout`](PLUGINS.md#commands-views-and-host-operations). The core owns the layout; a returned snapshot cannot switch it.
 3. After entry, the latest valid explicit change wins, whether from the user or a `SetLayout` effect for the current activation. Discard effects from older activations. Requery with the new layout and existing text, preserving the selected key when present. For Miller, return the parent column and current rows, using an empty parent only at the hierarchy root.
 4. Preserve the layout across edits and restore it on pop. Cycling is temporary. “Save as default” writes a [local per-command preference](CONFIGURATION.md#settings-and-local-data); an explicit command override in `config.toml` takes precedence over that preference.

@@ -4,7 +4,7 @@
 
 Each spec follows a task from the user's first input to the result, including where state lives, which process performs an operation and how a failure reaches the user. Open **Plugin terms** at the top of a spec for its vocabulary.
 
-**Working example:** [Hello](HELLO.md) runs with the experimental v1 SDK. The built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it routes an edit to one triggered command or matches the local catalog.
+**SDK example:** [Hello](HELLO.md) illustrates the proposed plugin contract. The built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it routes an edit to one triggered command or matches the local catalog.
 
 ## Find a plugin
 

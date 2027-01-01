@@ -6,7 +6,7 @@ Launch `dwight-mcp` or `dwight mcp` to expose selected commands to an agent. The
 
 ## Transport and trust
 
-The explicitly launched adapter speaks MCP over `stdio`. It translates tool and resource requests into scoped [control API v1](PROTOCOL.md#connection-and-initialization) calls over `dwight/control.sock` in the `mcp` context. It has no palette session or HTTP listener. It never starts Dwight or evaluates commands itself. Even `dwight_calculate` requires the resident app.
+The explicitly launched adapter speaks MCP over `stdio`. It translates tool and resource requests into scoped [control API](PROTOCOL.md#connection-and-initialization) calls over `dwight/control.sock` in the `mcp` context. It has no palette session or HTTP listener. It never starts Dwight or evaluates commands itself. Even `dwight_calculate` requires the resident app.
 
 Return `service_unavailable` when the resident cannot be reached. With a resident, missing cached rates return `rates_unavailable`; a desktop operation without an eligible desktop returns `ui_unavailable`. Even an authorized `dwight_ui_open` can only show the running app.
 

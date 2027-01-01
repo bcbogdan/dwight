@@ -4,7 +4,7 @@
 
 One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md) calls the core directly. The [CLI](CLI.md) and [MCP adapter](MCP.md) use a scoped [control API](PROTOCOL.md) for work that needs the resident app.
 
-[Startup and recovery](#startup-and-recovery) · [Opening the palette](#opening-the-palette) · [OS ownership](#os-ownership) · [Cargo workspace](#cargo-workspace) · [Platform support](#platform-support)
+[Plugin communication](#how-plugins-communicate-with-the-core) · [Startup and recovery](#startup-and-recovery) · [Opening the palette](#opening-the-palette) · [OS ownership](#os-ownership) · [Cargo workspace](#cargo-workspace) · [Platform support](#platform-support)
 
 <a name="three-clients-one-daemon"></a>
 
@@ -25,7 +25,18 @@ For example, `term` may match two installations named Terminal. The [core data m
 
 **Why start embedded?** The shortcut already needs a resident desktop app. Keeping the core there lets each edit read a warm index without encoding a request, synchronizing two copies of a view or waiting for another process to start. The tradeoff is a shared lifetime: a desktop crash also stops indexing and interrupts external callers. [Phase 0 measures the embedded design](PERFORMANCE.md#benchmark-protocol).
 
-For example, the palette evaluates `32% of 540` locally. Copy checks the action binding and grant, then calls the clipboard adapter in the same process. The CLI links the same evaluator. Only the [native plugin host](PLUGINS.md#host-requirements) starts approved plugin children, beginning in Phase 2.
+### How plugins communicate with the core
+
+The [SDK](PLUGINS.md#commands-views-and-host-operations) defines one set of handlers. `dwight-ui` links the built-ins and registers them with the core. For custom plugins, `dwight-runtime` supervises a child process and translates between those handlers and [JSON-RPC over stdio](PLUGINS.md#native-transport-and-example).
+
+| Exchange | Linked built-in | Custom plugin |
+|---|---|---|
+| Register commands | The app supplies declarations and Rust handlers at startup. | The host reads `plugin.toml` without starting the executable. |
+| Update the [search catalog](SEARCH.md#how-the-core-index-works) | Approved sources can publish replacement snapshots independently of typing. | Only command metadata enters the catalog. A private index stays in the plugin. |
+| Request work | The core calls a Rust handler directly. | On explicit use, the host starts or reuses the approved child and sends a request. |
+| Request a host operation | The SDK calls the core's policy dispatcher directly. | The SDK sends `host.call` on the same stdio channel, tied to the active request. |
+
+For example, Calculator returns `172.8` from a read-only `query`. Pressing `Enter` starts a separate `execute` for the displayed value. Calculator requests `CopyText`; the core checks the binding and permission before calling the desktop clipboard adapter. The plugin receives the acknowledgement and the core reports the outcome to the palette.
 
 ## Startup and recovery
 
@@ -72,7 +83,7 @@ The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-
 
 ## Cargo workspace
 
-This is the target layout. The [v1 SDK, protocol crate and Hello example](PLUGINS.md#public-api-and-deployment) exist today. The applications, core, built-ins and Rune integration are planned. Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
+This is the proposed workspace layout for [Phase 0 onward](ROADMAP.md#phase-0-rune-and-platform-feasibility). Custom plugins use the [public host operations](PLUGINS.md#typed-host-operations). Linked modules can also use internal services through the same policy dispatcher. All share the declarative `View` and action model.
 
 ```text
 dwight/
@@ -127,7 +138,7 @@ The core tracks **support**, **authorization** and **current availability** sepa
 | No eligible desktop for a desktop operation | Keep non-desktop operations available; never redirect to another login | `ui_unavailable` |
 | Resident required but unreachable | Explain how to start Dwight locally | `service_unavailable` |
 
-Expose available operation names through the proposed v2 `Context` alongside [effective grants](PLUGINS.md#commands-views-and-host-operations). The core filters actions and MCP tools before discovery and rechecks every request at dispatch. On permission or availability changes refresh affected views and invalidate pending activations.
+Expose available operation names through `Context` alongside [effective grants](PLUGINS.md#commands-views-and-host-operations). The core filters actions and MCP tools before discovery and rechecks every request at dispatch. On permission or availability changes refresh affected views and invalidate pending activations.
 
 ### Desktop integrations
 

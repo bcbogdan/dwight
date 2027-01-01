@@ -14,11 +14,11 @@ This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) feature i
 | Owner | Responsibility |
 |---|---|
 | Linked Rust plugin | Own definitions in the module’s [local data directory](../CONFIGURATION.md#settings-and-local-data), validate templates, match metadata and produce the final plain text. Keep bodies out of `config.toml`. |
-| `dwight-core` | Own navigation, committed search, result keys and generations, action validation and policy. Call [proposed SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) in process. There is no native plugin subprocess. |
+| `dwight-core` | Own navigation, committed search, result keys and generations, action validation and policy. Call [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) in process. There is no native plugin subprocess. |
 | `dwight-ui` | Own editor drafts, field values, IME composition, live preview, selection and focus. Record the original window identity without blocking when available. Perform authorized clipboard work for this desktop. |
 
 The palette calls the embedded core directly. Check support for [text fields](../PLUGINS.md#view-model) before offering flows that need them.
-Explain missing support and withhold affected actions. Never use a search box to collect private values. The experimental SDK v1 example does not implement these controls.
+Explain missing support and withhold affected actions. Never use a search box to collect private values.
 
 ## Create and maintain definitions
 

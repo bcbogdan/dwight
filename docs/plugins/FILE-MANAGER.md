@@ -8,7 +8,7 @@ Move `menu.png` and `panel.png` from `Downloads` to `Design` without leaving Dwi
 
 Ship **File Manager** (`@builtin/file-manager:manage-files`, `kind = "view"`) in [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews) after File Search can browse directories. Start on macOS, qualify Linux next. Borrow [Yazi's](https://yazi-rs.github.io/) parent/current/preview navigation and independent tabs. Use Dwight's own bindings, file services and confirmation flow. No external file manager is required.
 
-- **`plugins/file-manager`** is a linked Rust built-in. Implement the [v2 handlers](../PLUGINS.md#commands-views-and-host-operations) `query`, `preview` and `execute` in process. Build declarative views with `dwight_sdk::v2::ui` and return `ActionOutcome`s. Only `dwight-ui` links Rune.
+- **`plugins/file-manager`** is a linked Rust built-in. Implement the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) `query`, `preview` and `execute` in process. Build declarative views with `dwight_sdk::ui` and return `ActionOutcome`s. Only `dwight-ui` links Rune.
 - **`dwight-core`** owns the session stack, committed filters, layout, tab directories, marks, staged sources, plans and immutable action bindings. It dispatches scoped file work to bounded workers and [`dwight-os`](../ARCHITECTURE.md#os-ownership). Never hold a session lock across I/O.
 - **`dwight-ui`** owns draft text, IME, focus, mode, highlight, scroll anchors, rendering and `ui.confirm`. It calls the [local session API](../PROTOCOL.md#session-state-and-streaming) directly. Keep each tab's visual state by stable tab ID.
 

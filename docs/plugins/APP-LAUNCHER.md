@@ -8,7 +8,7 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 
 An app’s name helps you find it. Its stable app ID determines what opens. A running indicator can change while you type.
 
-- **`plugins/app-launcher`** is a linked Rust [v2 `Plugin`](../PLUGINS.md#commands-views-and-host-operations). It owns the installation catalog, duplicate labels, running indicators and actions for `@builtin/app-launcher:open`. Its catalog producer runs independently of the palette. No Rune dependency or child process.
+- **`plugins/app-launcher`** is a linked Rust [`Plugin`](../PLUGINS.md#commands-views-and-host-operations). It owns the installation catalog, duplicate labels, running indicators and actions for `@builtin/app-launcher:open`. Its catalog producer runs independently of the palette. No Rune dependency or child process.
 - **`dwight-core`** schedules the producer, indexes its published rows, ranks authorized matches and binds actions to the selected item. It routes `execute` back to the plugin and authorizes each OS request.
 - **`dwight-os`** supplies platform discovery, watching and activation. It keeps native installation locators private and verifies the exact installation at use.
 - **`dwight-ui`** owns the draft, highlight, focus and rendering. The palette uses the embedded core directly. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization) for permitted operations.

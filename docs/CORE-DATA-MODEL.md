@@ -1,6 +1,6 @@
 # Core data model
 
-[Dwight docs](README.md) · [Domain glossary](domain.md) · [Draft v2.18](../spec.md) · Planned
+[Dwight docs](README.md) · [Domain glossary](domain.md) · [Product specification](../spec.md) · Planned
 
 Type `term`, select Terminal and press `Enter`. A background scan might replace that installation or find a second copy. **The key identifies the item. The binding fixes what can run.** Only the selected installation may open.
 
@@ -14,11 +14,11 @@ This proposed model starts in [Phase 1a](ROADMAP.md#phase-1a-daily-driver-mvp) w
 
 | Boundary | What crosses it |
 |---|---|
-| SDK today | Keep the [Hello v1 fixture](plugins/HELLO.md), flat `View` and native plugin protocol unchanged. [Root search declarations](PLUGINS.md#root-search-strategies) belong to the proposed v2 contract. |
-| [Linked v2 handlers](PLUGINS.md#sdk-version-coexistence), 1a | `dwight_protocol::v2` holds data; `dwight_sdk::v2` supplies handlers and a request-local `Context`. Normalize returned views to core rows and bindings. No v2 codec. |
+| [Command registration](PLUGINS.md#root-search-strategies) | Command IDs, titles, aliases, keywords and optional routing rules. Private indexes stay with their plugins. |
+| [Linked handlers](PLUGINS.md#sdk-scope-by-phase), 1a | `dwight_protocol` holds data; `dwight_sdk` supplies handlers and a request-local `Context`. Normalize returned views to core rows and bindings in process. |
 | [Internal services](PLUGINS.md#typed-host-operations), 1a | Private calls for linked modules, including catalog publication. Core-defined adapters exchange plain requests and results. OS locators, window handles and Rune objects stay with their adapters. |
 | [Local data](CONFIGURATION.md#settings-and-local-data), 1a | Validated startup settings and [ranking rows](#ranking-history). Sessions, indexes of published items and executable bindings stay in memory. |
-| [Control v1](PROTOCOL.md#connection-and-initialization), 1b | Scoped requests and bounded data. External callers cannot supply a session, selection or binding. |
+| [Control API](PROTOCOL.md#connection-and-initialization), 1b | Scoped requests and bounded data. External callers cannot supply a session, selection or binding. |
 
 ### Relationships
 
@@ -100,7 +100,7 @@ trait SessionApi {
 }
 ```
 
-`CoreError` pairs a [canonical error kind](PROTOCOL.md#action-validation-and-errors) shared through `dwight_protocol::v2` with a display-safe message.
+`CoreError` pairs a [canonical error kind](PROTOCOL.md#action-validation-and-errors) shared through `dwight_protocol` with a display-safe message.
 
 ## Command registration
 
@@ -252,14 +252,14 @@ Copy succeeds on clipboard acknowledgement. Launch succeeds on [OS submission](p
 
 ### Example: launch during a refresh
 
-Session 9, view 31, revision 4 contains `term`. Terminal is published with generation 12, bound to version `v1`.
+Session 9, view 31, revision 4 contains `term`. Terminal is published with generation 12, bound to installation state `A`.
 
 | Step | State | Result |
 |---|---|---|
 | Terminal starts elsewhere | Running set changes | Dot appears. Generation stays 12. |
 | `Enter` selects generation 12 | Operation 57, gate `Open` | Accepted against catalog 8 |
 | The adapter checks the bundle and commits | Gate `Committed` | One OS call |
-| Catalog 9 replaces Terminal with `v2` | Row gets generation 13 | Operation 57 is unaffected |
+| Catalog 9 replaces Terminal with installation state `B` | Row gets generation 13 | Operation 57 is unaffected |
 | The OS accepts the launch | Operation settles | `CloseOverlay`, applied once |
 | `Opened` arrives five seconds later | Session 9 is gone | One history update. A newer palette is untouched. |
 
@@ -288,7 +288,7 @@ The 14-day half-life and both bonus constants are *proposed*. An unseen item get
 ### Schema
 
 ```sql
--- history.sqlite3, user_version = 1
+-- history.sqlite3
 CREATE TABLE ranking_item (
   command_id    TEXT    NOT NULL,
   item_id       TEXT    NOT NULL,
@@ -298,7 +298,7 @@ CREATE TABLE ranking_item (
 ) STRICT, WITHOUT ROWID;
 ```
 
-The primary key is the `ItemKey`. Store no app name, path, query or launch log. Bundle SQLite so `STRICT` is always available. Use WAL with `synchronous = NORMAL` and `secure_delete = ON`. Create the file with user-only permissions. Apply migrations and `PRAGMA user_version = 1` in one transaction.
+The primary key is the `ItemKey`. Store no app name, path, query or launch log. Bundle SQLite so `STRICT` is always available. Use WAL with `synchronous = NORMAL` and `secure_delete = ON`. Create the file with user-only permissions.
 
 ### Learn, save and clear
 
@@ -307,7 +307,7 @@ The primary key is the `ItemKey`. Store no app name, path, query or launch log. 
 3. **Save asynchronously.** Keep one pending batch: a `clear` flag plus the latest complete row per key. Write it in one transaction, deletion first. On failure merge it under any newer batch; a newer `clear` discards the older rows. A crash may lose the last few updates.
 4. **Clear** by advancing the epoch immediately, which makes every older ticket, pending load and snapshot invalid. Rerank active searches without history. Replace pending rows with `clear`. Serialize deletion behind any in-flight write. Report success only after the deletion commits and `wal_checkpoint(TRUNCATE)` returns a zero busy flag. On failure keep ranking unpersonalized, keep the flag pending and offer Retry.
 
-On startup, load off the input path and rank without history until ready. Serialize learning with the load so a late load cannot overwrite a new success. Drop rows whose decayed weight is below 0.05 (*proposed*; one launch lasts about 60 days). If the file is corrupt or has a newer `user_version`, leave it untouched, run without history and report it. Allow Clear to recreate it.
+On startup, load off the input path and rank without history until ready. Serialize learning with the load so a late load cannot overwrite a new success. Drop rows whose decayed weight is below 0.05 (*proposed*; one launch lasts about 60 days). If the file is corrupt or the schema is unrecognized, leave it untouched, run without history and report it. Allow Clear to recreate it.
 
 Disabling history advances the epoch, cancels pending learning and removes history from active searches. With `history_enabled = false`, skip loads and updates. Existing data remains until explicitly cleared. Clear still works while disabled.
 
@@ -328,7 +328,7 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 9 | Learning happens once, after confirmed success | Deliver `Opened` once, after a clear and after `outcome_unknown`. Only the first changes a weight. |
 | 10 | Clear survives failure and restart | Clear with a launch and a write in flight, fail the first deletion, retry and reopen the file. No rows return. |
 | 11 | Ranking is reproducible | Repeat with the same catalog, history and time. Order matches, including ties. |
-| 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. The [v1 fixtures](plugins/HELLO.md) pass unchanged. |
+| 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. Run core tests without a display server. |
 | 13 | Routing depends on registration alone | Publish identical item IDs from two fake commands. Match both without calling either plugin, dispatch only to the selected owner, then disable it. The other result survives. |
 | 14 | A stamp alone cannot admit a reply | Replace the matching job at the same revision, then deliver the original success and timeout. Neither changes the new slot. |
 | 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. Disable Calculator and verify `= ` never falls through. |
@@ -368,7 +368,7 @@ Static discovery is independent of `[commands.root]`. Omission means selection o
 
 | Phase | Addition |
 |---|---|
-| 2 | [Native v2](PLUGINS.md#host-requirements) uses the same validation after trust and negotiation. Resolve any [confirmation](PROTOCOL.md#action-validation-and-errors) before calling the handler. For an independently mutating child, dispatch to the child is the commit point. |
+| 2 | [Native plugins](PLUGINS.md#host-requirements) use the same validation after trust approval and initialization. Resolve any [confirmation](PROTOCOL.md#action-validation-and-errors) before calling the handler. For an independently mutating child, dispatch to the child is the commit point. |
 | 2–3 | Fresh `ViewId` on every activation, including return. From Phase 3 apply `view.patch` atomically. Bind previews to selection, generation and request ID; use `view_generation` for view-wide actions. |
 | 3 | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns its private index, watchers, backend, ranking and paging. The core tracks a bounded page, job, opaque generation and cursor. On invalidation retire affected jobs, bindings, previews and cursors. File count never increases the core catalog. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
 | 4 | [MCP](MCP.md#default-access) neither reads nor trains ranking history. Restrict default app matching and output to names and IDs. Enforce peer and headless consent checks for protected data. |

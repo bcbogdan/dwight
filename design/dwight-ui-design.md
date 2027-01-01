@@ -2,7 +2,7 @@
 
 *Assistant to the Regional Command Manager.*
 
-> **Design Status:** v2.3 (Minimal UI with Beet Enamel Pin Identity)\
+> **Design Status:** Draft (Minimal UI with Beet Enamel Pin Identity)\
 > **Design Lineage:** [`bcbogdan/macnkeys`](https://github.com/bcbogdan/macnkeys), with Obsidian and Paper themes and Mustard Gold and Beet accents.\
 > **Target Renderer:** [`anomalyco/rune`](https://github.com/anomalyco/rune) pure-Rust GPU SDF renderer with analytic springs at the display’s refresh rate (`apps/dwight-ui`).\
 > **Interactive Preview:** [dwight-ui-preview.html](dwight-ui-preview.html)\

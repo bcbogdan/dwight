@@ -200,4 +200,4 @@ Erasure of learned preferences and pending updates. Disabling history pauses lea
 | Desktop controls | [System Commands](plugins/system-commands/domain.md) · [Window Management](plugins/window-management/domain.md) |
 | Picking and reusing content | [Emoji and symbols](plugins/emoji-picker/domain.md) · [GIF Picker](plugins/gif-picker/domain.md) · [Clipboard History](plugins/clipboard-history/domain.md) |
 | Templates | [Snippets](plugins/snippets/domain.md) · [Quicklinks](plugins/quicklinks/domain.md) |
-| Working SDK v1 example | [Hello](plugins/hello/domain.md) |
+| Proposed SDK example | [Hello](plugins/hello/domain.md) |

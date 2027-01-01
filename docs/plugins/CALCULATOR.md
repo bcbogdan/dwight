@@ -10,7 +10,7 @@ You’re filling in a budget and need 32% of 540. Open Dwight from the spreadshe
 
 Calculation is a local read. The answer is a selectable item with an expression, value and available actions. Copying or pasting requires a separate choice. The same calculation can run over SSH without a clipboard or display.
 
-- **`plugins/calculator`** is a Rust `Plugin` that `dwight-ui` registers with the core at startup. Its pure Rust parser and evaluator serve `@builtin/calculator:calculate` (`kind = "both"`). The core calls the proposed [SDK v2 handlers](../PLUGINS.md#commands-views-and-host-operations) directly: `query` supplies a `View`, `execute` handles an item action and `invoke` returns structured calculation data.
+- **`plugins/calculator`** is a Rust `Plugin` that `dwight-ui` registers with the core at startup. Its pure Rust parser and evaluator serve `@builtin/calculator:calculate` (`kind = "both"`). The core calls the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) directly: `query` supplies a `View`, `execute` handles an item action and `invoke` returns structured calculation data.
 - **`dwight-core`** owns routing, committed revisions, layout, item generations, policy and execution. It supplies effective grants, `available_operations`, a deadline and cancellation token. Privileged work goes through `ctx.host.call`. Proposed ownership for cached rates and private calculator history is local to the core, with the evaluator reading only the inputs needed for a calculation.
 - **`dwight-ui`** owns the draft, caret, highlight, rendering and previous window. Its local adapter performs approved clipboard and paste work.
 
@@ -38,7 +38,7 @@ In Root Search, prefix each test input with `= ` so bare numbers and incomplete 
 ## Get an answer in Root Search
 
 1. **Type `32% of 540`.** Each committed edit gets a new revision. After checking [explicit triggers](../SEARCH.md#routing-a-query), the core checks the syntax locally. A complete expression routes only to Calculator. Recognition needs no evaluation, stored state or plugin request. The evaluator remains responsible for numeric limits and errors.
-2. **Type `= 32% of 540` to ask only Calculator.** The core strips the `= ` trigger and routes the remainder exclusively to this provider. If it is disabled or denied, keep the query out of other providers. The [example v2 manifest](../PLUGINS.md#example-v2-manifest) proposes one grapheme minimum after routing, one result and a 10 ms deadline.
+2. **Type `= 32% of 540` to ask only Calculator.** The core strips the `= ` trigger and routes the remainder exclusively to this provider. If it is disabled or denied, keep the query out of other providers. The [example manifest](../PLUGINS.md#example-manifest) proposes one grapheme minimum after routing, one result and a 10 ms deadline.
 3. **Read the card.** `query` receives `scope = "root"`, the active layout and remaining budget. With `ranking = "answer"` the hero containing the expression and value is the whole result. No catalog lookup runs.
 4. **Keep editing.** Plain `term`, `2048` or `2 +` stays in the catalog. `= 2048` explicitly asks for a numeric value. Explain invalid explicit expressions, unavailable inputs and timeouts in place. Never activate an earlier value.
 
@@ -79,7 +79,7 @@ If the deadline expires while the clipboard operation is queued, close the [comm
 
 ## Terminal and MCP
 
-The [numeric command](../PLUGINS.md#example-v2-manifest) declares `pure = true` for invocation. The CLI always evaluates pure expressions locally, including over SSH, without a socket, saved state or host calls. A conversion requiring cached rates uses the resident app: `service_unavailable` if it is absent, `rates_unavailable` if the cache is empty.
+The [numeric command](../PLUGINS.md#example-manifest) declares `pure = true` for invocation. The CLI always evaluates pure expressions locally, including over SSH, without a socket, saved state or host calls. A conversion requiring cached rates uses the resident app: `service_unavailable` if it is absent, `rates_unavailable` if the cache is empty.
 
 - **CLI:** `dwight calc "32% of 540" --json` validates `{"expression":"32% of 540"}` and calls the same pure handler as `@builtin/calculator:calculate`. Validate `ActionOutcome.data` and print `{"value":172.8}`. Plain output is `172.8`. Errors go to stderr with nonzero exit. [CLI output](../CLI.md#arguments-output-and-confirmation)
 - **MCP:** `dwight_calculate` always calls the resident app, including for arithmetic. Return `service_unavailable` if it is absent. [Default access](../MCP.md#default-access) covers local evaluation and cached rates only. `dwight_search` only searches the catalog. No calculator history, clipboard, paste or network refresh. Neither headless path opens a window or executes the hero’s action.

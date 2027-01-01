@@ -1,17 +1,15 @@
-<a name="client-protocol-v1"></a>
-
-# Control API v1 and local palette operations
+# Control API and local palette operations
 
 [Dwight docs](README.md) · [Glossary](domain.md) · [Core data model](CORE-DATA-MODEL.md) · Planned
 
-[Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. Phase 1a has no socket: `dwight ui open` uses native activation to open Root Search. Phase 1b introduces the control API for the CLI. The stdio MCP adapter joins in Phase 4. The [native plugin protocol](PLUGINS.md#native-transport-and-example) has its own channel and version.
+[Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. Phase 1a has no socket: `dwight ui open` uses native activation to open Root Search. Phase 1b introduces the control API for the CLI. The stdio MCP adapter joins in Phase 4. The [native plugin protocol](PLUGINS.md#native-transport-and-example) uses a separate channel.
 
 ## Connection and initialization
 
 - **Endpoint:** Use `dwight/control.sock` under the macOS per-user temporary directory or Linux `$XDG_RUNTIME_DIR`. For the `/tmp/dwight-$UID/control.sock` fallback, open or create the private directory without following symlinks. Require user ownership, `0700` directory mode and a `0600` socket. Reject symlinks and unsafe paths. Future Windows target: `\\.\pipe\dwight-<user-SID>-control` with a local-only, user-only ACL.
 - **Lifetime:** A missing resident returns `service_unavailable`. Only explicit CLI `dwight ui open` may [launch the app](ARCHITECTURE.md#startup-and-recovery) via single-instance activation. Pure CLI calculations bypass IPC. MCP always uses the resident for tools and resources.
 - **Framing:** JSON-RPC 2.0, one UTF-8 message per frame with a four-byte big-endian length. Reject frames above 8 MiB before allocation. Bound concurrent work and queued bytes per connection, page large results and disconnect stalled readers. Keep control I/O off the input thread.
-- **Handshake:** Establish [peer identity](#local-peer-identity) before accepting work. `initialize` fixes the connection context (`cli` or `mcp`), highest common version and agreed features. Reject role changes. On `unsupported_version` report supported versions and close; never replace the running app.
+- **Handshake:** Establish [peer identity](#local-peer-identity) before accepting work. `initialize` fixes the connection context (`cli` or `mcp`) and agreed features. Reject role changes. If a required feature is missing, report `unsupported_feature` and close the connection.
 - **Requests:** Allow scoped `search`, `plugins.list` and `command.invoke` with validated arguments. `ui.open` requests explicit activation of the running app. Add `resource.read` for granted MCP resources. Require declared invocations for file previews and mutations. Return bounded data, never palette sessions, action bindings or view events. Reject unknown or unnegotiated operations with `unsupported_feature`.
 - **Scope:** Apply caller policy before discovery, provider dispatch and delivery. A denied operation returns `permission_denied`. From Phase 1b a CLI negotiating `search.explain` may request `search` with `explain: true` for [permitted catalog matches](SEARCH.md#explaining-a-ranking). Omit diagnostics otherwise.
 - **Cancellation:** `$/cancelRequest` names an outstanding request on that connection. Disconnect withdraws uncommitted work. Never automatically repeat a mutation after losing its reply.
@@ -78,7 +76,7 @@ Reject missing or superseded bindings with `stale_view`. Pass stored values unch
 
 Local failures are typed. On the wire use a numeric JSON-RPC `code`, display-safe `message` and `data` with `kind` and `retryable`. Canonical kinds:
 
-`unsupported_version`, `unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`, `invalid_expression`, `division_by_zero`, `numeric_limit`, `app_not_found`, `ambiguous_app`, `launch_failed`.
+`unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`, `invalid_expression`, `division_by_zero`, `numeric_limit`, `app_not_found`, `ambiguous_app`, `launch_failed`.
 
 ## Action effects and navigation
 

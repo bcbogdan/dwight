@@ -1,8 +1,8 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.18** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
-**Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, core, built-in plugins, CLI, MCP adapter and [v2 SDK](docs/PLUGINS.md#root-search-strategies) are planned.
+**Status: Design review.** The desktop app, core, built-in plugins, CLI, MCP adapter and [Rust SDK](docs/PLUGINS.md) are proposals. Command examples describe intended behavior.
 
 ## 1. Vision & Design Philosophy
 
@@ -156,15 +156,15 @@ File Search registers **Search Files**, **Search File Contents** and **Search Fo
 
 ### 6.2 Commands, views and host operations
 
-[Compare v1 and proposed v2 handlers](docs/PLUGINS.md#commands-views-and-host-operations) · <a name="view-model"></a>[View model](docs/PLUGINS.md#view-model) · <a name="typed-host-operations"></a>[Typed host operations](docs/PLUGINS.md#typed-host-operations)
+[Plugin handlers](docs/PLUGINS.md#commands-views-and-host-operations) · <a name="view-model"></a>[View model](docs/PLUGINS.md#view-model) · <a name="typed-host-operations"></a>[Typed host operations](docs/PLUGINS.md#typed-host-operations)
 
 ### 6.3 Native transport and example
 
-[Native plugin protocol](docs/PLUGINS.md#native-transport-and-example) · <a name="example-copying-text-from-a-native-plugin-v2"></a>[Copying text from a native plugin](docs/PLUGINS.md#copying-text-from-a-native-plugin-v2)
+[Native plugin protocol](docs/PLUGINS.md#native-transport-and-example) · [Copying text from a native plugin](docs/PLUGINS.md#copying-text-from-a-native-plugin)
 
 ### 6.4 Host requirements
 
-[Review discovery, trust and action policy](docs/PLUGINS.md#host-requirements) and the [v2 manifest example](docs/PLUGINS.md#example-v2-manifest).
+[Review discovery, trust and action policy](docs/PLUGINS.md#host-requirements) and the [manifest example](docs/PLUGINS.md#example-manifest).
 
 ## 7. Dotfile-Friendly Configuration (`config.toml`)
 

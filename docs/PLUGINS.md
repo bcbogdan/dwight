@@ -1,12 +1,12 @@
 # Rust plugin SDK
 
-[Dwight docs](README.md) · [Glossary](domain.md) · Experimental v1 · Proposed v2
+[Dwight docs](README.md) · [Glossary](domain.md) · Proposed
 
-Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The resident app, built-ins and **v2** contract are planned. The [control API](PROTOCOL.md) has its own version.
+Built-ins and native plugins use the same Rust SDK. The host calls built-ins directly and communicates with native plugins over stdio. The [control API](PROTOCOL.md) connects the CLI and MCP adapter to the resident app.
 
-Follow [Hello's v1 request and reply](plugins/HELLO.md) or explore [the planned built-in features](plugins/README.md).
+Follow [Hello's request and reply](plugins/HELLO.md) or explore [the planned built-in features](plugins/README.md).
 
-[Handlers](#commands-views-and-host-operations) · [View model](#view-model) · [Host operations](#typed-host-operations) · [Native transport](#native-transport-and-example) · [Host requirements](#host-requirements) · [Manifest](#example-v2-manifest)
+[Handlers](#commands-views-and-host-operations) · [View model](#view-model) · [Host operations](#typed-host-operations) · [Native transport](#native-transport-and-example) · [Host requirements](#host-requirements) · [Manifest](#example-manifest)
 
 ## Public API and deployment
 
@@ -14,8 +14,8 @@ Dwight owns the plugin API. Authors depend on `dwight-sdk`, implement its async 
 
 | Crate | Responsibility |
 |---|---|
-| [`dwight-sdk`](../crates/dwight-sdk/src/lib.rs) | Plugin trait, request and outcome types, [declarative UI builders](../crates/dwight-sdk/src/ui.rs) and `serve` entrypoint |
-| [`dwight-protocol`](../crates/dwight-protocol/src/lib.rs) | Shared serializable types and versioned native plugin calls |
+| `dwight-sdk` | Plugin trait, request and outcome types, [declarative UI builders](#view-model) and `serve` entrypoint |
+| `dwight-protocol` | Shared serializable types for requests, views, actions and replies |
 
 ### Planned deployment
 
@@ -31,28 +31,26 @@ Three kinds of code emit the same declarative `View` and action model:
 
 In `@builtin/app-launcher:open:launch`, `@builtin/app-launcher` names the **plugin**, `open` names its **command** and `launch` names an **action**. The selected installation is the **item**. Keep the full action ID stable for grants, CLI shorthand and stored references.
 
-Custom plugins ship as native Rust executables per OS and architecture. The current Hello entry point calls `dwight_sdk::serve(plugin).await`; v2 executables will call `dwight_sdk::v2::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
+Custom plugins ship as native Rust executables per OS and architecture. The proposed entry point is `dwight_sdk::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
 
-Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and protocol negotiation. Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
+Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and [initialization](#native-transport-and-example). Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
 
-### SDK version coexistence
+### SDK scope by phase
 
-Keep `dwight_sdk::ui`, the v1 trait signatures, serialized types and `serve` behavior stable. The existing [Hello tests](../examples/hello/tests/plugin.rs) must compile unchanged. Put new handlers and builders under `dwight_sdk::v2` and `dwight_sdk::v2::ui`, with shared data in `dwight_protocol::v2`. Never add required fields to a v1 request or reinterpret its flat `View`.
-
-| Phase | First required v2 surface |
+| Phase | Required SDK features |
 |---|---|
 | 1a | Linked App Launcher and Calculator. `execute` receives a versioned installation or exact Copy value. Calculator `query` returns a hero or no answer; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
 | 1b | Secondary actions, Paste and the resident command dispatcher. The CLI control protocol evolves independently of plugin stdio. |
-| 2 | Negotiate native v2 over stdio. Run a second Hello implementation through both v2 paths while keeping the v1 fixtures. |
+| 2 | Add native stdio. Compare the same [Hello](plugins/HELLO.md) interaction in process and over stdio. |
 | 3 | Add negotiated previews, filters and pagination. |
 
-`dwight_protocol::v2` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::v2::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately. The v1 boxed error and its wire mapping stay unchanged.
+`dwight_protocol` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately.
 
-**Compatibility gate:** In one workspace run the v1 fixed-wire test, the original Hello parity test, the linked v2 [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) and [App Launcher publication and activation tests](plugins/APP-LAUNCHER.md#acceptance-cases). Phase 1a needs no v2 wire codec or child supervisor.
+**Phase 1a validation:** Run the linked [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) and [App Launcher publication and activation tests](plugins/APP-LAUNCHER.md#acceptance-cases). Native framing and child supervision start in Phase 2.
 
 ## Root search strategies
 
-In the proposed v2 contract, a plugin registers each discoverable command by ID, title, aliases and keywords. The core indexes those fields locally. A command may additionally declare how it contributes results to [Root Search](SEARCH.md#root-search).
+A plugin registers each discoverable command by ID, title, aliases and keywords. The core indexes those fields locally. A command may additionally declare how it contributes results to [Root Search](SEARCH.md#root-search).
 
 | Proposed strategy | Manifest value | How Root Search gets matches |
 |---|---|---|
@@ -100,27 +98,15 @@ default_layout = "preview"
 supported_layouts = ["preview", "list", "compact", "miller"]
 ```
 
-**Registration rules:** Build the [router](SEARCH.md#routing-a-query) from validated registrations. Require a linked publication source for `catalog`. Require a view-capable handler and an exact, case-sensitive token followed by one ASCII space for `triggered`. Reject empty or duplicate tokens, whitespace inside tokens, unknown strategies and legacy `mode` fields. Never interpret a rejected declaration as access to typing.
+**Registration rules:** Build the [router](SEARCH.md#routing-a-query) from validated registrations. Require a linked publication source for `catalog`. Require a view-capable handler and an exact, case-sensitive token followed by one ASCII space for `triggered`. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies. Never interpret a rejected declaration as access to typing.
 
 **Expressions:** The resident app also installs Calculator's pure syntax check alongside `= `. Only the host can supply that grammar. Native plugins cannot register executable matchers, catch-all patterns or arbitrary expressions.
 
-**Consent:** Approve third-party triggers locally per command and prefix, separately from trust, MCP exposure and resource grants. Reserve disabled or denied triggers so their arguments cannot reach a different command. No setting permits forwarding ordinary searches. Keep v1 unchanged.
+**Consent:** Approve third-party triggers locally per command and prefix, separately from trust, MCP exposure and resource grants. Reserve disabled or denied triggers so their arguments cannot reach a different command. No setting permits forwarding ordinary searches.
 
 ## Commands, views and host operations
 
-**Current SDK (v1):** `Context` carries the command, working directory and JSON arguments. `query` returns a `View` for `Query { text }`. Optional `preview` and `execute` handlers resolve a token or an `(item_id, action_id)` pair. The example below uses this API.
-
-```rust
-use dwight_sdk::ui::{View, action, preview, row, text};
-
-fn greetings() -> View {
-    preview([row("es", "Hola")
-        .preview(text("Hola, Dwight!"))
-        .action(action("choose", "Choose greeting"))])
-}
-```
-
-**Proposed SDK (v2):** Commands declare `kind = "view"`, `"invoke"` or `"both"`. `Context` adds a request-scoped host handle, deadline and cancellation token. The host supplies the registered command, validated arguments, caller's working directory when allowed, `available_operations` and effective grants. A plugin cannot supply its own caller identity or grant set.
+Commands declare `kind = "view"`, `"invoke"` or `"both"`. `Context` carries a deadline, cancellation token and, when permitted, a request-scoped host handle. The host supplies the registered command, validated arguments, caller's working directory when allowed, `available_operations` and effective grants. A plugin cannot supply its own caller identity or grant set.
 
 | Handler | Input | Result |
 |---|---|---|
@@ -178,18 +164,16 @@ The host resolves [confirmation](PROTOCOL.md#action-validation-and-errors) from 
 
 ### Phase 1 acceptance examples
 
-Phase 1a uses linked v2 handlers for Calculator and App Launcher. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
+Phase 1a uses linked handlers for Calculator and App Launcher. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
 
 1. `dwight calc "32% of 540" --json` calls the linked evaluator directly. `dwight_calculate` invokes `@builtin/calculator:calculate` through the resident. Both return `{"value":172.8}` without touching the clipboard. The palette renders a hero whose `copy` action carries `value = "172.8"`. On `Enter`, `execute` awaits the local `CopyText` acknowledgement before dismissal and focus restoration. A denied copy keeps the answer visible.
 2. Searching `term` matches App Launcher's published items in the core index. `Enter` calls the plugin's `execute` with the exact ID and version. The dispatcher checks `os:apps:launch` for `LaunchApp`. Dismiss on OS submission. An immediate refusal keeps the palette open. From 1b, [CLI launch](plugins/APP-LAUNCHER.md#terminal-and-mcp) resolves the exact installation before using the same dispatcher.
 
 ## Native transport and example
 
-**Current v1:** JSON-RPC 2.0 over stdio, four-byte big-endian length and up to 8 MiB of UTF-8 JSON per frame. Stdout is protocol-only; diagnostics go to stderr. `plugin.version` returns `1`. `plugin.query`, `plugin.preview` and `plugin.execute` run sequentially. Handler errors share `-32000`. See the [Hello implementation](../examples/hello/src/lib.rs), [entrypoint](../examples/hello/src/main.rs) and [v1 manifest](../examples/hello/plugin.toml). `cargo test -p dwight-plugin-hello` exercises both deployment modes.
+Use JSON-RPC 2.0 over stdio. Prefix each UTF-8 frame with a four-byte big-endian length and reject frames above 8 MiB before allocation. Reserve stdout for protocol frames. Route diagnostics and incidental output to stderr.
 
-**Proposed v2:** Keep the framing and replace `plugin.version` with `plugin.initialize`. To prevent stray dependency `println!` calls from corrupting frames, `serve()` duplicates FD 1 for protocol writes and redirects FD 1 → FD 2 (or uses an inherited dedicated socketpair FD). Retain the v1 fixture separately. The v2 host rejects v1-only manifests with `unsupported_version` and an upgrade instruction. Never silently downgrade or infer support from the package version.
-
-1. **Initialize.** After trust approval, the host offers versions, features, validated plugin settings, plugin data directory and maximum grants. The plugin selects the highest common version and supported feature subset and declares its concurrency limit. Reject incompatible versions or missing required features before dispatch. Grants are ceilings; recheck every operation against current policy.
+1. **Initialize.** After trust approval, the host sends `plugin.initialize` with available features, validated plugin settings, the plugin data directory and maximum grants. The plugin reports supported features and its concurrency limit. Reject missing required features before dispatch. Grants are ceilings; recheck every operation against current policy.
 
 2. **Multiplex.** Dispatch `plugin.query`, `plugin.preview`, `plugin.execute` and `plugin.invoke` with unique request IDs. Read frames independently of handler execution; serialize frame writes. Replies may arrive out of order. Each `host.call` uses a distinct plugin-originated ID and `parent_request_id`. Resolve replies and cancellations even while handlers await host work. Serial plugins may limit active handlers to one without blocking the reader.
 
@@ -197,7 +181,7 @@ Phase 1a uses linked v2 handlers for Calculator and App Launcher. CLI launch sta
 
 4. **Evolve.** Use the [typed error envelope](PROTOCOL.md#action-validation-and-errors) for handler failures. Ignore unknown optional fields. Negotiate new variants; fall back to metadata or text for unknown presentation content. Reject unsupported operations, required effects or action types with `unsupported_feature` before applying them. Do not lose a whole result list because one optional accessory is unknown.
 
-### Copying text from a native plugin (v2)
+### Copying text from a native plugin
 
 The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 10). Its reader must keep processing frames while the handler waits, even with a concurrency limit of one. If the desktop rejects the clipboard write, both calls report failure.
 
@@ -205,7 +189,7 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 
 ## Host requirements
 
-- **Discovery:** Load `plugin.toml` and the platform-specific executable from the [local data directory](CONFIGURATION.md#settings-and-local-data). Reject duplicate IDs, external claims to `@builtin/` or `@core/` IDs, unsupported protocol versions and invalid schemas.
+- **Discovery:** Load `plugin.toml` and the platform-specific executable from the [local data directory](CONFIGURATION.md#settings-and-local-data). Reject duplicate IDs, external claims to `@builtin/` or `@core/` IDs and invalid schemas.
 - **Registration:** A command declares a unique name within its plugin, title, kind and capability requirements. View commands declare layouts and may declare a [root search strategy](#root-search-strategies). Only an invokable command with valid schemas and `expose_to_mcp = true` is eligible for [MCP publication](MCP.md#authorization-and-confirmation).
 - **Pure calculation:** Only a linked built-in invocation with no capabilities or `invoke_action` may declare `pure = true`. The CLI runs pure inputs directly with no host handle, desktop, stored state or network. From Phase 1b classify rate-dependent inputs before evaluation and route them to the resident (`service_unavailable` if absent, `rates_unavailable` if the cache lacks the rate). MCP always uses the resident.
 - **Catalog metadata:** Index static command metadata from manifests. A linked plugin may also register a private catalog source with the core. Publication is independent of `query`; there is no `catalog` query scope. App Launcher supplies actionable rows. Snippets and Quicklinks supply desktop-only metadata for opted-in entries. The host sets each source's scope. Native plugins contribute manifest metadata and explicitly requested results; they cannot publish catalogs over stdio.
@@ -216,13 +200,12 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 - **Isolation:** Supervise children with deadlines, idle shutdown and bounded restarts. A failed child leaves other providers available. Built-ins share the app process and must cooperate with cancellation on the [bounded compute pool](ARCHITECTURE.md#keeping-work-off-the-input-path). At a deadline the host stops waiting and discards late results.
 - **Development:** `dwight plugins new <name>` will scaffold a Cargo project and manifest. `dwight plugins dev` will rebuild and restart the selected binary while the palette stays open.
 
-### Example v2 manifest
+### Example manifest
 
 This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission. The [arithmetic rules](plugins/CALCULATOR.md#phase-1a-arithmetic) apply in addition to the schemas. The example includes later layouts, pending activation and MCP eligibility; enable each only in its delivery phase.
 
 ```toml
 id = "@builtin/calculator"
-protocol_version = 2
 permissions = ["clipboard:write"]
 
 [[commands]]
@@ -255,7 +238,7 @@ allow_pending_enter = true
 cancels_stream = false
 ```
 
-For native external v2 plugins distributed across platforms, map target triples to relative executable paths under `[targets]`:
+For native plugins distributed across platforms, map target triples to relative executable paths under `[targets]`:
 
 ```toml
 [targets]

@@ -17,8 +17,7 @@ Only the definition and its search preference survive dismissal.
 | `dwight-core` | Own the desktop session, visible catalog, current item generations, action validation and access to host operations. |
 | `dwight-ui` | Render the list, fields and destination. Keep drafts, IME composition, focus and selection local. Perform approved clipboard writes on this desktop. |
 
-This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [SDK v2 `Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
-The experimental SDK v1 and its native stdio example do not implement this flow.
+This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [`Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
 Check support for text fields and live previews when opening the view.
 Without field support, omit editing and parameterized links; a fixed link can still work if the full destination can be shown.
 
@@ -52,7 +51,7 @@ Use the same validated serialization for review, Open and Copy URL. Never pass a
 5. **Cancel.** `Escape` closes the innermost prompt and restores prior focus. Drop the temporary values and destination on cancellation or dismissal. Saving, typing, reviewing and cancelling make no request to the destination, including for an icon or page title.
 
 **Storage and preview:** Use `list` for the dedicated view and persist definitions through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) with atomic writes. Publish opted-in titles and keywords through the [internal metadata snapshot](../SEARCH.md#root-search). Use the same [form capability](../PLUGINS.md#view-model) as Snippets to show the resolved URL locally on every field edit.
-The v2 field submission format and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
+The field submission format and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
 
 ## Open or copy
 

@@ -39,7 +39,7 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 | [Snippets](plugins/SNIPPETS.md#performance) | Fill one field used 20 times | Committed input to presented expansion | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | [Quicklinks](plugins/QUICKLINKS.md#performance) | Resolve `a&b` in a URL query value | Open action submission to validated destination ready for dispatch | < 2 ms |
 | [AI Chat](plugins/AI-CHAT.md#performance) | Stop a streaming reply | Stop activation to request invalidation in `dwight-core` | < 5 ms |
-| [Hello example](plugins/HELLO.md#performance) | `HOL`, preview, choose over v1 stdio | Start encoding query to decoded action outcome | < 3 ms |
+| [Hello example](plugins/HELLO.md#performance) | `HOL`, preview, choose over stdio | Start encoding query to decoded action outcome | < 3 ms |
 
 **Separate dispatch from completion.** A fast handoff can still leave the user waiting. Record adapter acknowledgement, observed focus, provider time to first token and other external delays separately where applicable. Measure confirmations from approval onward and report time in the prompt separately. For intervals spanning processes, use a shared monotonic timebase or report the spans separately. Never subtract timestamps from unrelated clocks.
 
@@ -93,7 +93,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Type `term` then `Enter` before local results arrive | Phase 1a requires a fresh keypress. From 1b, launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
 | Activate Terminal twice before submission; lose focus on launch | One dispatch. The UI suppresses repeats; a concurrent action in the session returns `busy`. Only confirmed success can train ranking, once. A late callback cannot close a new view. |
 | Press `Shift+Enter` on an app or calculation in 1a | No activation, clipboard write or misleading hint. In 1b verify Reveal selects the installed bundle and Paste requires a verified target. |
-| Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) in 1a and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. Hello v1 fixtures still pass. |
+| Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) in 1a and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. |
 | Refresh rates after publishing a calculator result; separately update only a running indicator | Reject the changed copy target. The unchanged launch target remains eligible. |
 | Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |

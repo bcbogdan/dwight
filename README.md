@@ -4,7 +4,7 @@
 
 Dwight is a keyboard-first desktop command palette in Rust. The goal is to press **⌘ Space** in place of Spotlight, type a few characters, and launch an app, copy a calculation, or preview a file without leaving the keyboard.
 
-**Status:** Early development. You can [try the experimental Rust SDK](#try-the-sdk), native plugin protocol v1 and Hello example today. The desktop app, built-in commands, CLI and MCP adapter are planned.
+**Status: Design review.** This repository contains specifications, diagrams and visual references. The application and Rust SDK are planned.
 
 ## Planned features
 
@@ -29,23 +29,14 @@ One resident desktop application keeps the catalog warm while the palette is hid
 
 The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
-## Try the SDK
+## Plugin design
 
-`dwight-sdk` provides both the [`Plugin` trait](crates/dwight-sdk/src/lib.rs) and [`dwight_sdk::ui`](crates/dwight-sdk/src/ui.rs) builders for rows, previews and actions. Neither requires a renderer.
+The [proposed Rust SDK](docs/PLUGINS.md) lets plugins describe rows, previews and actions independently of Rune. [Hello](docs/plugins/HELLO.md) illustrates the query, preview and action exchanges.
 
-The [proposed v2 search design](docs/SEARCH.md#root-search) keeps ordinary searches local. `term` searches the core catalog, `fs abc` calls File Search alone and `32% of 540` selects Calculator. The SDK and Hello example below use v1.
-
-With rustup installed, run these from the repository root. [The toolchain file](rust-toolchain.toml) selects the Rust version used by [macOS and Linux CI](.github/workflows/ci.yml).
-
-```sh
-cargo test -p dwight-plugin-hello --locked
-cargo test --workspace --locked
-```
-
-The [Hello plugin](examples/hello/src/lib.rs) filters greetings and returns a preview and an action. Its [integration test](examples/hello/tests/plugin.rs) runs it both in-process and as a separate executable over stdio, then compares the results. No desktop session is required.
+[Root Search](docs/SEARCH.md#root-search) keeps ordinary searches local. `term` searches the core catalog, `fs abc` calls File Search alone and `32% of 540` selects Calculator.
 
 ## Documentation
 
 Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). The [glossary](docs/domain.md) explains shared terms and links to each plugin's vocabulary. Explore the [plugin specifications](docs/plugins/README.md) for user flows, host calls and [performance targets](docs/PERFORMANCE.md#plugin-budgets).
 
-For implementation details, see the [architecture](docs/ARCHITECTURE.md), [core data model](docs/CORE-DATA-MODEL.md), [plugin SDK](docs/PLUGINS.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.
+Review the [architecture](docs/ARCHITECTURE.md), [core data model](docs/CORE-DATA-MODEL.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.

@@ -1,6 +1,6 @@
 # Dwight documentation
 
-**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The desktop app, core, built-in plugins, CLI, MCP adapter and SDK v2 are planned.
+**Status: Design review.** The repository contains planning documents and visual references. Commands, manifests and API examples illustrate the proposed design.
 
 These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
 
@@ -53,7 +53,7 @@ Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; 
 
 `dwight-core` owns Root Search, the command and item catalog, routing and policy. [App Launcher](plugins/APP-LAUNCHER.md) publishes app rows. [File Search](plugins/FILE-SEARCH.md) owns its filename index. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
 
-- [Rust plugin SDK](PLUGINS.md): compare the current v1 API with proposed v2 handlers, host operations and native transport.
+- [Rust plugin SDK](PLUGINS.md): review handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.
 - [Core data model](CORE-DATA-MODEL.md): trace a result from a catalog snapshot through action dispatch and ranking history.
 - [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.

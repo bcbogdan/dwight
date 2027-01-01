@@ -20,7 +20,19 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 [Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) covers apps and calculations. Static commands arrive in Phase 2, File Search in Phase 3.
 
-`@core/root-search`
+### How the core index works
+
+The resident core keeps three structures in memory:
+
+| Structure | Contents | Example |
+|---|---|---|
+| Command registry | Command ID, owner, handler, actions and required permissions | `@builtin/file-search:search-files` belongs to File Search. |
+| Trigger table | Exact prefix → command ID | `fs ` selects **Search Files** before expression recognition. |
+| Search catalog | Searchable fields, display metadata and stable references to the owning command and optional item | **Search Files** is a command. **Terminal** is an installation published by App Launcher. |
+
+At startup the core indexes enabled declarations. Approved sources can [replace their own items](CORE-DATA-MODEL.md#app-catalog) in the background. A worker prepares the searchable fields, then the core swaps in the validated snapshot. Searches can continue reading the previous permitted snapshot during a rebuild.
+
+For an ordinary edit, `@core/root-search` filters rows by caller permissions, scores titles, aliases and keywords with `nucleo`, applies eligible [ranking history](#learning-from-selections) and keeps the best matches. SQLite persists ranking history off the input path. File Search maintains its [own filename index](plugins/FILE-SEARCH.md#persistent-filename-index) separately.
 
 - **Default Layout:** `compact` (user-overridable to `list` or `preview`).
 - **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
