@@ -1,8 +1,8 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.16** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.17** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
-**Available today:** the experimental Rust SDK, native plugin protocol v1 and [Hello example](README.md#try-the-sdk). The desktop app, shared core, CLI, MCP adapter, built-ins and SDK v2 are planned.
+**Available today:** the experimental Rust SDK, native plugin protocol v1, [Hello example](README.md#try-the-sdk) and [v2 search strategy type](docs/PLUGINS.md#root-search-strategies). The desktop app, shared core, CLI, MCP adapter, built-ins and v2 handlers are planned.
 
 ## 1. Vision & Design Philosophy
 
@@ -18,7 +18,7 @@ One resident desktop app embeds `dwight-core`, a Rust library for search, sessio
 
 ![The Rune palette calls the embedded core directly. CLI and MCP clients use a control socket for live state. Native plugins run as child processes.](docs/images/architecture.svg)
 
-The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps one warm catalog and index when the palette is hidden. Quitting stops live search and automation. Pure calculations still work from the CLI, including over SSH.
+The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the core catalog and enabled plugins' indexes warm when the palette is hidden. Quitting stops live search and automation. Pure calculations still work from the CLI, including over SSH.
 
 The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette). Each edit starts a local search against in-memory snapshots. The previous index stays searchable [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
 
@@ -102,6 +102,8 @@ Local matches appear before slow providers finish. Use [`dwight explain ter`](do
 ### 5.2 File Search (`plugins/file-search` — `@builtin/file-search`)
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
+
+File Search is a live provider. It searches its [persistent filename index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or an [existing OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes) and returns a bounded page of authorized results.
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
 

@@ -18,6 +18,8 @@ Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#defau
 
 Keep approvals, live-query consent, UI-saved layout preferences, indexes and history outside the dotfile. Bind approval to the reviewed executable and manifest. A copied configuration cannot transfer plugin trust or grant access to data protected by the OS.
 
+**File Search:** `backend = "portable"` uses a [plugin-owned filename cache](plugins/FILE-SEARCH.md#persistent-filename-index). `backend = "system"` requests a [qualified desktop index](plugins/FILE-SEARCH.md#existing-os-indexes) instead. Switching to a system service requires local approval before sending terms. Changing the backend cancels searches and invalidates cursors. The backend setting grants no roots or live-query access.
+
 **Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
 **Ranking history:** `history_enabled = false` stops learning and ignores existing [frecency and query affinity](SEARCH.md#learning-from-selections). From Phase 1a, choose **Clear Ranking History** in the menu bar to clear memory, pending updates and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history) in the local data directory. This also works when learning is disabled. Calculator and clipboard history are independent.
@@ -67,6 +69,7 @@ enabled = true
 hotkey = "Mod+Shift+F"
 
 [plugins."@builtin/file-search".settings]
+backend = "portable"
 exclude = ["node_modules", ".git", "target"]
 
 [plugins."@builtin/file-search".commands.search-files]

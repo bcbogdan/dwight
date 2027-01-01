@@ -1,6 +1,6 @@
 # Dwight documentation
 
-**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The desktop app, built-in commands, CLI, MCP adapter and SDK v2 are planned.
+**Available today:** [run the Hello plugin tests](../README.md#try-the-sdk) to try the experimental Rust SDK and native plugin protocol v1. The [v2 search strategy type](PLUGINS.md#root-search-strategies) is available separately. The desktop app, built-in commands, CLI, MCP adapter and v2 handlers are planned.
 
 These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
 
@@ -49,7 +49,7 @@ Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; 
 
 ## Building Dwight
 
-`dwight-core` owns Root Search, indexing, routing and policy. [App Launcher](plugins/APP-LAUNCHER.md) supplies the app catalog. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
+`dwight-core` owns Root Search, the command and item catalog, routing and policy. [App Launcher](plugins/APP-LAUNCHER.md) publishes app rows. [File Search](plugins/FILE-SEARCH.md) owns its filename index. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
 
 - [Rust plugin SDK](PLUGINS.md): compare the current v1 API with proposed v2 handlers, host operations and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.

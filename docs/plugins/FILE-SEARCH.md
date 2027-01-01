@@ -8,17 +8,39 @@ Find the source file that defines `LayoutEngine`. Type `f LayoutEngine` in Root 
 
 Think of the filename index as a directory of possible matches. Reading a file, opening it and changing it are separate decisions. A result can outlive the file or the user's permission to access it.
 
-- **`dwight-core`** owns the published index, watcher and rescan workers, caller scope, navigation stack, committed query, layout, result keys and preview content. It runs file operations through [`dwight-os`](../ARCHITECTURE.md#os-ownership).
-- **`plugins/file-search`** is an in-process module using the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations). It requests scoped reads through the core’s internal index and file services.
+- **`plugins/file-search`** is a linked Rust [live provider](../PLUGINS.md#root-search-strategies). It owns the persistent filename index, watcher subscriptions, reconciliation, backend selection, matching, paging and content search. It returns a bounded page for the current request. It never publishes the filename corpus to Root Search.
+- **`dwight-core`** registers the command and owns caller scope, scheduling, deadlines, navigation, revisions, result bindings and action policy. It lends bounded workers to the plugin, routes authorized operations through [`dwight-os`](../ARCHITECTURE.md#os-ownership) and merges returned rows. Its catalog stays the same size as files are added.
+- **`dwight-os`** supplies scoped filesystem access, change notifications and optional OS index adapters. Share [directory, selection, preview and mutation services](FILE-MANAGER.md#shared-file-services) with File Manager. Neither plugin needs direct access to the other's state.
 - **`dwight-ui`** owns draft text, focus, selection, scrolling and rendering. It calls the [session API](../PROTOCOL.md#session-state-and-streaming) directly. Local adapters handle approved clipboard writes and desktop dialogs.
 
-File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). Implement the [shared file services](FILE-MANAGER.md#shared-file-services) here first for scoped directory pages, selections, previews, rename and trash. **Open contracts:** Define indexed and content search requests, file clipboard operations and the Quick Rename input control before shipping.
+File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). Implement the shared file services here first. File clipboard formats and the Quick Rename input control still need qualification.
+
+```mermaid
+sequenceDiagram
+    participant UI as Palette
+    participant Core as Dwight core
+    participant Files as File Search
+    participant Index as Selected index
+    UI->>Core: Commit readme
+    Core-->>UI: Local catalog matches
+    Core->>Files: Eligible live query, scope, limit and deadline
+    Files->>Index: Search permitted roots
+    Index-->>Files: Candidate names and identities
+    Files->>Files: Check scope and rank
+    Files-->>Core: Up to 20 versioned rows
+    Core-->>UI: Merge if revision and grants still match
+    UI->>Core: Enter on a file
+    Core->>Files: Execute the bound Open action
+    Files->>Core: Request a verified OS open
+```
+
+The diagram assumes unprefixed search is enabled. `f readme` routes to File Search alone. Root Search never scans directories, reads file contents or waits for File Search before showing unrelated matches.
 
 ## Find a name or search inside files
 
 1. **Type `f La` in Root Search.** The UI sends the full committed text with `session.query`. The core strips `f ` and checks the remaining two-grapheme minimum, grants and provider availability. It calls read-only `query` with `scope = "root"`, the root layout and remaining budget. A blocked prefix never forwards the text elsewhere. Ordinary searches can include top files and folders only when live access is enabled and eligible under [Root Search routing](../SEARCH.md#root-search).
 2. **Open File Search** from the command catalog or choose a configured “Search Files for …” fallback. On `session.push` the core calls `query` with `scope = "command"` and the resolved layout, normally `preview`. The plugin returns a complete `View` with stable items, child indicators, action references and optional preview tokens. The core merges snapshots into ordered `view.patch` updates. A newer edit cancels obsolete reads; stale rows cannot run.
-3. **Search by name.** With `fs:index`, match names against one published generation. Apply the [bounded `nucleo` matcher](../SEARCH.md#matching-a-large-catalog) in cancellable batches. Keep content reads and media decoding out of this pass. File selections do not train [catalog ranking](../SEARCH.md#learning-from-selections).
+3. **Search by name.** With `fs:index`, search one plugin-owned snapshot per authorized root. Apply the [bounded `nucleo` matcher](../SEARCH.md#matching-a-large-catalog) in cancellable batches. Keep content reads and media decoding out of this pass. File selections do not train [catalog ranking](../SEARCH.md#learning-from-selections).
 4. **Narrow the results.** Choose **All**, **Folders**, **Code**, **Documents**, **Images** or **Recent**. A negotiated filter change starts a new revision with validated values. For more rows, pass the opaque cursor back through `query`. Restart paging if the query, order, directory generation or caller scope changes.
 5. **Turn on content search** to find `LayoutEngine` inside a differently named file. Require `fs:read` for the scoped `grep-searcher` scan. Stop superseded work and report partial results on timeout. On denial explain the missing permission and keep filename search available. Never start a content scan merely because name matching found nothing.
 
@@ -53,11 +75,41 @@ Press `Enter`, `Shift+Enter` or choose an action from `Mod+.`. File actions neve
 
 Wait for the operation result before returning success or requesting a refresh in `ActionOutcome`. The UI applies only [core-approved effects](../PROTOCOL.md#action-effects-and-navigation). Report `outcome_unknown` for an interrupted mutation whose result cannot be established; ask the user to verify it.
 
+## Persistent filename index
+
+The default `portable` backend works without an OS search service. Use one plugin-owned SQLite cache per approved root under `data/@builtin/file-search/` in [local data](../CONFIGURATION.md#settings-and-local-data). Use opaque filenames and user-only permissions. Never share the ranking database.
+
+| Private data | Purpose |
+|---|---|
+| Header: schema version, root identity, exclusion rules version, generation, completion marker | Reject an incompatible, incomplete or relocated cache. A root path alone cannot establish identity. |
+| Entry: root-relative native path bytes, object identity, type, change version and searchable name | Rebuild the in-memory matcher without a full directory walk. Distinguish hard links by directory entry. Never use a display string as a path. |
+| In memory: immutable name snapshot, pending change set, cursor state | Readers retain one generation during replacement. Keep queries, contents, snippets, action handles and previews out of SQLite. |
+
+1. **Start or re-enable.** Obtain a scoped `fs:index` job. Validate the root, exclusions and current OS grants before opening a cache. Subscribe to changes before loading or walking. Load the last complete compatible generation off the input thread. Reconcile changes missed while Dwight was stopped. Until caught up, verify cached candidates against the filesystem before exposing names, counts or actions; skip unverifiable entries.
+2. **Build.** With no valid cache, show indexing status. Walk permitted roots with `ignore`, applying exclusions before descent. Never follow a link outside scope. Build a replacement separately, reconcile concurrent changes and commit the complete generation atomically. Disk failure leaves the authorized in-memory index usable; report that the next launch needs a rebuild.
+3. **Query.** Both `query` and read-only `invoke` call the same plugin search path. Intersect requested roots with the host's scope before touching a backend. Search normalized names and relative paths in memory. Keep the best `limit` matches, breaking ties by root ID and native relative path. Preserve that order in the core's File Search section. Never run a recursive walk or a full database load for a keystroke.
+4. **Return a page.** Carry the job ID and plugin generation with the linked result. Rows include a stable entry key, display fields, opaque target and version. Keep absolute locators inside the scoped file service. Bind paging cursors to caller, backend, roots, policy, generations, filter, text and ordering. On invalidation discard the cursor and restart the first page. Cancel obsolete jobs between batches.
+
+## Existing OS indexes
+
+Allow an explicit `system` backend for users who already have a desktop index. Use the same query and result contract. In this mode skip the portable database and full walk. Request bounded pages of filename candidates from the selected local service through `dwight-os`.
+
+| Platform | Candidate source | Qualification |
+|---|---|---|
+| macOS first | Spotlight `MDQuery` | Restrict search scopes to approved directories. Test disabled indexing, excluded volumes and delayed metadata. |
+| Linux next | LocalSearch (Tracker) or Baloo | Probe the running service and supported query API independently of Wayland/X11. Test missing services and partial coverage. |
+| Windows later | Windows Search | Restrict by folder and test locations outside the indexed set. |
+
+Explain which local service will receive search terms before enabling it. Enable an adapter only if it can restrict requests to allowed roots and metadata. Use structured or safely escaped literal terms. Never send content queries, protected paths outside caller scope or raw query-language expressions. Apply the same exclusions, current permissions and resolved entry checks to each candidate before counting, scoring or returning it.
+
+OS indexes can omit fuzzy matches or lag behind the filesystem. Deduplicate verified candidates by entry identity and apply the same local scorer to the bounded candidate set. Report incomplete coverage and timeouts explicitly. If a service is unavailable, offer a switch to `portable`; never silently broaden scope, start a full scan or present an error as zero matches. Explicit content search remains a separate `fs:read` operation.
+
 ## Keep results current
 
-- Start with an `ignore`-aware walker and `notify` watchers. Reconcile missed changes by rescanning. On Linux, enforce a bounded `inotify` watch budget; if watch registration hits `ENOSPC` or the budget limit, surface the degraded watch state and fall back to scoped periodic/on-demand rescans for uncovered subtrees rather than failing indexing. Linux needs no desktop indexer. Spotlight `MDQuery` on macOS and Windows Search on Windows may supplement the same scoped index. Apply [exclusions](../CONFIGURATION.md#example-configuration) to every source.
-- During the first scan, show progress and let other providers answer. During a [rebuild](../SEARCH.md#rebuilding-an-index), serve the last valid generation under current policy. Reconcile queued changes before atomic publication. On overflow, failure or scope change, discard the replacement and rescan with backoff.
-- Drop late results from retired generations and refresh affected views. On revocation immediately remove affected rows and previews, invalidate tokens and cursors and cancel pending actions, even during a scan.
+- **Portable:** Consume `notify` events and coalesce changes by entry. On Linux bound `inotify` watches; on `ENOSPC` or budget exhaustion show degraded coverage and reconcile uncovered subtrees on demand or periodically. During a [rebuild](../SEARCH.md#rebuilding-an-index), serve the last permitted generation. On queue overflow discard the incomplete replacement and retry with backoff.
+- **System:** Cancel the OS query on supersession or deadline. Discard replies that race cancellation. Invalidate affected results on observed changes; recheck identity at preview and dispatch even without notifications.
+- **Both:** Notify the session owner of generation changes without transferring the index. Retire affected jobs, bindings and cursors. File Manager can send scoped invalidations after mutations even when watcher delivery lags. Disabling File Search stops jobs and watchers and withdraws results without disabling File Manager.
+- **Revocation:** Immediately remove affected rows and previews, cancel pending actions and deny cache access. Purge revoked root caches and sidecars, retrying failed cleanup before reuse. Rebuild under a new scope after exclusions change. Never rely on a cached grant.
 
 ## Terminal and MCP
 
@@ -86,10 +138,13 @@ Use the [shared benchmark protocol](../PERFORMANCE.md#benchmark-protocol) with a
 | Same fixture, dedicated filename search | UI commits edit → first frame presenting a matching filename for that revision | < 50 ms |
 | 64 KiB local UTF-8 code file, uncached preview | Stable highlight → first readable frame presented, including 25 ms dwell | < 75 ms |
 
-Repeat during a full rescan with creates, deletes and renames. Compare the published replacement to a clean walk. Measure initial indexing, content scans, cold disk reads and OS action completion separately. Record unobservable presentation as unmeasured.
+Use the portable backend for the warm fixture. Repeat during a full rescan with creates, deletes and renames. Compare the replacement to a clean walk. Measure cold indexing, restart from cache, content scans and OS backend coverage and latency separately. The unprefixed Root Search debounce precedes its 50 ms provider deadline; neither applies to the dedicated view's presentation measurement.
 
 ## Acceptance cases
 
+- Load 100,000 filenames and search `readme`. The core's catalog gains no file rows. With unprefixed access off, only `f readme` reaches the provider from root. Return at most 20 matches; deliver a late reply after an edit and verify it is ignored.
+- Restart with a valid cache after deleting a file and moving another. Verify the first page before rescan completion, then compare reconciled results with a clean walk. Repeat with a corrupt cache, changed root identity and new exclusions.
+- Select `system` with a fake index containing duplicates, stale entries and out-of-scope paths. Return only permitted current candidates. Remove the service and verify an explicit error, no automatic walk and no second provider call.
 - With only `fs:index`, find a filename, then request its contents. Show the denial without losing the name match. Revoke the root mid-rescan and verify no cached result survives.
 - Switch from file A to B after A's fetch begins. Deliver A's last chunk late, then skip a chunk for B. Display no mixed preview and refetch B alone.
 - Replace a selected file before confirming trash. Reject the old action. Cancel a fresh confirmation and verify neither file was trashed.

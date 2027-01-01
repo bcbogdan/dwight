@@ -6,7 +6,7 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 ## Root Search
 
-The core combines a local index with results from permitted providers. [Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) matches installed apps and shows Calculator answers. Static command rows and manifest aliases arrive with Phase 2 command views.
+The core combines its command and item catalog with results from permitted live providers. A command's [search strategy](PLUGINS.md#root-search-strategies) is `catalog`, `live` or `hybrid`. [Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) matches installed apps and shows Calculator answers. Static command rows and manifest aliases arrive with Phase 2 command views.
 
 `@core/root-search`
 
@@ -15,7 +15,7 @@ The core combines a local index with results from permitted providers. [Phase 1a
 - **Published items:** A linked plugin with an approved [catalog source](CORE-DATA-MODEL.md#app-catalog) can publish stable, actionable rows. Index them by command and item ID, apply caller scope before matching and route actions back to the owner. App Launcher uses this path. Never add arbitrary `query` replies, previews or submitted text to the index.
 - **Desktop command matches:** [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only static command metadata. Never forward a root edit to either plugin, prefill their filters or search a GIF provider from root.
 - **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their internal metadata snapshot of opted-in IDs, titles and keywords at startup and after committed edits. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or live query crosses this interface.
-- **Live providers:** A command may declare `[commands.root]` with `mode`, `prefix`, `min_chars`, `limit`, `deadline_ms` and `ranking`. Default `mode = "off"` indexes only metadata. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access.
+- **Live providers:** For `live` and `hybrid`, `mode = "off"` (default) sends no text. `prefix` mode receives only the text after its trigger. `live` mode may receive unprefixed edits too. Third-party providers require a separate user opt-in per command and mode explaining what text they receive. Installation or MCP publication grants no live access. Turning off live calls leaves authorized catalog matches available.
 - **Routing:** Resolve the longest explicit prefix first (`= ` calculator, `f ` files, `: ` emoji, `> ` system commands). Reject duplicate trigger assignments. A prefix routes exclusively to that permitted provider; a denied or unavailable provider never falls through to another. Apply `min_chars` to the remaining text in grapheme clusters. For regular searches, apply policy before sending text to any live provider. Empty queries run only explicitly enabled widgets.
 
 ### Scheduling live providers
@@ -45,9 +45,18 @@ Show an exact answer first, then host matches, then provider sections in configu
 - **Root Widget Slot:** Optional compact cards at the top of Root Search when the input is empty (e.g., [Calendar](UTILITIES.md#calendar)’s next meeting countdown).
 - **Fallback Commands:** Configurable bottom fallback actions when no strong match exists (e.g., "Search Files for `<query>`", web search templates).
 
+### Merging hybrid results
+
+For example, a project picker publishes two pinned projects and responds to `dwi` with one pin and three other projects. Show the pin once and add the three new matches, subject to the limit.
+
+1. Match the authorized catalog immediately. Schedule the live part under the [same routing rules](#root-search) as a live-only command. For an explicit prefix, restrict both paths to its command and use the stripped text. Never wait for live work to mark local matching complete.
+2. Keep the two sets separate for this revision. Validate each set and filter by scope before merging. Deduplicate by `(plugin_id, command, item_id)` before applying the command's combined row limit. Take catalog matches first, then unique live rows in their declared order. Recompute in that order even if the live reply arrives first. Never combine scores from different providers.
+3. If both copies have identical action bindings, keep the catalog row and its generation. On conflicting bindings, invalidate that item, cancel pending activation and require a fresh consistent result. Never combine one copy's label with another's action. Equal titles with different keys remain distinct.
+4. On timeout keep authorized catalog hits and mark the live part incomplete. A new revision drops all live rows. A catalog change invalidates affected bindings and outstanding hybrid work; rerun against the new generation within the original deadline. Live replies never update the catalog.
+
 ### Matching a large catalog
 
-Benchmark stock `nucleo` on 100,000 indexed paths first before adding a custom pre-filter, so normalization rules cannot drift unnecessarily. If a pre-filter is needed, normalize searchable fields and precompute inexpensive character filters at index time, and at query time discard only candidates that cannot match under the exact same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
+Benchmark stock `nucleo` before adding a custom pre-filter. Use 500 app and command rows in the core and 100,000 indexed paths inside File Search. If a pre-filter is needed, normalize searchable fields and precompute inexpensive character filters at index time, and at query time discard only candidates that cannot match under the exact same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
 
 Apply the same approach to indexed filenames. Keep file contents, media decoding and remote lookups out of this pass. Verify the optimized order against an exhaustive match on the [benchmark fixtures](PERFORMANCE.md#benchmark-protocol), including accents, mixed case and non-Latin text.
 
@@ -87,9 +96,9 @@ Search by name, browse a directory or opt into content search.
 - **Default Layout:** `preview` (Telescope 2-pane)
 - **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
-- **Engine:** The portable baseline is an `ignore`-aware walker, `notify` filesystem watchers and `grep-searcher` for optional content search. Reconcile missed events with a rescan. On Linux, enforce a bounded `inotify` watch budget; on watch exhaustion (`ENOSPC`), report the degraded watch state and fall back to scoped periodic/on-demand rescans for uncovered subtrees rather than failing indexing. Spotlight `MDQuery` and Windows Search can supplement this index. All sources honor the same allowed roots and exclusions.
+- **Engine:** File Search owns a [persistent filename index](plugins/FILE-SEARCH.md#persistent-filename-index), watches for changes and ranks matches. It can optionally query [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes). The core receives only bounded pages of permitted results.
 - **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; [filter menu](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
-- **Root Search Integration:** Contributes top files/folders when query length ≥ 2. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
+- **Root Search Integration:** `live`, minimum two graphemes, up to 20 provider-ranked names in 50 ms. `f ` skips the typing delay. Unprefixed matches require opt-in. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
 
@@ -97,7 +106,7 @@ Search by name, browse a directory or opt into content search.
 
 ### Rebuilding an index
 
-The app and filename indexes each have a published generation. A search reads one consistent snapshot of each index it uses. A filesystem rescan must leave the current generation searchable.
+The core owns the searchable generation of App Launcher's published items. File Search owns its filename generations privately. Each owner follows the same replacement rules. A query reads one consistent snapshot per source. A rescan must leave the current permitted generation searchable.
 
 1. A worker builds a replacement from the current roots and exclusions. Track changes that arrive during the scan in a bounded queue. Coalesce repeated rescan requests.
 2. Reconcile queued additions, renames and deletions before publishing. If the queue overflows, the scan fails or the scope changes, discard the incomplete replacement and schedule a fresh scan with backoff. Keep serving the last valid data under current permissions.

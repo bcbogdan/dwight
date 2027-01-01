@@ -25,13 +25,15 @@ One resident desktop application keeps the catalog warm while the palette is hid
 | `dwight-ui` | Host the core, render the native [Rune](https://github.com/anomalyco/rune) overlay and handle input, focus and clipboard operations. |
 | `dwight-core` | Index plugin commands and published items, rank results, manage sessions, check permissions and dispatch actions. |
 | `dwight` and `dwight-mcp` | Request permitted operations from the running app. The CLI can also evaluate pure expressions directly. |
-| Rust plugins | App Launcher publishes installed apps; Calculator answers live queries. Built-ins run in process. Custom plugins use the public SDK over stdio. |
+| Rust plugins | App Launcher publishes installed apps. Calculator answers live queries. File Search queries its own index or a local OS index. Built-ins run in process. Custom plugins use the public SDK over stdio. |
 
 The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
 ## Try the SDK
 
 `dwight-sdk` provides both the [`Plugin` trait](crates/dwight-sdk/src/lib.rs) and [`dwight_sdk::ui`](crates/dwight-sdk/src/ui.rs) builders for rows, previews and actions. Neither requires a renderer.
+
+The experimental [`dwight_sdk::v2::SearchStrategy`](docs/PLUGINS.md#root-search-strategies) type defines `Catalog`, `Live` and `Hybrid`. The search runtime and v2 plugin handlers are planned. Hello continues to use v1.
 
 With rustup installed, run these from the repository root. [The toolchain file](rust-toolchain.toml) selects the Rust version used by [macOS and Linux CI](.github/workflows/ci.yml).
 

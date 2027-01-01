@@ -59,7 +59,7 @@ Add the [control API](PROTOCOL.md), CLI search, launch and [`dwight explain`](CL
 
 [Planning PR #3](https://github.com/bcbogdan/dwight/pull/3)
 
-Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Index static commands and aliases from enabled manifests. Add a v2 Hello example alongside the v1 fixture and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
+Implement `dwight-runtime`, manifest validation, trust approval, [negotiated v2 stdio](PLUGINS.md#native-transport-and-example), concurrent calls, cancellation, typed errors, deadlines, restart limits, idle shutdown and `list` rendering. Index static commands and aliases from enabled manifests. Validate [search strategies](PLUGINS.md#root-search-strategies) separately from query consent. Exercise hybrid merging with a linked fixture; reject native catalog publication until explicitly supported. Add a v2 Hello example alongside the v1 fixture and add `dwight plugins new`, `dev` and `inspect`. Keep the SDK experimental.
 
 Before enabling external processes, verify launch uses the approved executable and manifest, and test macOS permission attribution for the child. Keep native hosting unavailable where the required boundary cannot be established. Test versioned wire fixtures, including omitted defaults and unknown optional variants. Gate destructive actions on [confirmation](PROTOCOL.md#action-validation-and-errors), including actions requested by plugins.
 
@@ -69,7 +69,9 @@ Before enabling external processes, verify launch uses the approved executable a
 
 [Planning PR #4](https://github.com/bcbogdan/dwight/pull/4)
 
-Add indexed [file search](SEARCH.md#file-search), content search, `preview` and `miller`, layout switching, lazy previews, native renderers, paging and an interactive file-type filter. Exercise the [negotiated extensions](PLUGINS.md#view-model) through both deployment modes. Verify protected-folder policy for every caller before indexing. Gate Move to Trash on working confirmation.
+Ship [File Search](plugins/FILE-SEARCH.md) as a linked live provider. Start with its persistent portable index, scoped watchers, warm restart and cancellable filename queries. Qualify [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes) independently, starting with Spotlight. Verify protected-folder policy for every caller before indexing or returning cached results.
+
+Add content search, `preview` and `miller`, layout switching, lazy previews, native renderers, paging and an interactive file-type filter. Exercise the [negotiated extensions](PLUGINS.md#view-model) through both deployment modes. Gate Move to Trash on working confirmation.
 
 Once directory browsing works, add the desktop [File Manager](plugins/FILE-MANAGER.md) using the same scoped reads and previews. Ship tabs, filtering and marks before enabling file mutations. Test a destination conflict, a replaced source and a partially completed batch. Verify that recovery never repeats completed work.
 

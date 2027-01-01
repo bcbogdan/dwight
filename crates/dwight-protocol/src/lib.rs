@@ -1,6 +1,7 @@
 //! Data shared by Dwight clients, the core, and native Rust plugins.
 
 pub mod plugin;
+pub mod v2;
 pub mod view;
 
 pub use plugin::*;

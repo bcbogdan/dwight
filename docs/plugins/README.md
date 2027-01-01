@@ -37,7 +37,7 @@ Take the [Calculator](CALCULATOR.md). Typing `32% of 540` asks for a view. Press
 3. **The host authorizes work.** The core retains the [action binding](../PROTOCOL.md#action-validation-and-errors) for the displayed result. For Copy, `execute` requests `CopyText` with that value. The core checks `clipboard:write` and routes it to the originating desktop. Only an acknowledgement establishes success. [OS ownership](../ARCHITECTURE.md#os-ownership) differs by operation.
 4. **The client sees the outcome.** The core merges current reads and sends [accepted effects](../PROTOCOL.md#action-effects-and-navigation) once. A failed copy leaves the answer visible. CLI and MCP callers get validated data or an error.
 
-The [SDK](../PLUGINS.md#typed-host-operations) exposes general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage). Built-ins can also use private services such as the file index and chat engine. All host calls pass through the same policy checks. [App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes a catalog for the core to index. Its `execute` handler receives the selected installation only when the user acts.
+The [SDK](../PLUGINS.md#typed-host-operations) exposes general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage). Built-ins can also use private services such as scoped directory reads. All host calls pass through the same policy checks. [App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes a catalog for the core to index. [File Search](FILE-SEARCH.md#persistent-filename-index) owns its index and returns only matching rows. Both receive the selected item through `execute`.
 
 ## Reading the performance targets
 

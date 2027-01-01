@@ -49,7 +49,7 @@ Use distinct Rust newtypes over increasing `u64` counters. Never reuse a session
 
 | Owner | State it alone changes | Lifetime |
 |---|---|---|
-| Registry and index owner | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app |
+| Core registry and catalog | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app |
 | App Launcher plugin | Installation discovery, running status and reconciliation queue | While enabled and authorized |
 | Session owner, one task per session | Active view and revision, provider slots, bindings, published snapshot, action slot | `open_session` until close or drop |
 | Operation tracker | Running actions and late launch completions | Until settled, observed or quit |
@@ -314,6 +314,8 @@ Add these with their first consumer. Do not reserve fields or variants for them 
 | 1b | Secondary actions and pending Enter | More bindings per row; one pending activation tied to a `ViewStamp` |
 | 2 | Native plugins and confirmation | The v2 codec feeds the same `normalize`. Approval completes before the gate can commit. |
 | 2–3 | View stack, layouts and previews | Saved views get a fresh `ViewId` on return. Preview jobs use the same slot rule. |
-| 3 | File index, paging, view-wide actions and `view.patch` | Another snapshot owner; `view_generation` for actions on the whole view. [File Manager](plugins/FILE-MANAGER.md#shared-file-services) binds a reviewed plan and tracks each entry separately. |
+| 3 | File Search, paging, view-wide actions and `view.patch` | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns the index. The session tracks the live job, an opaque generation and current page. Use `view_generation` for actions on the whole view. [File Manager](plugins/FILE-MANAGER.md#shared-file-services) binds a reviewed plan and tracks each entry separately. |
 | 4 | MCP callers | Another caller scope with no access to ranking history |
 | 5 | Streaming text and GIF previews | Ordered `append_text` deltas and [scoped media handles](plugins/GIF-PICKER.md#media-and-session-contract) for verified output. |
+
+For a [hybrid command](SEARCH.md#merging-hybrid-results), key job slots by command and contribution (`catalog` or `live`). The live job also captures the catalog generation it augments. Invalidate it on replacement. A live-only plugin can retire its own snapshot by notifying the host of a generation change. No core type contains its index, backend or watcher handles.

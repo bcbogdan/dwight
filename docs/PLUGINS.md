@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · Experimental v1 · Proposed v2
 
-Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The resident app, built-ins and **v2** contract are planned. The [control API](PROTOCOL.md) has its own version.
+Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The first **v2** declaration, [`SearchStrategy`](#root-search-strategies), is available for testing. The resident app, built-ins, manifest loader and v2 handlers are planned. The [control API](PROTOCOL.md) has its own version.
 
 Follow [Hello's v1 request and reply](plugins/HELLO.md) or explore [the planned built-in features](plugins/README.md).
 
@@ -47,6 +47,37 @@ Keep `dwight_sdk::ui`, the v1 trait signatures, serialized types and `serve` beh
 `dwight_protocol::v2` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::v2::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately. The v1 boxed error and its wire mapping stay unchanged.
 
 **Compatibility gate:** In one workspace run the v1 fixed-wire test, the original Hello parity test, the linked v2 [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) and [App Launcher publication and activation tests](plugins/APP-LAUNCHER.md#acceptance-cases). Phase 1a needs no v2 wire codec or child supervisor.
+
+## Root search strategies
+
+The experimental [`dwight_sdk::v2::SearchStrategy`](../crates/dwight-protocol/src/v2.rs) describes how a command contributes items beyond its static title and aliases. The [serialization tests](../crates/dwight-sdk/tests/search_strategy.rs) pin the lowercase names. The host behavior below is planned.
+
+| Rust variant | `strategy` | How Root Search gets matches |
+|---|---|---|
+| `Catalog` | `"catalog"` | The core matches published items locally. App Launcher publishes installations; Snippets and Quicklinks publish only opted-in metadata. |
+| `Live` | `"live"` | An eligible `query` returns results for one revision. Calculator computes an answer; File Search queries its own index. |
+| `Hybrid` | `"hybrid"` | Match a small published set immediately and request additional matches live. For example, a project picker could publish pinned projects and search its full collection on demand. |
+
+Omit `[commands.root]` for static discovery only. File Manager and GIF Picker keep their searches inside dedicated views. The host indexes a command's static title independently of its strategy. A dedicated `query` or headless `invoke` still follows its own contract.
+
+Example declaration for `@builtin/file-search:search-files`:
+
+```toml
+[commands.root]
+strategy = "live"
+mode = "live"
+prefix = "f "
+min_chars = 2
+limit = 20
+deadline_ms = 50
+ranking = "provider"
+```
+
+`strategy` selects where matching runs. `mode` limits the text the live handler may receive: `off` (default), `prefix` or `live` (also unprefixed). User consent can narrow the declared mode. The example allows `f readme` and, after opt-in, plain `readme`. The host checks [routing and grants](SEARCH.md#root-search) before sharing any text.
+
+**Registration rules:** Require a known strategy for a root declaration. Live and hybrid need a view-capable `query` handler. Reject prefix-only routing without a nonempty prefix and reject live routing for catalog-only commands. Catalog and hybrid need a registered publication source, initially available only to linked built-ins. Reject unsupported strategies instead of silently forwarding queries. Native v2 plugins initially support static discovery and live queries over stdio. No new v1 calls or fields.
+
+**Hybrid:** Keep the [catalog and live results separate until merge](SEARCH.md#merging-hybrid-results). The host matches catalog rows; `ranking` governs the live rows. Reserve `answer` for live-only commands.
 
 ## Commands, views and host operations
 
@@ -148,7 +179,7 @@ The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 1
 ## Host requirements
 
 - **Discovery:** Load `plugin.toml` and the platform-specific executable from the [local data directory](CONFIGURATION.md#settings-and-local-data). Reject duplicate IDs, external claims to `@builtin/` or `@core/` IDs, unsupported protocol versions and invalid schemas.
-- **Registration:** A command declares a unique name within its plugin, title, kind and capability requirements. View commands declare layouts and may register a [root provider](SEARCH.md#root-search). Only an invokable command with valid schemas and `expose_to_mcp = true` is eligible for [MCP publication](MCP.md#authorization-and-confirmation).
+- **Registration:** A command declares a unique name within its plugin, title, kind and capability requirements. View commands declare layouts and may declare a [root search strategy](#root-search-strategies). Only an invokable command with valid schemas and `expose_to_mcp = true` is eligible for [MCP publication](MCP.md#authorization-and-confirmation).
 - **Pure calculation:** Only a linked built-in invocation with no capabilities or `invoke_action` may declare `pure = true`. The CLI runs pure inputs directly with no host handle, desktop, stored state or network. From Phase 1b classify rate-dependent inputs before evaluation and route them to the resident (`service_unavailable` if absent, `rates_unavailable` if the cache lacks the rate). MCP always uses the resident.
 - **Catalog metadata:** Index static command metadata from manifests. A linked plugin may also register a private catalog source with the core. Publication is independent of `query`; there is no `catalog` query scope. App Launcher supplies actionable rows. Snippets and Quicklinks supply desktop-only metadata for opted-in entries. The host sets each source's scope. Native plugins contribute manifest metadata and explicitly authorized live results; they cannot publish catalogs over stdio.
 - **Action policy:** Declare each action's ID, title, capabilities, `destructive`, `headless`, `allow_pending_enter` and `cancels_stream` flags and, where required, a confirmation description. The host decides [confirmation](PROTOCOL.md#action-validation-and-errors) from this declaration before the handler runs. A `cancels_stream` action may call only cancellation operations and is admitted while another action is in flight. Rows reference registered actions by ID. Reject undeclared IDs, unauthorized parameters and capabilities outside the plugin's declared permissions. The host can require stronger checks than the manifest. Pending Enter is restricted to the built-in app launcher’s `launch` and calculator’s `copy` actions and is disabled whenever confirmation is required. Display the host-resolved target and arguments in confirmations.
@@ -180,6 +211,7 @@ input_schema = { type = "object", properties = { expression = { type = "string",
 output_schema = { type = "object", properties = { value = { type = "number" } }, required = ["value"], additionalProperties = false }
 
 [commands.root]
+strategy = "live"
 mode = "live"
 prefix = "= "
 min_chars = 1

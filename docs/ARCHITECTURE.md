@@ -12,9 +12,13 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 ![The resident app embeds Rune, the core and desktop adapters. CLI and MCP use a control socket. Native plugins run as supervised children.](images/architecture.svg)
 
-`dwight-core` orchestrates plugins independently of Rune. It owns the command registry, search indexes, ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
+`dwight-core` orchestrates plugins independently of Rune. It owns the command registry, the index of published items, cross-provider ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory generations under different caller scopes. Only eligible desktop selections train ranking; persist [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
-Plugins own the meaning of their results. [App Launcher](plugins/APP-LAUNCHER.md) watches installations through a scoped OS adapter and publishes a catalog. The core indexes those rows, matches `term` locally and routes the selected action back to App Launcher. [Calculator](plugins/CALCULATOR.md) answers each eligible query directly. Its answers expire with the revision. The core never needs to parse a bundle or evaluate arithmetic.
+Plugins choose a [search strategy](PLUGINS.md#root-search-strategies) per command:
+
+- **Catalog:** [App Launcher](plugins/APP-LAUNCHER.md) watches installations and publishes items. The core matches `term` locally and routes the selected action back to App Launcher.
+- **Live:** [Calculator](plugins/CALCULATOR.md) evaluates an expression. [File Search](plugins/FILE-SEARCH.md) searches its own persistent index or a local OS service. The core sees the returned page for that revision. Index storage, watchers and backend choice stay inside File Search.
+- **Hybrid:** The core matches a published subset while a live request searches the rest. [Merge by stable key](SEARCH.md#merging-hybrid-results) and keep one binding per action.
 
 The [core data model](CORE-DATA-MODEL.md) defines how the first launcher represents an installation, a query against a snapshot, the exact action a user saw and the history update after success.
 
@@ -85,7 +89,7 @@ dwight/
 │   └── dwight-mcp/                   # MCP server adapter (`dwight-mcp` / `dwight mcp`)
 ├── plugins/                          # First-party modules (same declarative View/action model)
 │   ├── app-launcher/                 # Installation catalog and launch actions
-│   ├── file-search/
+│   ├── file-search/                  # Private filename index, watchers and search backends
 │   ├── file-manager/
 │   ├── calculator/
 │   ├── system-commands/
@@ -130,7 +134,7 @@ Expose available operation names through the proposed v2 `Context` alongside [ef
 |---|---|---|---|
 | Launch at login | `Dwight.app` login item ([attribution to be verified](#startup-and-recovery)) | XDG autostart for the app | Per-user startup entry |
 | Applications | [Scan and watch app roots](plugins/APP-LAUNCHER.md#macos-catalog); launch by bundle URL | XDG desktop entries and desktop launch services | Start Menu and registered applications |
-| Filename search | Spotlight metadata plus the shared walker | Shared walker and filesystem notifications; no desktop indexer required | Windows Search plus the shared walker |
+| Filename search | Portable index; optional Spotlight `MDQuery` | Portable index; optional LocalSearch (Tracker) or Baloo | Portable index; optional Windows Search |
 | Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |
 | Optional integrations | EventKit and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |
 

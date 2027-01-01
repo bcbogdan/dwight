@@ -109,7 +109,7 @@ Recheck resolved roots, [exclusions](../CONFIGURATION.md#example-configuration),
 
 ## Recover from external changes
 
-- Share File Search's watcher budget and rescan fallback. On overflow or lost coverage mark affected snapshots stale, disable unsafe actions and rescan on demand and tab activation. If the current directory disappears, offer the nearest verified ancestor or **Choose Root**. A vanished highlight may move to a neighbor; its action never does.
+- Watch open directories through the scoped file service, independently of File Search's private index. Respect the shared OS watch budget even when File Search is disabled. On overflow or lost coverage mark affected snapshots stale, disable unsafe actions and rescan on demand and tab activation. If the current directory disappears, offer the nearest verified ancestor or **Choose Root**. A vanished highlight may move to a neighbor; its action never does.
 - On revocation immediately remove affected rows, counts, marks, previews and staged data across **all** tabs. Cancel pending reads, plans and prompts. Distinguish unavailable support from denied access; offer settings or Retry for safe reads. A refused write leaves authorized browsing available.
 - Drop all manager state on pop or session close. Keep paths, filters, previews, plans and filenames out of default logs and [ranking history](../SEARCH.md#learning-from-selections). Do not persist a transfer queue.
 
