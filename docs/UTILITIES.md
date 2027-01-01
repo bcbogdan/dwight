@@ -1,6 +1,6 @@
 # System commands and everyday utilities
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 Change a setting, join a meeting or insert a symbol from the palette. The core checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
 

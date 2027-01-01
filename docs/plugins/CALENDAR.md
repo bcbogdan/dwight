@@ -1,6 +1,6 @@
 # Calendar
 
-[Plugin specs](README.md) · Planned · `@builtin/calendar` · [Product summary](../UTILITIES.md#calendar)
+[Plugin specs](README.md) · [Plugin terms](calendar/domain.md) · Planned · `@builtin/calendar` · [Product summary](../UTILITIES.md#calendar)
 
 Your design review starts in eight minutes. Open the palette, check the countdown and press `Enter` on the meeting to join. If you need the room number instead, open **My Schedule** and inspect the invitation.
 

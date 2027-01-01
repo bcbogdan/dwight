@@ -1,8 +1,8 @@
 # Plugin specifications
 
-[Dwight docs](../README.md) · [Rust SDK](../PLUGINS.md) · [Performance](../PERFORMANCE.md#plugin-budgets)
+[Dwight docs](../README.md) · [Glossary](../domain.md) · [Rust SDK](../PLUGINS.md) · [Performance](../PERFORMANCE.md#plugin-budgets)
 
-Each spec follows a task from the user's first input to the result, including where state lives, which process performs an operation and how a failure reaches the user.
+Each spec follows a task from the user's first input to the result, including where state lives, which process performs an operation and how a failure reaches the user. Open **Plugin terms** at the top of a spec for its vocabulary.
 
 **Working example:** [Hello](HELLO.md) runs with the experimental v1 SDK. The built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it decides which plugins receive a query and ranks their answers.
 

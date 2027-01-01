@@ -1,6 +1,6 @@
 # App Launcher
 
-[Plugin specs](README.md) · Planned · `@builtin/app-launcher` · [Product summary](../SEARCH.md#app-launcher)
+[Plugin specs](README.md) · [Plugin terms](app-launcher/domain.md) · Planned · `@builtin/app-launcher` · [Product summary](../SEARCH.md#app-launcher)
 
 You’re editing a file and need a terminal. Open Dwight, type `term`, highlight Terminal and press `Enter`. If Terminal is already running, Dwight asks the desktop to bring it forward. To find the app on disk instead, press `Shift+Enter` when Reveal is available.
 
@@ -75,7 +75,7 @@ If Dwight cannot establish whether submission happened, report `outcome_unknown`
 
 ![A pending Enter may launch a current local match once within 100 ms. Further typing cancels the request, and expiry requires a new keypress.](../images/pending-enter.svg)
 
-**Learning:** Update frecency and, from 1b, prefix affinity at most once on confirmed success for an explicit desktop selection. Skip learning if completion is unobservable or history was cleared or disabled in the meantime. Persist eligible field IDs and normalized prefix lengths locally, never raw queries, paths or arguments. [Disable or clear ranking history](../CONFIGURATION.md#settings-and-local-data) independently of the catalog.
+**Learning:** Update frecency and, from 1b, [query affinity](../domain.md#ranking-history) at most once on confirmed success for an explicit desktop selection. Skip learning if completion is unobservable or history was cleared or disabled in the meantime. Persist eligible field IDs and normalized prefix lengths locally, never raw queries, paths or arguments. [Disable or clear ranking history](../CONFIGURATION.md#settings-and-local-data) independently of the catalog.
 
 ## Reveal, copy or manage an app
 

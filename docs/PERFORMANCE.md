@@ -1,6 +1,6 @@
 # Performance and verification
 
-[Dwight docs](README.md) · Targets and planned tests
+[Dwight docs](README.md) · [Glossary](domain.md) · Targets and planned tests
 
 These are proposed budgets. No desktop results have been measured yet. [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility) establishes reference measurements; record any target changes with the workload and rationale.
 

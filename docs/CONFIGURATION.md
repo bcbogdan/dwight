@@ -1,6 +1,6 @@
 # Configuration and local data
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 Use `config.toml` to set shortcuts, plugin options and [MCP policy](MCP.md#default-access). Keep approvals, credentials and personal data local to each machine.
 

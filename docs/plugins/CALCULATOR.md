@@ -1,6 +1,6 @@
 # Calculator
 
-[Plugin specs](README.md) · Planned · `@builtin/calculator` · [Product summary](../SEARCH.md#calculator)
+[Plugin specs](README.md) · [Plugin terms](calculator/domain.md) · Planned · `@builtin/calculator` · [Product summary](../SEARCH.md#calculator)
 
 You’re filling in a budget and need 32% of 540. Open Dwight from the spreadsheet and type `32% of 540`. The answer `172.8` appears above the other results. Press `Enter` to copy it, or `Shift+Enter` to paste it into the spreadsheet when Dwight can verify the target.
 
@@ -67,7 +67,7 @@ Bind each action to the exact string it will use, e.g. `value = "172.8"` for Cop
 
 **Fast typing:** Only `copy` among calculator actions is eligible for [pending Enter](../PALETTE.md#fast-typing-and-activation). With a pending Root Search and no current result, wait up to 100 ms for `local_complete`. Copy once only if the hero is the eligible top item and no confirmation is required. Further edits, navigation, focus loss, expiry or revocation cancel the pending action. Never queue Paste.
 
-If a clipboard operation times out after dispatch, report `outcome_unknown`. Verify the destination before trying again. A late acknowledgement cannot close a superseding view. [Action validation and effects](../PROTOCOL.md#action-validation-and-errors)
+If the deadline expires while the clipboard operation is queued, close the [commit gate](../CORE-DATA-MODEL.md#commit-exactly-once) and report `timeout`. If the adapter already committed and the acknowledgement is missing, report `outcome_unknown`. Verify the destination before trying again. A late acknowledgement cannot close a superseding view. [Action validation and effects](../PROTOCOL.md#action-validation-and-errors)
 
 ## Review a calculation
 

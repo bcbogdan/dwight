@@ -1,85 +1,123 @@
 # Core data model
 
-[Dwight docs](README.md) · Planned · [Phase 1a](ROADMAP.md#phase-1a-daily-driver-mvp)
+[Dwight docs](README.md) · [Domain glossary](domain.md) · [Draft v2.17](../spec.md) · Planned
 
-Type `term`, press `Enter` and Terminal opens. Between those two events the catalog may refresh, another copy of Terminal may appear or you may type another letter. This guide defines the `dwight-core` types that make sure the app you saw is the only one that can open.
+Type `term`, select Terminal and press `Enter`. A refresh might reorder the results, replace that installation or find a second copy. **The key identifies the item. The binding fixes what can run.** Only the selected installation may open.
 
-[Boundaries](#data-boundaries) · [Identities](#identities) · [Ownership](#ownership-and-lifetimes) · [Catalog](#app-catalog) · [Sessions](#sessions-and-snapshots) · [Actions](#actions) · [History](#ranking-history) · [Invariants](#invariants-to-test) · [Later](#what-comes-later)
+[Boundaries](#data-boundaries) · [Identities](#identities) · [Ownership](#ownership-and-lifetimes) · [Registry](#command-registration) · [Catalog](#app-catalog) · [Sessions](#sessions-and-snapshots) · [Actions](#actions) · [History](#ranking-history) · [Tests](#invariants-to-test) · [Later](#what-comes-later)
 
-The linked guides define product behavior. This one defines representation. Rust blocks show fields and contracts; derives, constructors and module paths are up to the implementer. Values marked *proposed* are starting points to tune.
+Build [Phase 1a](ROADMAP.md#phase-1a-daily-driver-mvp) with two linked plugins, one published catalog, one live calculator, one `compact` Root Search view per opening and primary actions only. The shapes below describe internal state. [Later phases](#what-comes-later) add static discovery, hybrid search and other consumers without changing who owns a result.
 
 ## Data boundaries
 
-Each boundary has its own types. Convert once at the edge. Never use a wire or database type as domain state.
+`dwight-ui` assembles the [resident app](ARCHITECTURE.md#shared-code-and-native-adapters), injecting plugins and adapters. `dwight-core` depends on shared SDK and protocol contracts. It has no dependency on Rune, `dwight-os` or a particular plugin. Pure `dwight calc` calls Calculator directly, even when the resident is running.
 
-| Data | Lives in | Meets the core | Status |
-|---|---|---|---|
-| Plugin v1 | `dwight-protocol`, `dwight-sdk`, builders in `dwight_sdk::ui` | Never. Only the [Hello fixture](plugins/HELLO.md) uses it. Provide no conversion from the flat v1 `View`. | Today |
-| Plugin v2 | `dwight_protocol::v2` (data), `dwight_sdk::v2` (trait, `Context`), `dwight_sdk::v2::ui` (builders) | Normalize catalog items and live views to rows and bindings. `execute` receives the binding's original strings. | 1a: linked App Launcher and Calculator, no codec |
-| Domain | `dwight-core` | The types below. Process-local IDs do not implement `Serialize`. | 1a |
-| Desktop adapters | Traits in `dwight-core`, implemented by `dwight-os` and `dwight-ui` | Plain requests and results. No Rune types, window handles or OS objects. | 1a: apps and clipboard |
-| Persisted | `history.sqlite3` in [local data](CONFIGURATION.md#settings-and-local-data) | The history owner loads and writes [ranking rows](#ranking-history). `config.toml` arrives as validated settings. | 1a |
-| Control v1 | [Control API](PROTOCOL.md#connection-and-initialization) types | A scoped request enters the policy dispatcher. It never contains a session, binding or selection. | 1b |
+| Boundary | What crosses it |
+|---|---|
+| SDK today | Keep the [Hello v1 fixture](plugins/HELLO.md) and flat `View` unchanged. The only v2 type is [`SearchStrategy`](../crates/dwight-protocol/src/v2.rs), [re-exported by the SDK](../crates/dwight-sdk/src/lib.rs). |
+| [Linked v2 handlers](PLUGINS.md#sdk-version-coexistence), 1a | `dwight_protocol::v2` holds data; `dwight_sdk::v2` supplies handlers and a request-local `Context`. Normalize returned views to core rows and bindings. No v2 codec. |
+| [Internal services](PLUGINS.md#typed-host-operations), 1a | Private calls for linked modules, including catalog publication. Core-defined adapters exchange plain requests and results. OS locators, window handles and Rune objects stay with their adapters. |
+| [Local data](CONFIGURATION.md#settings-and-local-data), 1a | Validated startup settings and [ranking rows](#ranking-history). Sessions, indexes of published items and executable bindings stay in memory. |
+| [Control v1](PROTOCOL.md#connection-and-initialization), 1b | Scoped requests and bounded data. External callers cannot supply a session, selection or binding. |
 
-**Dependencies:** `dwight-core` depends on `dwight-sdk` and `dwight-protocol`, never on Rune, `dwight-os` or a specific plugin. `dwight-ui` constructs the core with its adapters and linked built-ins. `dwight calc` links Calculator directly and never constructs a core.
+### Relationships
+
+The diagram shows current state for an open session. A catalog can serve many sessions. Each session derives its own rows and bindings, including rows from live replies.
+
+```mermaid
+erDiagram
+    Plugin ||--|{ Command : registers
+    Command ||--o{ ActionDeclaration : declares
+    Command ||--o| CatalogSource : registers
+    CatalogSource ||--o| CatalogSnapshot : publishes
+    CatalogSnapshot ||--o{ CatalogItem : contains
+    Command ||--o{ Job : supplies
+    Session ||--|| ActiveView : owns
+    ActiveView ||--o{ Job : schedules
+    ActiveView ||--o{ Row : displays
+    Command ||--o{ Row : supplies
+    Row ||--o{ Binding : offers
+    ActionDeclaration ||--o{ Binding : describes
+```
+
+Each row belongs to one command. A binding pairs an item with one declared action. Each accepted selection creates one operation, which can outlive the row and session. An eligible key has at most one frecency record, independent of the current catalog.
 
 ## Identities
 
-Stable IDs name something across restarts. Process-local IDs name one occurrence and are never persisted, logged as references or accepted from outside the process.
+Use [canonical IDs](CLI.md#command-and-action-ids) for registration, grants and stored references. Only the CLI expands shorthand.
 
 | Type | Example | Meaning |
 |---|---|---|
-| `CommandId` | `@builtin/app-launcher:open` | Parsed [canonical ID](CLI.md#command-and-action-ids) |
-| `ItemKey` | (`@builtin/app-launcher:open`, `mac-7f3a…`) | Command plus item ID. Survives reordering and restarts. |
-| `ActionName` | `launch` | Resolved within the item's command, giving `@builtin/app-launcher:open:launch` |
+| `PluginId` | `@builtin/app-launcher` | Stable owner, independent of a particular enablement |
+| `CommandId` | `@builtin/app-launcher:open` | Plugin ID plus command name |
+| `ActionName` | `launch` | Local to the command; canonical ID `@builtin/app-launcher:open:launch` |
+| `ItemKey` | (`@builtin/app-launcher:open`, `mac-7f3a…`) | `CommandId` plus opaque item ID. Both search paths use the same key for the same item. |
+
+Two commands may both return `terminal`. A plugin defines the stability of its item IDs. An [installation](plugins/APP-LAUNCHER.md#macos-catalog) keeps its key across restarts and in-place updates; replacement changes its opaque `version`, moving it changes its key. A live answer can reuse an item ID across queries without granting access to any earlier value.
+
+Use distinct process-local counters for occurrences. Never reuse IDs within their scope, persist them or accept them as external authority.
+
+| Type | Example | Scope and meaning |
+|---|---|---|
 | `SourceId` | 3 | One registration of a catalog producer, invalidated on disable |
 | `SessionId`, `ViewId` | 9, 31 | One opening; one activation of a view |
 | `Revision` | 4 | One committed edit in that view |
 | `JobId` | 62 | One provider attempt, including a replacement within the same revision |
 | `ItemGeneration` | 12 | One executable meaning of a row |
-| `CatalogGeneration` | 8 | One accepted snapshot of a registered source |
+| `CatalogGeneration` | 8 | One content generation within a `SourceId` |
 | `OperationId` | 57 | One activation attempt, including completion after the session closes |
 | `HistoryEpoch` | 2 | Period between clears or changes to history settings |
 
-Use distinct Rust newtypes over increasing `u64` counters. Never reuse a session, view, job or operation ID within a process. Scope revisions to a view and item generations to a session. A new view starts at revision zero.
-
-`ItemKey` includes the command, so two plugins can both publish `terminal`. The plugin defines the [domain identity and version](plugins/APP-LAUNCHER.md#macos-catalog). The core compares opaque IDs and versions for equality.
+Scope revisions to a view, item generations to a session and other counters to the process unless stated otherwise. `ViewStamp = (SessionId, ViewId, Revision)`. A snapshot can change many times at one stamp. A source generation guards a read; an item generation guards activation. Neither replaces the plugin's target version.
 
 ## Ownership and lifetimes
 
 | Owner | State it alone changes | Lifetime |
 |---|---|---|
-| Core registry and catalog | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app |
-| App Launcher plugin | Installation discovery, running status and reconciliation queue | While enabled and authorized |
-| Session owner, one task per session | Active view and revision, provider slots, bindings, published snapshot, action slot | `open_session` until close or drop |
-| Operation tracker | Running actions and late launch completions | Until settled, observed or quit |
+| Core registry and catalog | Enabled commands, source registrations, accepted `CatalogSnapshot`s and matching data | Resident app, including while hidden |
+| Linked App Launcher | Installation discovery, watcher subscription, running status and reconciliation queue | While enabled and authorized |
+| Core session owner | Active view and revision, job slots, accepted results, bindings, latest snapshot and one action slot | `open_session` until close or drop |
+| Core operation tracker | Accepted operations and late launch completions | Until settled and any completion observed, or quit |
 | History owner | Frecency map, epoch, pending writes | Resident app |
 | `dwight-ui` | Draft, IME, caret, highlight, focus | [Defined by the palette](PALETTE.md) |
 
-Owners publish immutable `Arc` snapshots. Readers clone the `Arc` and keep a consistent view for as long as they need it; the old generation is freed with its last reader. No lock is held across an `await`, plugin call, scan or SQLite write.
+Owners publish immutable snapshots (`Arc`). Old snapshots live until their last reader exits; retaining one confers no right to publish or execute. Hold no lock across an `await`, plugin call, scan or SQLite write.
+
+The palette uses two local handles. Dropping the session closes it. `next` delivers coalescible snapshots and individual action settlements; `notices` carries late failures to the menu bar even after dismissal.
 
 ```rust
 trait CoreApi {
     async fn open_session(&self) -> Result<Session, CoreError>;
-    fn notices(&self) -> NoticeStream;              // late launch failures for the menu bar
+    fn notices(&self) -> NoticeStream;
     async fn clear_history(&self) -> Result<(), CoreError>;
 }
 
-trait SessionApi {                                 // dropping the handle closes the session
-    fn query(&mut self, text: Arc<str>) -> ViewStamp;            // never waits
-    fn snapshot(&self) -> Arc<ViewSnapshot>;                     // latest complete state
+trait SessionApi {
+    fn query(&mut self, text: Arc<str>) -> ViewStamp;
+    fn snapshot(&self) -> Arc<ViewSnapshot>;
     fn execute(&mut self, selection: ActionSelection) -> Result<OperationId, CoreError>;
-    async fn next(&mut self) -> SessionUpdate;     // Snapshot or ActionSettled
+    async fn next(&mut self) -> SessionUpdate;
 }
 ```
 
-`query` synchronously invalidates the previous revision and its uncommitted action, so the UI can disable old rows before the owner processes the edit. Pending queries share one slot holding the latest text. The owner applies that slot before handling an action. Snapshots may be coalesced; every accepted `OperationId` gets one `ActionSettled` while the session lives. Reject a second action with `busy` before queueing.
+`CoreError` pairs a [canonical error kind](PROTOCOL.md#action-validation-and-errors) shared through `dwight_protocol::v2` with a display-safe message.
 
-`CoreError` carries a [canonical error kind](PROTOCOL.md#action-validation-and-errors) and a display-safe message. Define the kinds in `dwight_protocol::v2` so plugins and the core share them.
+## Command registration
+
+The registry maps each `CommandId` to one enabled plugin registration, its handler, validated command declaration and actions by name. The declaration fixes kind, supported layouts, required capabilities and any root search rules. The host resolves actions, routing and grants; a result can only reference actions of its own command.
+
+| Phase 1a command | Kind | Root contribution | Primary action |
+|---|---|---|---|
+| `@builtin/app-launcher:open` | `view` | `catalog`: host matches published items | `launch` with installation ID and version |
+| `@builtin/calculator:calculate` | `both` | `live`: read-only `query` returns zero or one hero | `copy` with the exact displayed value |
+
+Validate before making a registration visible. Reject duplicate plugin, command, action or trigger assignments in their respective scopes, unknown capabilities, missing required handlers and invalid [strategy declarations](PLUGINS.md#root-search-strategies). A declared capability grants nothing by itself.
+
+**Disable** retires the registration. Stop its producers, cancel its jobs, withdraw discovery entries and results, invalidate its bindings and close uncommitted gates. Other plugins stay available. Re-enabling creates a fresh registration even for identical IDs. Reject publications and replies from retired registrations, but track committed operations by `OperationId` to completion. Keep reserved prefixes exclusive even when their provider is disabled.
 
 ## App catalog
 
-App Launcher is the first producer of **published items**. The core also indexes static command metadata from Phase 2. Live `query` results belong to a revision and never populate either index. The registry maps `CommandId` to the validated declaration and its handler; catalog rows cannot select another handler.
+App Launcher owns the installation list. The core stores only the generic **published items** needed for matching, display and binding. A catalog command has one source, with zero snapshots before first success and one current snapshot thereafter. Publishing runs independently of sessions. Typing causes no App Launcher call.
 
 ```rust
 struct CatalogItem {
@@ -98,21 +136,21 @@ struct CatalogSnapshot {
 }
 ```
 
-1. **Register.** Give the linked producer a private `PublishCatalog` handle scoped to one `SourceId` and command. The host chooses the caller visibility, required grants, item and byte limits. In 1a allow only App Launcher's `open` command. The extension stays outside v2 stdio.
-2. **Prepare.** The [plugin reconciles the source](plugins/APP-LAUNCHER.md#catalog-publication) and submits a complete replacement with an increasing sequence. Permit one build and one pending replacement per source. Reject duplicate item IDs, undeclared actions, invalid bindings or a batch over budget as a unit. Build matching data on a bounded worker.
-3. **Publish.** Recheck registration, grants and latest sequence. Atomically replace only this source, incrementing its generation if content changed. Invalidate affected bindings before exposing the new rows. Keep the last permitted snapshot on failure. Distinguish initial indexing, a successful empty batch and a failed first load.
-4. **Read.** Match only visible sources and fields. For example, the default MCP app listing can see names and IDs only. Keep cosmetic badges such as a running dot in a separate map keyed by source, generation and item. Badge updates never reindex or change bindings.
-5. **Withdraw.** On disable or lost read access retire the registration, cancel its jobs, remove its rows and badges and invalidate its open permits. Reject all later publications from that handle. A new registration gets a new `SourceId` even if it reuses a command ID.
+1. **Register.** Give the producer a private `PublishCatalog` handle scoped to one `SourceId` and command. The host sets visibility, required grants, item and byte limits. Only `open` gets a source in 1a.
+2. **Prepare.** The [plugin reconciles changes](plugins/APP-LAUNCHER.md#catalog-publication) and submits a complete replacement with an increasing sequence. Allow one build and one latest pending replacement per source. Validate the entire batch [like a live view](#when-a-row-changes-meaning), enforce budgets and build matching data on a bounded worker.
+3. **Publish.** Recheck registration, read grants and latest sequence. Atomically swap this source and its matching data only if content changed. Advance its generation, invalidating affected bindings and gates before exposure. On failure retain the last permitted snapshot. Distinguish initial indexing, a successful empty batch and a failed first load.
+4. **Read.** Filter sources, items and searchable fields by scope before matching. Keep cosmetic badges such as a running dot separate, keyed by source, generation and item. Drop stale badge updates; current ones preserve bindings and matching data.
+5. **Withdraw.** On disable or lost read access retire the source and remove its rows and badges immediately. Reject further publications from that handle. A new source gets a fresh `SourceId`. Loss of launch permission alone leaves authorized search available.
 
 ## Sessions and snapshots
 
-```rust
-struct ViewStamp { session: SessionId, view: ViewId, revision: Revision }
+Open a session asynchronously; discard a late open after dismissal. Start at revision zero with an empty query and no rows. The palette submits its latest committed draft once ready. Each `session.query` returns a new `ViewStamp` immediately and invalidates the preceding revision and its uncommitted action. The owner processes the latest pending text before any activation. Visible old rows are already inert.
 
+```rust
 struct ViewSnapshot {
     stamp: ViewStamp,
-    hero: Option<Hero>,         // a Row plus the displayed value
-    sections: Vec<Section>,     // ordered rows
+    hero: Option<Hero>,         // a row plus the expression and displayed value
+    sections: Vec<Section>,     // stable section ID, optional heading and ordered rows
     status: ViewStatus,         // catalog state, local_complete, provider issues
 }
 struct Row {
@@ -124,47 +162,48 @@ struct Row {
 }
 ```
 
-Only the adapter needs an installation locator. The session holds executable bindings. The UI displays the calculator value but cannot supply a replacement when requesting Copy. `IconRef` identifies an image for the desktop to load.
-
-A Phase 1a session has one Root Search view in `compact`. Opening publishes revision 0 with an empty query and no rows. Results are apps and the calculator answer. List static commands once there is a view for them to open.
+Publish the complete `ViewSnapshot` and corresponding private binding map together. The UI receives only the snapshot. It can read the latest one directly and coalesce redraws. It keeps a pinned `ItemKey` across reordering; it cannot substitute a neighbor on activation. In 1a, `Enter` before a current result requires a fresh press.
 
 ### Running a query
 
-The owner captures the inputs for each revision once: text, catalog snapshot, history snapshot and wall-clock time. Each provider has a slot holding the `JobId` it expects. **Accept a result only if the slot still expects that job.** Replace the affected jobs on catalog or history invalidation, even when the query text stays the same.
+Capture committed text, a wall-clock instant for ranking and a history snapshot per revision. Each eligible contribution gets a slot holding **at most one expected job and one accepted result set**. In 1a these are app matching and local calculation. A job captures its `JobId`, stamp, owning registration, relevant snapshot generations, cancellation token and monotonic deadline. A replacement gets a fresh `JobId` even at the same stamp.
+
+For ordinary nonempty text, match the permitted catalog with `nucleo` and run eligible Calculator `query` immediately. An explicit `= ` routes the remainder exclusively to Calculator. Check grants, availability and grapheme minimum after routing. Pass `scope = "root"`, `compact`, routed text, limit and remaining budget. Run no jobs for empty input.
+
+**Accept only the expected job.** Before merging, the session owner checks the active stamp, slot's expected `JobId`, registration, relevant generations, current grants and deadline. Discard stale replies, including errors, without disturbing the replacement. Retire the job before publishing so duplicate deliveries have no effect.
 
 | Event | Session owner does |
 |---|---|
-| New committed text | Advance the revision. Cancel the previous revision's jobs and uncommitted action. Drop all bindings. [Route](SEARCH.md#root-search) the text and start eligible jobs. Publish when the first result arrives. |
-| Empty text | As above, without jobs. Publish no rows with `local_complete = true`. |
-| Expected result | Consume the slot, normalize, merge in [ranking order](SEARCH.md#ranking-and-fallback-actions), update bindings and publish once. |
-| Provider fails or misses its deadline | Empty its slot, record the issue and publish even if no rows matched. Show expression errors only for an explicit `= ` query. |
-| New catalog | Invalidate changed or removed items and their open gates before exposing the new generation. Replace the affected matching job using the same revision, history and time. Keep unchanged rows available. |
+| New committed text | Cancel obsolete reads, drop old results and bindings and start eligible jobs. With none, publish an empty completed snapshot. |
+| Expected result | Validate, replace that contribution, then merge all current sets. Show a valid hero first, followed by [ranked apps](#ranking-history). Publish as results arrive. |
+| Failure or expiry | Retire the job, record the issue and publish even if no rows matched. Keep other contributions usable. Show expression errors only for explicit `= ` queries. |
+| New catalog | Remove changed or missing bindings immediately. Replace the affected matching job using the new snapshot and the same revision, history and time. Keep unchanged rows available. |
 | Badge changes | Update indicators. Keep generations and bindings. |
 | History cleared or disabled | Replace the captured history with an empty snapshot. Discard old scoring jobs and rerank with the same text and clock. |
 | Close or drop | Cancel jobs and uncommitted work, then discard the view. |
 
-`local_complete` becomes true when all eligible local slots have finished or expired. Use it in 1a to tell “still searching” from “no matches”; [pending Enter](PALETTE.md#fast-typing-and-activation) uses it from 1b.
+`local_complete` means no eligible in-memory match or local calculation remains pending. Compute it on each merge, including failures and timeouts. Initial indexing has its own status. Adapter-backed and external calls never delay this flag.
 
-Cancellation tokens form a tree: session, view, revision, job. Cancelling saves work. Correctness comes from the slot check, so a provider that ignores its token cannot publish a stale row.
+Cancel down the session → view → revision → job tree. Bound [worker capacity](ARCHITECTURE.md#keeping-work-off-the-input-path); retain at most one replacement query per busy sequential provider. An uncooperative read still occupies its worker after expiry but loses publication rights.
 
 ### When a row changes meaning
 
-On each publication, compare a row with the previously published row of the same key in the same revision:
+Validate a whole contribution before use: unique item IDs across hero and sections, distinct declared action references per item, and optional UTF-8 `target`, `version` and `value` strings of at most 64 KiB each. Normalize the item's target and version together with each action's value. Reject an invalid batch as a unit.
 
-- **Same actions, target, version and values:** keep its generation, even if the title, position or indicator changed.
-- **Anything executable differs, or the row was absent:** allocate the next generation. A row that disappears and returns never regains its old one.
-- **A v2 item without binding fields:** compare all its content except position.
+Compare each merged row with the previously published row of the same key and stamp:
 
-`normalize` also validates a v2 view before it can be published: unique item IDs including the hero, declared action names, and targets, versions and values within 64 KiB each. Reject the whole provider result on failure.
+- **Same registration, ordered actions, input contracts, target, version and values:** keep its generation across cosmetic changes such as a new title, position or indicator. For an item without binding fields compare all content except position.
+- **Changed meaning or absent row:** invalidate the old bindings and close their open gates. Allocate a fresh generation for a new or changed row. Removal followed by reinsertion cannot revive a selection, even if the UI coalesced the intervening snapshots.
 
 ## Actions
 
-The UI sends back what the user saw. The core looks up what it means.
+On keydown the UI sends identifiers only. The session looks up `(ItemKey, ActionName)` in the current stamp's private map. Each available action has one immutable binding to its owning registration and the exact fields supplied at publication.
 
 ```rust
 struct ActionSelection { stamp: ViewStamp, item: ItemKey, generation: ItemGeneration, action: ActionName }
 
 struct Binding {
+    owner: Arc<CommandRegistration>,
     generation: ItemGeneration,
     source: Option<SourceId>,   // present for published items
     data: BindingData,
@@ -176,7 +215,12 @@ struct BindingData {
 }
 ```
 
-The session keys bindings by `(ItemKey, ActionName)`. App Launcher binds the installation ID and version; Calculator binds the exact string to copy. Both use the same dispatch path.
+### Dispatch
+
+1. **Accept.** Reject a second unsettled action with `busy` before queueing. Require the current stamp, registration, item generation and binding. For a published item, require the same source, key and executable fields in its current snapshot. A newer catalog generation alone is harmless. Return `stale_view` for missing or superseded bindings.
+2. **Authorize.** Check [support, grants and availability](ARCHITECTURE.md#operation-availability) before offering actions and again on use. The 1a allowlist permits scoped `ListApps`, `WatchApps` and publication by App Launcher (`os:apps:read`), `LaunchApp` by its `launch` action (`os:apps:launch`) and `CopyText` by Calculator's `copy` action (`clipboard:write`). Deny other privileged calls. Queries are read-only.
+3. **Run.** Reserve the action slot and register one operation with its ID, selection, binding, deadline, gate and optional [history ticket](#learn-save-and-clear). Call the owner's `execute` with the original item and action IDs and unchanged strings. The dispatcher checks the live parent, operation and exact arguments: launch `(app_id, version)` must equal `(target, version)`; copied text must equal `value`. Issue at most one permit.
+4. **Settle.** Expire the request handle, release the slot and deliver one `ActionSettled { operation, stamp, result }` per accepted operation while the session lives. Never coalesce settlements. Deliver a successful `CloseOverlay` once if the stamp is still current; the UI rechecks it before closing. A later edit can suppress the effect without undoing completed work.
 
 ### Commit exactly once
 
@@ -185,40 +229,25 @@ An edit can race with the moment an action reaches the OS. A single atomic `Comm
 ```mermaid
 stateDiagram-v2
     [*] --> Open: selection accepted
-    Open --> Closed: edit, dismissal, changed binding or deadline
+    Open --> Closed: invalidation, refusal or deadline
     Open --> Committed: adapter takes the permit
     Closed --> [*]: nothing happened
     Committed --> [*]: success, failure or outcome_unknown
 ```
 
-The adapter receives a `CommitPermit` containing the gate and deadline. It finishes read-only checks, calls `permit.commit()` and, only if that returns `true`, immediately makes the OS call. `commit` checks the monotonic deadline. Both transitions use compare-and-swap from `Open`, so exactly one can succeed. An action waiting in an adapter's queue can still be cancelled.
+The [adapter deadline](PROTOCOL.md#desktop-adapters) is the earlier of the parent deadline and two seconds including queueing. The adapter verifies the originating desktop and exact target, then takes a single-use `CommitPermit` immediately before the OS call. Recheck deadline, grants, availability, stamp and binding at commit. Only the winner of the atomic `Open → Committed` transition may call the OS.
 
-Serialize permit registration with revision and catalog invalidation. In a short critical section, validate the stamp and binding against the current snapshots and register the open gate. An edit, session drop or catalog replacement closes affected gates in the same section before publishing the change. Release the lock before queueing work. This covers an edit arriving between a selection check and adapter dispatch.
+Serialize validation and gate registration with invalidation. An edit, drop, disable, revocation or binding change closes affected open gates before exposing the change. Serialize the final checks and transition the same way. Release the lock before queueing, calling handlers or entering the OS. Never replay a committed operation.
 
 | Gate at the deadline | Report |
 |---|---|
 | `Open`: successfully closed by the timer | `timeout`. It did not run and can no longer start. |
-| `Closed` by an earlier invalidation | Preserve the original cancellation or stale-binding error. |
+| Already `Closed` | Preserve the original reason. |
 | `Committed`, no reply | `outcome_unknown`. Ignore a later reply, including for history. |
 
-### Dispatch
+Return [typed errors](PROTOCOL.md#action-validation-and-errors) with display-safe messages: `cancelled` on edit or dismissal, `stale_view` on changed target, `permission_denied` on denial, `ui_unavailable` without the desktop, `unsupported_platform` without support and `launch_failed` on definite OS refusal.
 
-1. **Accept.** If an action is unsettled, return `busy`. Otherwise require the current stamp, an exact binding and generation, and, for published items, a live source with the same item and binding. Failures return `stale_view`.
-2. **Authorize.** Phase 1a has a fixed allowlist: App Launcher may read and publish installations, `@builtin/app-launcher:open:launch` may launch and `@builtin/calculator:calculate:copy` may copy text. Everything else returns `permission_denied`.
-3. **Run.** Look up the owning plugin by command and call `execute` with the stored fields. Its `LaunchApp` or `CopyText` request returns through the dispatcher. Check the exact arguments against the binding and issue one permit for the operation. The request-scoped handle expires on settlement.
-4. **Settle.** Send `ActionSettled { operation, stamp, result }`. Include `CloseOverlay` only if its stamp is still current. The UI checks again against its latest `query` stamp before closing.
-
-| Adapter result | Reported as |
-|---|---|
-| Submitted or copied | Success |
-| Installation no longer matches | `stale_view` |
-| OS refused the launch | `launch_failed` |
-| Denied, or no usable desktop | `permission_denied`, `ui_unavailable` |
-| Gate closed by an edit or dismissal | `cancelled` |
-| Gate closed by a changed binding | `stale_view` |
-| Cannot tell whether it ran | `outcome_unknown` |
-
-`Submitted` also carries a completion future. The operation tracker owns it after the session ends. `Opened` may [train ranking](#ranking-history), `Failed` becomes a menu-bar notice and `Unobservable` does neither. No completion reaches a later session.
+Copy succeeds on clipboard acknowledgement. Launch succeeds on [OS submission](plugins/APP-LAUNCHER.md#launch-handoff), ending the submission deadline. The operation tracker retains the completion even after dismissal. `Opened` may train ranking, `Failed` becomes a menu-bar notice and `Unobservable` does neither. Focus is independent. A late completion never affects a later session.
 
 ### Example: launch during a refresh
 
@@ -277,9 +306,9 @@ The primary key is the `ItemKey`. Store no app name, path, query or launch log. 
 3. **Save asynchronously.** Keep one pending batch: a `clear` flag plus the latest complete row per key. Write it in one transaction, deletion first. On failure merge it under any newer batch; a newer `clear` discards the older rows. A crash may lose the last few updates.
 4. **Clear** by advancing the epoch immediately, which makes every older ticket, pending load and snapshot invalid. Rerank active searches without history. Replace pending rows with `clear`. Serialize deletion behind any in-flight write. Report success only after the deletion commits and `wal_checkpoint(TRUNCATE)` returns a zero busy flag. On failure keep ranking unpersonalized, keep the flag pending and offer Retry.
 
-On startup, load off the input path and rank without history until ready. Drop rows whose decayed weight is below 0.05 (*proposed*; one launch lasts about 60 days). If the file is corrupt or has a newer `user_version`, leave it untouched, run without history and report it. Allow Clear to recreate it.
+On startup, load off the input path and rank without history until ready. Serialize learning with the load so a late load cannot overwrite a new success. Drop rows whose decayed weight is below 0.05 (*proposed*; one launch lasts about 60 days). If the file is corrupt or has a newer `user_version`, leave it untouched, run without history and report it. Allow Clear to recreate it.
 
-Disabling history advances the epoch, cancels pending learning and removes history from active searches. With `history_enabled = false`, skip loads and updates. Existing data remains until explicitly cleared.
+Disabling history advances the epoch, cancels pending learning and removes history from active searches. With `history_enabled = false`, skip loads and updates. Existing data remains until explicitly cleared. Clear still works while disabled.
 
 ## Invariants to test
 
@@ -300,22 +329,48 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 11 | Ranking is reproducible | Repeat with the same catalog, history and time. Order matches, including ties. |
 | 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. The [v1 fixtures](plugins/HELLO.md) pass unchanged. |
 | 13 | Routing depends on registration alone | Publish identical item IDs from two fake commands. Match both without calling either plugin, dispatch only to the selected owner, then disable it. The other result survives. |
+| 14 | A stamp alone cannot admit a reply | Replace the matching job at the same revision, then deliver the original success and timeout. Neither changes the new slot. |
+| 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. Disable Calculator and verify `= ` never falls through. |
 
 ## What comes later
 
 Add these with their first consumer. Do not reserve fields or variants for them in 1a.
 
-| Phase | Addition | Where it attaches |
-|---|---|---|
-| 1b | CLI callers | A caller scope on dispatch. Invocations resolve their own target and create no history ticket. |
-| 1b | Config reload and revocation | A policy generation captured with each query. Revocation closes open gates. |
-| 1b | Query affinity | A second history table keyed by `ItemKey`, matched field and prefix length. Clear deletes both. |
-| 1b | Paste | An opaque desktop target captured on opening. Window handles stay in `dwight-ui`. |
-| 1b | Secondary actions and pending Enter | More bindings per row; one pending activation tied to a `ViewStamp` |
-| 2 | Native plugins and confirmation | The v2 codec feeds the same `normalize`. Approval completes before the gate can commit. |
-| 2–3 | View stack, layouts and previews | Saved views get a fresh `ViewId` on return. Preview jobs use the same slot rule. |
-| 3 | File Search, paging, view-wide actions and `view.patch` | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns the index. The session tracks the live job, an opaque generation and current page. Use `view_generation` for actions on the whole view. [File Manager](plugins/FILE-MANAGER.md#shared-file-services) binds a reviewed plan and tracks each entry separately. |
-| 4 | MCP callers | Another caller scope with no access to ranking history |
-| 5 | Streaming text and GIF previews | Ordered `append_text` deltas and [scoped media handles](plugins/GIF-PICKER.md#media-and-session-contract) for verified output. |
+### Phase 1b: policy, activation and history
 
-For a [hybrid command](SEARCH.md#merging-hybrid-results), key job slots by command and contribution (`catalog` or `live`). The live job also captures the catalog generation it augments. Invalidate it on replacement. A live-only plugin can retire its own snapshot by notifying the host of a generation change. No core type contains its index, backend or watcher handles.
+- **Caller scope.** Check caller, declaration, grants, consent and resource limits before discovery, matching, dispatch and delivery, even for cached data. Capture a policy generation with each job. On reload retire affected jobs, results and open gates.
+- **CLI.** [Direct invocations](PLUGINS.md#commands-views-and-host-operations) validate input and output schemas. Mutations resolve their own target and declared `invoke_action`. Callers receive data, never palette effects. CLI catalog search may read history; no CLI operation trains it.
+- **Activation.** Resolve primary and secondary slots before filtering. Leave a denied shortcut empty. Bind Paste to the desktop target captured on open. [Pending Enter](PALETTE.md#fast-typing-and-activation) holds one stamp for up to 100 ms; only an eligible local launch or Copy can consume it at `local_complete`.
+- **Affinity.** Add a second table keyed by item, matched field ID and normalized prefix length. Invalidate on field change. Clear both stores together. [Explain](SEARCH.md#explaining-a-ranking) uses the actual permitted catalog scoring pass and generation, without live queries.
+
+### Phase 2: discovery and search contributions
+
+Keep three different inputs to Root Search:
+
+| Input | Identity and lifetime | On a root edit |
+|---|---|---|
+| Static command metadata | `CommandId`, while enabled; keep command keys distinct from `ItemKey` even in history | Match titles, aliases and keywords locally without starting a plugin. Selection opens a view or collects invocation inputs. A match never authorizes a mutation. |
+| Published catalog | `ItemKey` in an authorized source snapshot | Match locally. Only registered linked sources can publish. |
+| Live `query` reply | `ItemKey` in an accepted job result for this stamp | Request a bounded read when eligible. Never index replies, previews or entered text. |
+
+Static discovery is independent of `[commands.root]`. Omission means static only, as for File Manager and GIF Picker. Key item slots by `(CommandId, contribution)`: `catalog` requires a linked source, `live` a view-capable handler, `hybrid` both. Native plugins initially support static discovery and live queries. Dedicated views use `scope = "command"` independently.
+
+**Routing and scheduling.** Resolve the longest explicit prefix first. Strip it for both paths and restrict both to that command. Apply [mode and consent](PLUGINS.md#root-search-strategies) separately: `off` (default) sends no text, `prefix` sends only the remainder and `live` also allows unprefixed edits. Disabling live calls preserves permitted catalog matches. Recheck scope and grapheme minimum at dispatch. Apply [debounce, deadlines and caps](SEARCH.md#scheduling-live-providers) in configured order regardless of arrival order.
+
+**Merge.** Recompute from validated, scope-filtered sets on each change. Keep at most one `answer` hero (live-only, Calculator first), then `host` matches, labeled `provider` sections in configured order and fallbacks. Explicit aliases outrank learned preferences. Preserve provider order without comparing provider scores. Only eligible apps and non-sensitive static commands can train ranking.
+
+### Example: hybrid rows and a late reply
+
+1. A linked project picker publishes two pins. For `dwi`, both slots capture catalog generation 8. Local matching never waits for live work.
+2. The catalog matches `A, B`; live returns `B, C, D` with `ranking = "provider"`. With a combined limit of three, [deduplicate by `ItemKey` before limiting](SEARCH.md#merging-hybrid-results): take catalog matches first, then unique live rows in order. Either arrival order yields `A, B, C` if both bindings for `B` agree. Keep the catalog row and preserve `B`'s generation. On conflict suppress `B`, close its open gate and require a fresh consistent result. Never splice labels and actions.
+3. If generation 9 replaces 8 **before** the live reply, retire both old jobs and the old live set. Invalidate affected bindings, rematch and replace eligible live work within the original deadline. A late reply for 8 fails the slot check even with identical text and stamp. On timeout retain permitted catalog hits and mark the live part incomplete.
+
+### Further boundaries
+
+| Phase | Addition |
+|---|---|
+| 2 | [Native v2](PLUGINS.md#host-requirements) uses the same validation after trust and negotiation. Resolve any [confirmation](PROTOCOL.md#action-validation-and-errors) before calling the handler. For an independently mutating child, dispatch to the child is the commit point. |
+| 2–3 | Fresh `ViewId` on every activation, including return. From Phase 3 apply `view.patch` atomically. Bind previews to selection, generation and request ID; use `view_generation` for view-wide actions. |
+| 3 | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns its private index, watchers, backend, ranking and paging. The core tracks a bounded page, job, opaque generation and cursor. On invalidation retire affected jobs, bindings, previews and cursors. File count never increases the core catalog. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
+| 4 | [MCP](MCP.md#default-access) neither reads nor trains ranking history. Restrict default app matching and output to names and IDs. Enforce peer and headless consent checks for protected data. |
+| 5 | `PublishMetadata` replaces desktop-only opted-in IDs, titles and keywords for Snippets and Quicklinks. Withdraw on opt-out. Keep bodies and templates private. Streaming adds ordered `append_text` and cancellation-only actions; [GIF media handles](plugins/GIF-PICKER.md#media-and-session-contract) stay local. |

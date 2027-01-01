@@ -1,6 +1,6 @@
 # Clipboard History
 
-[Plugin specs](README.md) · Planned · `@builtin/clipboard-history` · [Product summary](../DESKTOP.md#clipboard-history)
+[Plugin specs](README.md) · [Plugin terms](clipboard-history/domain.md) · Planned · `@builtin/clipboard-history` · [Product summary](../DESKTOP.md#clipboard-history)
 
 **Recover a tracking number.** You copied it, then copied a delivery address over it.
 With capture already on, open **Clipboard History**, type part of the number and inspect the match.
@@ -16,7 +16,7 @@ This is a [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) desk
 |---|---|
 | `dwight-ui` | Observe permitted OS changes, keep the authoritative buffer in memory and apply updates to it. Own the original focus target, clipboard, filter draft, highlight and rendering. |
 | `dwight-core` | Own the committed filter, current results, preview, permission checks and confirmations. Dispatch approved operations through the [local desktop adapter](../PROTOCOL.md#desktop-adapters). |
-| Rust built-in | Build `preview` rows from scoped matches and handle actions inside `dwight-core`. Ask the originating UI to filter its buffer through the [internal dispatcher](../PLUGINS.md#typed-host-operations). Use the general Copy and Paste operations for output. |
+| Linked Rust plugin | Build `preview` rows from scoped matches and handle actions. Ask the originating UI to filter its buffer through the [internal dispatcher](../PLUGINS.md#typed-host-operations). Use the general Copy and Paste operations for output. |
 
 Desktop Root Search can find the enabled command. Keep entries, previews and filter text out of the root catalog, ranking history, logs and disk.
 Exclude the command and its data from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, resources and invocation. Even an authorized `dwight_clipboard_copy` grants no history access.

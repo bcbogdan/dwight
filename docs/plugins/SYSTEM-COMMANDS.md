@@ -1,6 +1,6 @@
 # System Commands
 
-[Plugin specs](README.md) · Planned · `@builtin/system-commands` · [Product summary](../UTILITIES.md#system-commands)
+[Plugin specs](README.md) · [Plugin terms](system-commands/domain.md) · Planned · `@builtin/system-commands` · [Product summary](../UTILITIES.md#system-commands)
 
 Before joining a call, switch the audio output to your headphones. Type `volume 40`, check the output and level on the result, then press `Enter`. Open Audio Mixer to turn down just the music player if the desktop supports per-app volume.
 
@@ -10,7 +10,7 @@ The OS owns the current volume, devices, appearance and power state. A result de
 
 - **`dwight-ui`** owns the draft, selection, slider movement and desktop confirmation dialogs. It renders rows, controls and previews from the [SDK view model](../PLUGINS.md#view-model).
 - **`dwight-core`** owns the catalog, session, action bindings and policy. It calls `dwight-os` and the [desktop adapters](../ARCHITECTURE.md#os-ownership) directly.
-- **`plugins/system-commands`** interprets input and builds read-only views inside `dwight-core`. It requests system controls through internal services. The core checks the live request, exact arguments, target, grants and confirmation before dispatch.
+- **`plugins/system-commands`** is a linked plugin that interprets input and builds read-only views. It requests system controls through internal services. The core checks the live request, exact arguments, target, grants and confirmation before dispatch.
 
 This [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) built-in uses the [shared command and action model](../PLUGINS.md#commands-views-and-host-operations) in process. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization).
 

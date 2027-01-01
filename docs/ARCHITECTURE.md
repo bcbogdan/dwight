@@ -1,6 +1,6 @@
 # Architecture and platform support
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · [Core data model](CORE-DATA-MODEL.md) · Planned
 
 One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md) calls the core directly. The [CLI](CLI.md) and [MCP adapter](MCP.md) use a scoped [control API](PROTOCOL.md) for work that needs the resident app.
 
@@ -20,7 +20,7 @@ Plugins choose a [search strategy](PLUGINS.md#root-search-strategies) per comman
 - **Live:** [Calculator](plugins/CALCULATOR.md) evaluates an expression. [File Search](plugins/FILE-SEARCH.md) searches its own persistent index or a local OS service. The core sees the returned page for that revision. Index storage, watchers and backend choice stay inside File Search.
 - **Hybrid:** The core matches a published subset while a live request searches the rest. [Merge by stable key](SEARCH.md#merging-hybrid-results) and keep one binding per action.
 
-The [core data model](CORE-DATA-MODEL.md) defines how the first launcher represents an installation, a query against a snapshot, the exact action a user saw and the history update after success.
+For example, `term` may match two installations named Terminal. The [core data model](CORE-DATA-MODEL.md) shows how the selected item stays bound to one installation as rows move, and when a successful launch can update ranking history.
 
 **Why start embedded?** The shortcut already needs a resident desktop app. Keeping the core there lets each edit read a warm index without encoding a request, synchronizing two copies of a view or waiting for another process to start. The tradeoff is a shared lifetime: a desktop crash also stops indexing and interrupts external callers. [Phase 0 measures the embedded design](PERFORMANCE.md#benchmark-protocol).
 

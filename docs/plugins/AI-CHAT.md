@@ -1,6 +1,6 @@
 # AI Chat
 
-[Plugin specs](README.md) · Planned · `@builtin/ai-chat` · [Product summary](../DESKTOP.md#ai-chat)
+[Plugin specs](README.md) · [Plugin terms](ai-chat/domain.md) · Planned · `@builtin/ai-chat` · [Product summary](../DESKTOP.md#ai-chat)
 
 **Draft a release note.** Open AI Chat, check the selected model and type “Rewrite this for customers:”
 followed by `Shift+Enter` and “Fixed a crash when reconnecting a monitor.” Press `Enter` to send.

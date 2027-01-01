@@ -1,6 +1,6 @@
 # File Search
 
-[Plugin specs](README.md) · Planned · `@builtin/file-search` · [Product summary](../SEARCH.md#file-search)
+[Plugin specs](README.md) · [Plugin terms](file-search/domain.md) · Planned · `@builtin/file-search` · [Product summary](../SEARCH.md#file-search)
 
 Find the source file that defines `LayoutEngine`. Type `f LayoutEngine` in Root Search. If the filename gives no clue, open File Search, narrow the search to `~/projects`, turn on content search and inspect the matching code before opening the file.
 

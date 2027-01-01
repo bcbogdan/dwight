@@ -1,6 +1,6 @@
 # File Manager
 
-[Plugin specs](README.md) · Planned · `@builtin/file-manager` · [Product summary](../DESKTOP.md#file-manager) · [File Search](FILE-SEARCH.md)
+[Plugin specs](README.md) · [Plugin terms](file-manager/domain.md) · Planned · `@builtin/file-manager` · [Product summary](../DESKTOP.md#file-manager) · [File Search](FILE-SEARCH.md)
 
 Move `menu.png` and `panel.png` from `Downloads` to `Design` without leaving Dwight. Mark both files, choose **Stage Move**, open `Design` in another tab and choose **Move Here**. `Design` already contains `panel.png`. Name the incoming file `panel-v2.png`, review both destinations and confirm once. Both tabs update.
 

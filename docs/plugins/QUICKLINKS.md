@@ -1,6 +1,6 @@
 # Quicklinks
 
-[Plugin specs](README.md) · Planned · `@builtin/quicklinks` · [Product summary](../DESKTOP.md#quicklinks)
+[Plugin specs](README.md) · [Plugin terms](quicklinks/domain.md) · Planned · `@builtin/quicklinks` · [Product summary](../DESKTOP.md#quicklinks)
 
 **Find a Dwight issue about `a&b`.** Select `issues`, enter `a&b` in the query field and check the destination:
 `https://github.com/bcbogdan/dwight/issues?q=a%26b`.
@@ -17,7 +17,7 @@ Only the definition and its search preference survive dismissal.
 | `dwight-core` | Own the desktop session, visible catalog, current item generations, action validation and access to host operations. |
 | `dwight-ui` | Render the list, fields and destination. Keep drafts, IME composition, focus and selection local. Perform approved clipboard writes on this desktop. |
 
-This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [SDK v2 `Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations) inside `dwight-core`.
+This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [SDK v2 `Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
 The experimental SDK v1 and its native stdio example do not implement this flow.
 Check support for text fields and live previews when opening the view.
 Without field support, omit editing and parameterized links; a fixed link can still work if the full destination can be shown.

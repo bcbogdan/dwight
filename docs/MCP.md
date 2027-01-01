@@ -1,6 +1,6 @@
 # Model Context Protocol
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 Launch `dwight-mcp` or `dwight mcp` to expose selected commands to an agent. The [adapter configuration](CONFIGURATION.md#example-configuration) controls which tools, resources and actions the agent can use.
 

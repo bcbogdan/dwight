@@ -2,7 +2,7 @@
 
 # Control API v1 and local palette operations
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · [Core data model](CORE-DATA-MODEL.md) · Planned
 
 [Palette sessions](#session-state-and-streaming) and [desktop adapters](#desktop-adapters) use typed Rust calls and events inside the app. Phase 1a has no socket: `dwight ui open` uses native activation to open Root Search. Phase 1b introduces the control API for the CLI. The stdio MCP adapter joins in Phase 4. The [native plugin protocol](PLUGINS.md#native-transport-and-example) has its own channel and version.
 

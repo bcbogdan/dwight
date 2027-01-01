@@ -1,6 +1,6 @@
 # Emoji and symbols
 
-[Plugin specs](README.md) · Planned · `@builtin/emoji-picker` · [Product summary](../UTILITIES.md#emoji-and-symbols)
+[Plugin specs](README.md) · [Plugin terms](emoji-picker/domain.md) · Planned · `@builtin/emoji-picker` · [Product summary](../UTILITIES.md#emoji-and-symbols)
 
 While writing a release announcement, open Dwight and type `: rocket`. Check that the selected result is 🚀, then press `Enter` to paste it into the original window. If the destination accepts shortcodes, choose **Copy Shortcode** to put `:rocket:` on the clipboard instead.
 

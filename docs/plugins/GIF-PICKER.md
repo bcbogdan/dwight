@@ -1,12 +1,12 @@
 # GIF Picker
 
-[Plugin specs](README.md) · Planned · `@builtin/gif-picker` · [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) · [Desktop only](../DESKTOP.md#gif-picker)
+[Plugin specs](README.md) · [Plugin terms](gif-picker/domain.md) · Planned · `@builtin/gif-picker` · [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) · [Desktop only](../DESKTOP.md#gif-picker)
 
 **Send a reaction from your own collection.** Open **GIF Picker** from Dwight, type `wave` and move through the matching tiles. Press `Space` to inspect one, then `Enter` to copy the GIF. If Dwight can verify the original chat window, `Shift+Enter` pastes there. The receiving app decides whether to animate it.
 
 ## What runs where
 
-- **`plugins/gif-picker`** is a linked Rust [v2 `Plugin`](../PLUGINS.md#commands-views-and-host-operations) in `dwight-core`. Register `@builtin/gif-picker:pick` (`kind = "view"`, default `grid`, also `list`). Build declarative views with `dwight_sdk::v2::ui`. Implement read-only `query` and `preview`, plus `execute` for declared actions. No `invoke`, child process or Rune dependency.
+- **`plugins/gif-picker`** is a linked Rust [v2 `Plugin`](../PLUGINS.md#commands-views-and-host-operations). Register `@builtin/gif-picker:pick` (`kind = "view"`, default `grid`, also `list`) with `dwight-core`. Build declarative views with `dwight_sdk::v2::ui`. Implement read-only `query` and `preview`, plus `execute` for declared actions. No `invoke`, child process or Rune dependency.
 - **`dwight-core`** owns committed queries, layout, grants, source snapshots, media jobs, action bindings and cancellation. Call handlers directly with the available operations, effective grants, deadline and cancellation token. Route privileged work through the [policy dispatcher](../PLUGINS.md#typed-host-operations).
 - **`dwight-ui`** calls the [embedded session](../PROTOCOL.md#session-state-and-streaming). It owns the draft, IME, focus, selection, scrolling, Rune textures and playback clock. Only its originating desktop adapter holds the saved window identity and touches the clipboard or sends input.
 

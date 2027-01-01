@@ -1,6 +1,6 @@
 # Window Management
 
-[Plugin specs](README.md) · Planned · `@builtin/window-management` · [Product summary](../DESKTOP.md#window-management)
+[Plugin specs](README.md) · [Plugin terms](window-management/domain.md) · Planned · `@builtin/window-management` · [Product summary](../DESKTOP.md#window-management)
 
 Put your editor beside a browser. With the editor active, open Dwight, type `Left Half` and check the app, window and display in the subtitle. Press `Enter`. Later, focus that editor window again and choose Restore to bring it back to its previous size and position.
 
@@ -10,7 +10,7 @@ One invocation operates on the window active **before Dwight took focus**. Two w
 
 - **`dwight-ui`** owns foreground capture, native handles, display information and focus restoration. Its desktop adapter resolves the target and applies bounds in the originating graphical session. Native handles stay in the adapter.
 - **`dwight-core`** owns the interactive session, permitted commands, ranked rows and action bindings. It dispatches approved operations directly to the [local desktop adapter](../ARCHITECTURE.md#os-ownership).
-- **`plugins/window-management`** supplies placement choices inside `dwight-core`. Its [internal window operations](../PLUGINS.md#typed-host-operations) run under the request's effective grants, available operations, deadline and cancellation token.
+- **`plugins/window-management`** is a linked plugin that supplies placement choices. Its [internal window operations](../PLUGINS.md#typed-host-operations) run under the request's effective grants, available operations, deadline and cancellation token.
 
 This is a [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) **desktop-only** feature. Exclude commands, targets, titles, display details and results from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, previews, resources and invocation. Opening the palette with `dwight ui open` does not give the caller a placement action.
 

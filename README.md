@@ -46,6 +46,6 @@ The [Hello plugin](examples/hello/src/lib.rs) filters greetings and returns a pr
 
 ## Documentation
 
-Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). Explore the [plugin specifications](docs/plugins/README.md) for user flows, host calls and [performance targets](docs/PERFORMANCE.md#plugin-budgets).
+Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). The [glossary](docs/domain.md) explains shared terms and links to each plugin's vocabulary. Explore the [plugin specifications](docs/plugins/README.md) for user flows, host calls and [performance targets](docs/PERFORMANCE.md#plugin-budgets).
 
 For implementation details, see the [architecture](docs/ARCHITECTURE.md), [core data model](docs/CORE-DATA-MODEL.md), [plugin SDK](docs/PLUGINS.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.

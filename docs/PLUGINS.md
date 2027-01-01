@@ -1,6 +1,6 @@
 # Rust plugin SDK
 
-[Dwight docs](README.md) · Experimental v1 · Proposed v2
+[Dwight docs](README.md) · [Glossary](domain.md) · Experimental v1 · Proposed v2
 
 Start with the [Hello plugin and its tests](../README.md#try-the-sdk). The experimental SDK and native plugin protocol **v1** work today. The first **v2** declaration, [`SearchStrategy`](#root-search-strategies), is available for testing. The resident app, built-ins, manifest loader and v2 handlers are planned. The [control API](PROTOCOL.md) has its own version.
 
@@ -27,7 +27,9 @@ Three kinds of code emit the same declarative `View` and action model:
 | In-process built-in | App Launcher and Calculator implement `Plugin` in 1a | Public host operations, plus [internal services](#typed-host-operations) when needed |
 | Custom plugin, a native executable | Hello | Public host operations only |
 
-`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) produces a live answer. Both handle their own `execute` calls. Keep the existing `@builtin/app-launcher:open:launch` ID for grants, CLI shorthand and stored references.
+`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) produces a live answer. Both handle their own `execute` calls.
+
+In `@builtin/app-launcher:open:launch`, `@builtin/app-launcher` names the **plugin**, `open` names its **command** and `launch` names an **action**. The selected installation is the **item**. Keep the full action ID stable for grants, CLI shorthand and stored references.
 
 Custom plugins ship as native Rust executables per OS and architecture. The current Hello entry point calls `dwight_sdk::serve(plugin).await`; v2 executables will call `dwight_sdk::v2::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
 

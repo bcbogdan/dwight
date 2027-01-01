@@ -1,6 +1,6 @@
 # Search, apps, files and calculations
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher), `f LayoutEngine` to [search files](#file-search) or `= 32% of 540` to [calculate](#calculator). See [keyboard shortcuts](PALETTE.md#keyboard-shortcuts) for selecting results and opening actions.
 
@@ -50,9 +50,11 @@ Show an exact answer first, then host matches, then provider sections in configu
 For example, a project picker publishes two pinned projects and responds to `dwi` with one pin and three other projects. Show the pin once and add the three new matches, subject to the limit.
 
 1. Match the authorized catalog immediately. Schedule the live part under the [same routing rules](#root-search) as a live-only command. For an explicit prefix, restrict both paths to its command and use the stripped text. Never wait for live work to mark local matching complete.
-2. Keep the two sets separate for this revision. Validate each set and filter by scope before merging. Deduplicate by `(plugin_id, command, item_id)` before applying the command's combined row limit. Take catalog matches first, then unique live rows in their declared order. Recompute in that order even if the live reply arrives first. Never combine scores from different providers.
+2. Keep the two sets separate for this revision. Validate each set and filter by scope before merging. Deduplicate by `(plugin_id, command, item_id)` before applying the command's combined row limit. Catalog hits get first claim on that limit. Fill remaining places with unique live hits in provider order for `provider` or core score order for `host`. Then apply [display ranking](#ranking-and-fallback-actions): host-ranked survivors compete with other host matches; provider-ranked survivors stay in their own section. Arrival order never breaks ties.
 3. If both copies have identical action bindings, keep the catalog row and its generation. On conflicting bindings, invalidate that item, cancel pending activation and require a fresh consistent result. Never combine one copy's label with another's action. Equal titles with different keys remain distinct.
 4. On timeout keep authorized catalog hits and mark the live part incomplete. A new revision drops all live rows. A catalog change invalidates affected bindings and outstanding hybrid work; rerun against the new generation within the original deadline. Live replies never update the catalog.
+
+**Open design question: when should the list change?** The current [streaming behavior](#scheduling-live-providers) gives a repeatable final order, but a late reply can still move visible rows. One proposal is to show local matches together at `local_complete`, then buffer additional results behind **Show more results** in a fixed footer. If there are no local matches, show one combined page when eligible providers finish or expire. An explicit `f term` would show File Search's first page directly. In all cases a new edit discards buffered results, and lost access or a changed target invalidates the affected binding immediately.
 
 ### Matching a large catalog
 

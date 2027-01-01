@@ -1,6 +1,6 @@
 # Desktop-only commands
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 The commands on this page initially require the desktop client. Exclude them and their private data from CLI and MCP discovery, search, invocation and `ui.open`.
 

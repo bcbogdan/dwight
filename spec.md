@@ -1,6 +1,6 @@
 # Dwight — Product & Technical Specification
 
-**Draft v2.17** · [Documentation by task](docs/README.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
+**Draft v2.17** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
 **Available today:** the experimental Rust SDK, native plugin protocol v1, [Hello example](README.md#try-the-sdk) and [v2 search strategy type](docs/PLUGINS.md#root-search-strategies). The desktop app, shared core, CLI, MCP adapter, built-ins and v2 handlers are planned.
 

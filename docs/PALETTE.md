@@ -1,6 +1,6 @@
 # Command palette
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 Open the palette, type `term` and press `Enter` to launch a matching app. For a calculation, type `32% of 540` and press `Enter` to [copy the answer](SEARCH.md#calculator). The palette adapts to the task with [five layouts](#layouts).
 

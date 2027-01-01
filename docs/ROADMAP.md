@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-[Dwight docs](README.md) · Planned
+[Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
 **Release order:** Deliver the first end-to-end launcher on macOS. Keep the shared code building on Linux from Phase 0 and test each new headless workflow there as it lands. Qualify Linux desktop support next. Windows remains a separate [future target](ARCHITECTURE.md#platform-support).
 

@@ -1,6 +1,6 @@
 # Hello
 
-[Plugin specs](README.md) · Experimental SDK v1 · `example.hello`
+[Plugin specs](README.md) · [Plugin terms](hello/domain.md) · Experimental SDK v1 · `example.hello`
 
 Filter three greetings with `HOL`, preview **Hola**, then choose it. The [integration test](../../examples/hello/tests/plugin.rs) plays the role of the host. It checks that calling Rust directly and running an executable return identical data. No desktop session is needed.
 
