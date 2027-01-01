@@ -86,6 +86,44 @@ async fn native_and_in_process_plugins_agree() {
 }
 
 #[test]
+fn v1_wire_format_matches_fixed_examples() {
+    let replies = exchange(&[
+        json!({"jsonrpc":"2.0","id":1,"method":"plugin.query","params":{
+            "context":{"command":"greet","cwd":"."},
+            "query":{"text":"HOL","future_option":true}
+        }}),
+        json!({"jsonrpc":"2.0","id":2,"method":"plugin.preview","params":{
+            "context":{"command":"greet","cwd":"."},"token":"es"
+        }}),
+        json!({"jsonrpc":"2.0","id":"choose","method":"plugin.execute","params":{
+            "context":{"command":"greet","cwd":"."},
+            "action":{"item_id":"es","action_id":"choose"}
+        }}),
+    ]);
+
+    // Keep both sides independent of the SDK types so a coordinated rename fails here.
+    assert_eq!(
+        replies,
+        [
+            json!({"jsonrpc":"2.0","id":1,"result":{
+                "layout":"preview",
+                "items":[{
+                    "id":"es","title":"Hola",
+                    "preview":{"kind":"lazy","value":"es"},
+                    "actions":[{"id":"choose","title":"Choose greeting"}]
+                }]
+            }}),
+            json!({"jsonrpc":"2.0","id":2,"result":{
+                "kind":"text","content":"Hola, Dwight!"
+            }}),
+            json!({"jsonrpc":"2.0","id":"choose","result":{
+                "data":"Hola","effects":[{"effect":"toast","message":"Hola, Dwight!"}]
+            }}),
+        ]
+    );
+}
+
+#[test]
 fn bad_requests_do_not_break_later_calls() {
     let replies = exchange(&[
         json!({"jsonrpc":"2.0","method":"ignored.notification"}),
