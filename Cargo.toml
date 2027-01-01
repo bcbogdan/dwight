@@ -10,6 +10,8 @@ edition = "2024"
 dwight-protocol = { path = "crates/dwight-protocol" }
 dwight-sdk = { path = "crates/dwight-sdk" }
 dwight-ui-sdk = { path = "crates/dwight-ui-sdk" }
+# Only dwight-ui should inherit Rune. The SDK and CLI must build without it.
+rune = { git = "https://github.com/anomalyco/rune", rev = "43e2e37e6f8414d668d487ba6b7d4f499924f653" }
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
