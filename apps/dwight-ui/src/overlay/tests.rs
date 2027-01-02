@@ -156,3 +156,64 @@ fn losing_focus_closes_once() {
     );
     assert_eq!(states, [seen(false, "", 1), seen(true, "xy", 1)]);
 }
+
+/// Points on the surface: a row, the padding under it, the space beside the field and the field.
+#[test]
+fn clicks_inside_leave_the_keyboard_with_the_search_field() {
+    for (name, x, y) in [
+        ("row", 300, 116),
+        ("padding", 300, 142),
+        ("search-row", 300, 70),
+        ("field", 300, 93),
+    ] {
+        for kind in ["tap", "secondary-click"] {
+            let states = play(
+                &format!("{kind}-{name}"),
+                &[
+                    at(100, OPEN),
+                    at(200, format!(r#""type": "{kind}", "x": {x}, "y": {y}"#)),
+                    at(300, text("term")),
+                    look(400),
+                    at(500, key("Escape")),
+                    look(600),
+                ],
+            );
+            assert_eq!(
+                states,
+                [seen(true, "term", 1), seen(false, "", 1)],
+                "{kind} on {name}"
+            );
+        }
+    }
+}
+
+/// The second key lands in the same step as `Escape`, before the overlay has hidden.
+#[test]
+fn keys_typed_while_closing_do_not_come_back() {
+    let states = play(
+        "closing-keys",
+        &[
+            at(100, OPEN),
+            at(200, key("Escape")),
+            at(200, text("x")),
+            look(300),
+            at(400, OPEN),
+            look(500),
+        ],
+    );
+    assert_eq!(states, [seen(false, "", 1), seen(true, "", 1)]);
+}
+
+#[test]
+fn command_q_quits() {
+    let states = play(
+        "quit",
+        &[
+            at(100, OPEN),
+            look(200),
+            at(300, format!(r#"{}, "cmd": true"#, key("q"))),
+            look(500),
+        ],
+    );
+    assert_eq!(states, [seen(true, "", 1)]);
+}

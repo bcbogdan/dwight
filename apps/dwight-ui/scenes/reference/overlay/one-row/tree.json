@@ -77,7 +77,30 @@
       ]
     },
     {
-      "path": "#0/panel/#0",
+      "path": "#0/panel/focus-shield",
+      "role": "none",
+      "rect": [
+        34.0,
+        26.0,
+        680.0,
+        122.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "focus-shield"
+    },
+    {
+      "path": "#0/panel/#1",
       "role": "group",
       "rect": [
         46.0,
@@ -100,7 +123,7 @@
       "baseline": 71.5
     },
     {
-      "path": "#0/panel/#0/query",
+      "path": "#0/panel/#1/query",
       "role": "textbox",
       "rect": [
         46.0,

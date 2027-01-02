@@ -12,11 +12,13 @@ pub trait Surface {
     fn failure(&self) -> Option<String>;
 }
 
+pub type Clock = fn() -> Instant;
+
 #[derive(Default)]
 pub struct Visibility {
     open: Cell<bool>,
-    /// Logs how long openings take and what the surface did.
-    pub stats: bool,
+    /// Set to log what each opening took.
+    clock: Option<Clock>,
     opening: Cell<Option<Opening>>,
 }
 
@@ -27,16 +29,20 @@ struct Opening {
 }
 
 impl Visibility {
-    pub fn new(stats: bool) -> Self {
+    pub fn new(clock: Option<Clock>) -> Self {
         Self {
-            stats,
+            clock,
             ..Self::default()
         }
     }
 
-    /// The shortcut: opens the overlay, or closes it if open. Returns whether it closed.
-    pub fn toggle(&self, surface: &impl Surface) -> bool {
-        let pressed = Instant::now();
+    pub fn logs_stats(&self) -> bool {
+        self.clock.is_some()
+    }
+
+    /// The shortcut: opens the overlay, or closes it if open.
+    pub fn toggle(&self, surface: &impl Surface) {
+        let pressed = self.clock.map(|now| now());
         // A failed show sends no focus event, and Rune announces only the first failure. Going by
         // `open` alone, this press would close an overlay nobody can see.
         let failure = surface.failure();
@@ -45,34 +51,29 @@ impl Visibility {
         }
         self.open.set(true);
         surface.show();
-        self.opening.set(Some(Opening {
-            pressed,
-            shown: Instant::now(),
-        }));
+        self.opening
+            .set(self.clock.zip(pressed).map(|(now, pressed)| Opening {
+                pressed,
+                shown: now(),
+            }));
         if let Some(failure) = failure {
             eprintln!("dwight: retrying the overlay, which could not open: {failure}");
         }
-        false
     }
 
-    /// Returns whether it was open. Hiding takes the keyboard away, which calls this again.
-    pub fn close(&self, surface: &impl Surface) -> bool {
-        let was_open = self.open.replace(false);
-        if was_open {
+    /// Hiding takes the keyboard away, which calls this again.
+    pub fn close(&self, surface: &impl Surface) {
+        if self.open.replace(false) {
             surface.hide();
         }
-        was_open
     }
 
-    /// The overlay is certainly on screen, even if Rune recovered it after a failure.
-    pub fn keyboard_gained(&self) {
+    /// The overlay is certainly on screen, even if Rune recovered it after a failure. Returns
+    /// what opening took, if that is logged.
+    pub fn keyboard_gained(&self) -> Option<String> {
         self.open.set(true);
-        let opening = self.opening.take();
-        if self.stats
-            && let Some(Opening { pressed, shown }) = opening
-        {
-            eprintln!("{}", timing(shown - pressed, pressed.elapsed()));
-        }
+        let (now, Opening { pressed, shown }) = self.clock.zip(self.opening.take())?;
+        Some(timing(shown - pressed, now() - pressed))
     }
 
     /// Cancels the failed opening, so it cannot appear later, and lets the next press try again.
@@ -127,9 +128,9 @@ mod tests {
     #[test]
     fn presses_alternate() {
         let (visibility, surface) = (Visibility::default(), Fake::default());
-        assert!(!visibility.toggle(&surface));
-        assert!(visibility.toggle(&surface));
-        assert!(!visibility.toggle(&surface));
+        visibility.toggle(&surface);
+        visibility.toggle(&surface);
+        visibility.toggle(&surface);
         assert_eq!(*surface.calls.borrow(), ["show", "hide", "show"]);
     }
 
@@ -137,8 +138,8 @@ mod tests {
     fn closing_twice_hides_once() {
         let (visibility, surface) = (Visibility::default(), Fake::default());
         visibility.toggle(&surface);
-        assert!(visibility.close(&surface));
-        assert!(!visibility.close(&surface));
+        visibility.close(&surface);
+        visibility.close(&surface);
         assert_eq!(*surface.calls.borrow(), ["show", "hide"]);
     }
 
@@ -157,7 +158,8 @@ mod tests {
         assert_eq!(*surface.calls.borrow(), ["show", "hide", "show", "show"]);
 
         let recovered = Fake::default();
-        assert!(visibility.toggle(&recovered), "a visible overlay closes");
+        visibility.toggle(&recovered);
+        assert_eq!(*recovered.calls.borrow(), ["hide"]);
     }
 
     #[test]
@@ -166,14 +168,35 @@ mod tests {
         visibility.toggle(&surface);
         visibility.unavailable(&surface);
         visibility.keyboard_gained();
-        assert!(visibility.close(&surface));
+        visibility.close(&surface);
+        assert_eq!(*surface.calls.borrow(), ["show", "hide", "hide"]);
+    }
+
+    thread_local! {
+        static READS: Cell<u32> = const { Cell::new(0) };
+        static START: Instant = Instant::now();
+    }
+
+    /// Each reading is 3 ms after the last.
+    fn ticking() -> Instant {
+        START.with(|start| *start + Duration::from_millis(3) * READS.replace(READS.get() + 1))
     }
 
     #[test]
     fn timing_counts_from_the_shortcut() {
+        let (visibility, surface) = (Visibility::new(Some(ticking)), Fake::default());
+        visibility.toggle(&surface);
         assert_eq!(
-            timing(Duration::from_micros(250), Duration::from_micros(9_500)),
-            "dwight: overlay timing from shortcut: show called 0.25 ms, keyboard gained 9.50 ms"
+            visibility.keyboard_gained().unwrap(),
+            "dwight: overlay timing from shortcut: show called 3.00 ms, keyboard gained 6.00 ms"
         );
+        assert_eq!(visibility.keyboard_gained(), None);
+    }
+
+    #[test]
+    fn nothing_is_timed_unless_asked() {
+        let (visibility, surface) = (Visibility::default(), Fake::default());
+        visibility.toggle(&surface);
+        assert_eq!(visibility.keyboard_gained(), None);
     }
 }

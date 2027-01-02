@@ -15,7 +15,7 @@ cargo run --locked -p dwight-ui -- --overlay
 - `Escape`, the shortcut or a click in another app closes it. `Down` shows eight rows and `Up` one.
 - To quit, press `Cmd+Q` in the overlay or `Ctrl+C` in the terminal.
 - If another app has the shortcut, Dwight says so and exits.
-- `--overlay-stats` instead of `--overlay` also logs the time from the shortcut until the overlay gets the keyboard, and the frames drawn so far. It never logs typed text.
+- `--overlay-stats` instead of `--overlay` also logs the time from the shortcut until the overlay gets the keyboard, and the frames and surface configurations so far. It never logs typed text. Rune leaves frames drawn while hidden out of that count, so proving there are none takes a Metal System Trace.
 
 Scenes are named states rendered without opening a window. They produce the images and recordings in PRs, and `cargo test` compares them with saved references.
 

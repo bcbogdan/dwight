@@ -8,11 +8,13 @@ use super::placement::{self, Rect};
 pub fn target() -> Option<(DisplayTarget, OverlayPlacement)> {
     let displays = rune::displays();
     let bounds: Vec<_> = displays.iter().map(Display::native_bounds).collect();
-    let display = pointer(&displays)
+    let primary = displays.iter().position(|display| display.primary);
+    let index = primary
+        .and_then(|primary| pointer(bounds[primary][3]))
         .and_then(|at| placement::containing(&bounds, at))
-        .map(|index| &displays[index])
-        .or_else(|| displays.iter().find(|display| display.primary))
-        .or_else(|| displays.first())?;
+        .or(primary)
+        .unwrap_or(0);
+    let display = displays.get(index)?;
     let target = match (display.native_id(), &display.id) {
         (Some(id), _) => DisplayTarget::Native(id),
         (None, Some(id)) => DisplayTarget::Id(id.clone()),
@@ -50,17 +52,16 @@ fn usable(display: &Display) -> Rect {
 /// Rune can target the pointer's display but does not say which one it is, and the position
 /// depends on that. Headless runs have virtual displays, so the real pointer means nothing there.
 #[cfg(target_os = "macos")]
-fn pointer(displays: &[Display]) -> Option<(f64, f64)> {
+fn pointer(primary_height: f64) -> Option<(f64, f64)> {
     if rune::is_headless() {
         return None;
     }
-    let primary = displays.iter().find(|display| display.primary)?;
     let at = rune_objc::app_kit::NSEvent::mouse_location();
     // AppKit measures up from the primary display's bottom edge.
-    Some((at.x, primary.native_bounds()[3] - at.y))
+    Some((at.x, primary_height - at.y))
 }
 
 #[cfg(not(target_os = "macos"))]
-fn pointer(_: &[Display]) -> Option<(f64, f64)> {
+fn pointer(_: f64) -> Option<(f64, f64)> {
     None
 }

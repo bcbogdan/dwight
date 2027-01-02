@@ -52,12 +52,16 @@ pub struct Rect {
 pub fn panel(usable: Rect) -> Rect {
     let top =
         (usable.y + (0.18 * usable.height).min((usable.height - TALLEST - GAP).max(GAP))).round();
-    let width = PANEL.0.min(usable.width - 2.0 * GAP).floor();
+    let width = PANEL.0.min(usable.width - 2.0 * GAP).floor().max(1.0);
     Rect {
         x: (usable.x + (usable.width - width) / 2.0).round(),
         y: top,
         width,
-        height: PANEL.1.min(usable.y + usable.height - top - GAP).floor(),
+        height: PANEL
+            .1
+            .min(usable.y + usable.height - top - GAP)
+            .floor()
+            .max(1.0),
     }
 }
 

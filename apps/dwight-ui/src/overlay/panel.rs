@@ -4,10 +4,11 @@ use std::rc::Rc;
 
 use rune::tok::{self, type_};
 use rune::{
-    Availability, Color, Cx, El, Key, KeyEvent, OverlayHandle, TextEdit, Tx, col, el, row, text,
-    text_input,
+    AppHandle, Availability, Color, Cx, El, Key, KeyEvent, OverlayHandle, TextEdit, Tx, col, el,
+    row, text, text_input,
 };
 
+use super::Shell;
 use super::placement::{MARGIN, SHADOWS};
 use super::visibility::Visibility;
 
@@ -19,22 +20,24 @@ pub struct Panel {
     pub query: TextEdit,
     pub rows: usize,
     visibility: Rc<Visibility>,
+    app: AppHandle<Shell>,
     /// Set right after creation, since the handle does not exist before the panel.
     pub window: Option<OverlayHandle<Panel>>,
 }
 
 impl Panel {
-    pub fn new(visibility: Rc<Visibility>) -> Self {
+    pub fn new(visibility: Rc<Visibility>, app: AppHandle<Shell>) -> Self {
         Self {
             query: TextEdit::default(),
             rows: 1,
             visibility,
+            app,
             window: None,
         }
     }
 
-    /// Runs once hidden, so the next opening has nothing to change before it takes keys.
-    pub fn reset(&mut self, tx: &mut Tx) {
+    /// Runs while hiding, so the next opening has nothing to change before it takes keys.
+    fn reset(&mut self, tx: &mut Tx) {
         self.query = TextEdit::default();
         self.rows = 1;
         tx.instant();
@@ -46,10 +49,9 @@ impl Panel {
         tx.focus_when_shown("query", false);
     }
 
-    fn close(&mut self, tx: &mut Tx) {
-        let window = self.window.as_ref();
-        if window.is_some_and(|window| self.visibility.close(window)) {
-            self.reset(tx);
+    fn close(&self) {
+        if let Some(window) = &self.window {
+            self.visibility.close(window);
         }
     }
 }
@@ -85,6 +87,7 @@ pub fn view(panel: &Panel, cx: &mut Cx<Panel>) -> El {
         .fill(theme.bg)
         // A focused field keeps `Escape` and the arrows from `on_key`.
         .on_key_preview(key)
+        .child(focus_shield())
         .child(row().h(SEARCH_HEIGHT).items_center().child(field))
         .children(rows);
     for (offset, blur, opacity) in SHADOWS {
@@ -93,15 +96,28 @@ pub fn view(panel: &Panel, cx: &mut Cx<Panel>) -> El {
     el().w_full().h_full().child(palette)
 }
 
+/// Keeps the keyboard with the search field when a click lands on anything else. Rune treats a
+/// click that no element handles as a click away from the field, so this handles it, behind the
+/// content. Rune's dialogs do the same.
+fn focus_shield() -> El {
+    el().key("focus-shield")
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .role("none")
+        .a11y_hidden()
+        .focusable(false)
+        .preserve_focus_on_press(true)
+        .on_press(|_: &mut Panel, tx: &mut Tx| tx.live_only())
+}
+
 fn key(panel: &mut Panel, event: &KeyEvent, tx: &mut Tx) -> bool {
     match event.key {
-        Key::Escape => panel.close(tx),
+        Key::Escape => panel.close(),
         Key::Down | Key::Up => {
             panel.rows = if event.key == Key::Down { 8 } else { 1 };
             tx.instant();
         }
-        // Dwight has no menu bar item yet.
-        _ if event.is_command('q') => tx.quit(),
+        // Dwight has no menu bar item yet. Rune drops `Tx::quit` from an overlay's key handler.
+        _ if event.is_command('q') => panel.app.quit(),
         _ => return false,
     }
     true
@@ -109,11 +125,19 @@ fn key(panel: &mut Panel, event: &KeyEvent, tx: &mut Tx) -> bool {
 
 pub fn focus(panel: &mut Panel, focused: bool, tx: &mut Tx) {
     if focused {
-        panel.visibility.keyboard_gained();
+        if let Some(timing) = panel.visibility.keyboard_gained() {
+            eprintln!("{timing}");
+        }
     } else {
-        panel.close(tx);
+        panel.close();
+        // Hiding ends here too, after any keys typed since `Escape`.
+        panel.reset(tx);
     }
-    if let Some(window) = panel.window.as_ref().filter(|_| panel.visibility.stats) {
+    if let Some(window) = panel
+        .window
+        .as_ref()
+        .filter(|_| panel.visibility.logs_stats())
+    {
         let totals = window.surface_stats().totals;
         eprintln!(
             "dwight: overlay {}: {} frames and {} surface configurations so far",
@@ -124,11 +148,10 @@ pub fn focus(panel: &mut Panel, focused: bool, tx: &mut Tx) {
     }
 }
 
-pub fn availability(panel: &mut Panel, availability: Availability, tx: &mut Tx) {
+pub fn availability(panel: &mut Panel, availability: Availability, _: &mut Tx) {
     if availability == Availability::Unavailable
         && let Some(window) = &panel.window
     {
         panel.visibility.unavailable(window);
-        panel.reset(tx);
     }
 }

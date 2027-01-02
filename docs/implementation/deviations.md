@@ -22,5 +22,10 @@ No deviations.
 - **Starting the overlay:** the [card](core-ui-app-launcher.md#launch-04) does not say how. `dwight-ui --overlay` starts it, so the plain command keeps the ordinary window LAUNCH-13 needs. LAUNCH-17 makes the overlay the default.
 - **`rune-objc`:** choosing the [pointer's display](../ui.md#focus-recovery-and-accessibility) needs the pointer's position, which Rune's public API does not give. `dwight-ui` reads it through `rune-objc`, a crate Rune already builds, at the same revision and in one file, `src/overlay/display.rs`.
 - **Shadow margin ([D5](core-ui-app-launcher.md#d5)):** 26 pt above, 34 at the sides and 42 below, worked out in code from `shadow_win`. The surface is at most 748 × 508 pt.
-- **Window type ([D6](core-ui-app-launcher.md#d6)):** Rune's overlay, because its launcher panel passes clicks through for the whole window or not at all. The overlay polls the pointer up to 120 times a second while open and rebuilds its drawable on each opening. By Rune's source, changing rows does neither; the maintainer's Mac check confirms it.
+- **Window type ([D6](core-ui-app-launcher.md#d6)):** Rune's overlay, because its launcher panel passes clicks through for the whole window or not at all. While open, the overlay polls the pointer up to 120 times a second. Each opening rebuilds its drawable. Rune's source shows that changing rows neither resizes nor reallocates the surface; this is not yet checked on a Mac.
+- **Clicks inside the panel:** Rune takes focus from the search field when a click lands on something that does not handle it. A layer behind the content handles those clicks, so typing continues. Content added later that takes focus on click, such as a button, needs `preserve_focus_on_press`.
 - **Shortcut taken:** the development build logs the reason and exits, since nothing else can open it yet. LAUNCH-18 adds another way in and must change this.
+
+**Known limit**
+
+- **Rounded corners:** Rune's click regions are rectangles, so the transparent area outside each rounded corner still takes clicks: about 55 square points per corner, at most 7 pt from the curve.

@@ -11,6 +11,7 @@ mod visibility;
 pub use panel::Panel;
 
 use std::rc::Rc;
+use std::time::Instant;
 
 use rune::{
     App, AppHandle, AppSpec, Cx, KeyPolicy, OverlayHandle, OverlayInput, OverlayLevel,
@@ -24,16 +25,14 @@ use visibility::{Surface, Visibility};
 const SHORTCUT: &str = "ctrl+alt+space";
 
 /// Owns the shortcut. It has no window of its own.
-struct Shell {
+pub struct Shell {
     overlay: OverlayHandle<Panel>,
     visibility: Rc<Visibility>,
 }
 
 impl Shell {
     fn shortcut(&mut self) {
-        if self.visibility.toggle(&self.overlay) {
-            self.overlay.update(|panel, tx| panel.reset(tx));
-        }
+        self.visibility.toggle(&self.overlay);
     }
 }
 
@@ -64,7 +63,7 @@ pub fn run(args: Vec<String>, stats: bool) -> Result<(), String> {
 }
 
 fn app(stats: bool) -> App<Shell> {
-    let visibility = Rc::new(Visibility::new(stats));
+    let visibility = Rc::new(Visibility::new(stats.then_some(Instant::now)));
     let size = (
         PANEL.0 + 2.0 * MARGIN.side,
         PANEL.1 + MARGIN.top + MARGIN.bottom,
@@ -88,7 +87,7 @@ fn app(stats: bool) -> App<Shell> {
         |_: &Shell, _: &mut Cx<Shell>| el(),
     ))
     .windowless();
-    let overlay = app.overlay(spec, Panel::new(visibility.clone()));
+    let overlay = app.overlay(spec, Panel::new(visibility.clone(), app.handle()));
     let window = overlay.clone();
     overlay.update(|panel, tx| {
         panel.window = Some(window);
