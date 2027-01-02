@@ -44,11 +44,21 @@ impl Query {
     pub(crate) fn new(query: &str) -> Option<Self> {
         let mut words = Vec::new();
         let mut left = MAX_QUERY_LEN;
-        for word in query.split_whitespace() {
-            // Reads no further than it must, because a paste can be of any length.
-            let word = encode(graphemes(word).take(left + 1).map(fold));
-            left = left.checked_sub(word.len())?;
-            words.push(word);
+        // Stops reading at the limit, because a paste can be of any length.
+        let mut rest = query.trim_start();
+        while !rest.is_empty() {
+            let mut word = String::new();
+            let mut end = 0;
+            for grapheme in rest.graphemes(true) {
+                if grapheme.starts_with(char::is_whitespace) {
+                    break;
+                }
+                left = left.checked_sub(1)?;
+                end += grapheme.len();
+                word.extend(graphemes(grapheme).map(fold));
+            }
+            words.push(encode(word.chars()));
+            rest = rest[end..].trim_start();
         }
         (!words.is_empty()).then_some(Self(words))
     }

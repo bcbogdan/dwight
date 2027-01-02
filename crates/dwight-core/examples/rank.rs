@@ -29,7 +29,8 @@ fn main() {
         match arg.as_str() {
             "--rows" => {
                 let count = args.next().and_then(|count| count.parse().ok());
-                rows = catalog::rows(count.expect("--rows needs a number"));
+                let count = count.filter(|count| *count <= 5_000);
+                rows = catalog::rows(count.expect("--rows needs a number up to 5000"));
             }
             "--path" => {
                 inline_rows = match args.next().as_deref() {
@@ -45,7 +46,6 @@ fn main() {
         }
     }
 
-    assert!(rows.len() <= 5_000, "--rows is at most 5000");
     assert!(
         !interrupt || inline_rows != Some(usize::MAX),
         "only the worker can be interrupted"

@@ -325,5 +325,6 @@ fn a_real_thread_finishes_the_last_of_many_edits() {
         last = wait();
     }
     assert_eq!(last.1, inline(&view, "e"));
-    assert!(results.recv().is_err(), "nothing arrives after the last");
+    let end = results.recv_timeout(Duration::from_secs(30));
+    assert_eq!(end.unwrap_err(), mpsc::RecvTimeoutError::Disconnected);
 }
