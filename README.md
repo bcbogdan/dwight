@@ -8,17 +8,17 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 
 ## Planned features
 
-- [Search and launch](docs/SEARCH.md): find apps and files, browse folders or type `120 + 18%` and press `Enter` to copy `141.6`.
-- [Command palette](docs/PALETTE.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
-- [File Manager](docs/plugins/FILE-MANAGER.md): browse three columns, mark files and move them between tabs.
-- [GIF Picker](docs/plugins/GIF-PICKER.md): search a local collection offline or opt into an online provider.
-- [Everyday utilities](docs/UTILITIES.md): adjust the volume, join a meeting or insert an emoji.
-- [Desktop-only commands](docs/DESKTOP.md): recall copied text, arrange windows, fill in snippets, open Quicklinks or chat with a model you choose.
-- [CLI](docs/CLI.md) and [MCP](docs/MCP.md): run commands from scripts or grant an agent access to selected tools.
+- [Search](docs/search.md): launch [apps](docs/plugin-app-launcher.md), find [files](docs/plugin-file-search.md) or type [`120 + 18%`](docs/plugin-calculator.md) and press `Enter` to copy `141.6`.
+- [Command palette](docs/ui.md): move through results, previews and actions with keyboard shortcuts or optional Vim navigation.
+- [File Manager](docs/plugin-file-manager.md): browse three columns, mark files and move them between tabs.
+- [GIF Picker](docs/plugin-gif-picker.md): search a local collection offline or opt into an online provider.
+- Everyday utilities: [adjust the volume](docs/plugin-system-commands.md), [join a meeting](docs/plugin-calendar.md) or [insert an emoji](docs/plugin-emoji-picker.md).
+- Desktop-only commands: [recall copied text](docs/plugin-clipboard-history.md), [arrange windows](docs/plugin-window-management.md), [fill in snippets](docs/plugin-snippets.md), [open Quicklinks](docs/plugin-quicklinks.md) or [chat with a model](docs/plugin-ai-chat.md) you choose.
+- [CLI](docs/cli.md) and [MCP](docs/mcp.md): run commands from scripts or grant an agent access to selected tools.
 
 ## How Dwight will work
 
-One resident desktop app keeps the catalog warm. Opening the palette creates a local Rust session ready for typing. [Root Search](docs/SEARCH.md#routing-a-query) finds `term` without calling any plugin.
+One resident desktop app keeps the catalog warm. Opening the palette creates a local Rust session ready for typing. [Root Search](docs/search.md#routing-a-query) finds `term` without calling any plugin.
 
 | Component | Responsibility |
 |---|---|
@@ -27,12 +27,14 @@ One resident desktop app keeps the catalog warm. Opening the palette creates a l
 | Rust plugins | App Launcher publishes installations, Calculator evaluates expressions and File Search uses platform-specific tools such as `fd` and ripgrep. |
 | CLI and MCP | Request permitted operations from the resident app. Pure CLI arithmetic also works offline over SSH with Dwight stopped. |
 
-The [current objective](docs/ROADMAP.md#current-objective) is the macOS UI, core logic, App Launcher and File Search. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
+The [current objective](docs/roadmap.md#current-objective) is the macOS UI, core logic, App Launcher and File Search. [Linux desktop support](docs/architecture.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
 ## Plugin design
 
-The [Rust SDK](docs/PLUGINS.md) lets linked built-ins and supervised native executables describe results and actions such as Copy. [Hello](docs/plugins/HELLO.md) compares direct Rust calls with stdio.
+The [Rust SDK](docs/plugins.md) lets linked built-ins and supervised native executables describe results and actions such as Copy. [Hello](docs/plugin-hello.md) compares direct Rust calls with stdio.
 
 ## Documentation
 
-[Task index](docs/README.md) · [Specification](spec.md) · [Glossary](docs/domain.md) · [Plugins](docs/plugins/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Core data model](docs/CORE-DATA-MODEL.md) · [Performance targets](docs/PERFORMANCE.md#plugin-budgets) · [Roadmap](docs/ROADMAP.md)
+Start with the [documentation index](docs/README.md).
+
+[Architecture](docs/architecture.md) · [Core](docs/core.md) · [Search](docs/search.md) · [UI](docs/ui.md) · [Plugins](docs/plugins.md) · [Control protocol](docs/protocol.md) · [CLI](docs/cli.md) · [MCP](docs/mcp.md) · [Configuration](docs/configuration.md) · [Performance method](docs/performance.md) · [Roadmap](docs/roadmap.md) · [Design system](design/dwight-ui-design.md)

@@ -1,59 +1,76 @@
 # Dwight documentation
 
-**Design review.** Commands, manifests and APIs are proposals.
+**Design review.** The app, commands, manifests and APIs described here are proposals. Nothing has shipped.
 
-[Product and technical specification](../spec.md) · [Glossary](domain.md) · [Plugin walkthroughs](plugins/README.md) · [Performance targets](PERFORMANCE.md#plugin-budgets)
+New here? Read [Architecture](architecture.md), then follow the component you care about. Every component and plugin doc ends with its own glossary, performance targets and tests.
 
-## Planned features
+## Components
 
-Start with the [command palette](PALETTE.md) for shortcut setup, [keyboard navigation](PALETTE.md#keyboard-shortcuts) and [layouts](PALETTE.md#layouts).
-For visual examples, see the [design system](../design/dwight-ui-design.md) or open the [interactive preview](../design/dwight-ui-preview.html) locally. Its sample searches predate the [current routing rules](SEARCH.md#routing-a-query).
-
-| I want to… | Feature |
+| Doc | Read it to find out |
 |---|---|
-| Find commands locally or trigger one plugin directly | [Root Search](SEARCH.md#root-search) |
-| Launch an app or switch to its window | [App Launcher](SEARCH.md#app-launcher) |
-| Find a file, search its contents or browse a folder | [File Search](SEARCH.md#file-search) |
-| Calculate a percentage, convert units or compare time zones | [Calculator](SEARCH.md#calculator) |
-| Change audio output, adjust brightness or lock the screen | [System Commands](UTILITIES.md#system-commands) |
-| Check my schedule or join a meeting | [Calendar](UTILITIES.md#calendar) |
-| Find and insert a character | [Emoji and symbols](UTILITIES.md#emoji-and-symbols) |
+| [Architecture](architecture.md) | Which parts exist, where they run and how the main flows cross them |
+| [Core](core.md) | How sessions, snapshots, actions, permissions and ranking history work |
+| [Search](search.md) | How a keystroke is routed, matched and ranked |
+| [UI](ui.md) | What each key does, how focus moves and how the five [layouts](ui.md#layouts) behave |
+| [Plugins](plugins.md) | How a plugin registers commands and talks to the core, UI and operating system |
 
-### Desktop only
+## External access and settings
 
-These commands and their private data are [excluded from CLI and MCP access](DESKTOP.md).
-
-| I want to… | Feature |
+| Doc | Read it to find out |
 |---|---|
-| Mark several files and move them to another folder | [File Manager](DESKTOP.md#file-manager) |
-| Search my GIF collection and copy an animation | [GIF Picker](DESKTOP.md#gif-picker) |
-| Find text I copied earlier in this session | [Clipboard History](DESKTOP.md#clipboard-history) |
-| Tile a window or move it to another display | [Window Management](DESKTOP.md#window-management) |
-| Fill in and reuse a text template | [Snippets](DESKTOP.md#snippets) |
-| Open a saved URL with a search term | [Quicklinks](DESKTOP.md#quicklinks) |
-| Ask a local or remote model a question | [AI Chat](DESKTOP.md#ai-chat) |
+| [Control protocol](protocol.md) | How processes outside the app connect, identify themselves and stay within scope |
+| [Command line](cli.md) | How to calculate, search and open Dwight from a terminal or script |
+| [MCP](mcp.md) | Which tools an agent gets by default and how protected actions are confirmed |
+| [Configuration](configuration.md) | Where settings and private data live, and how to grant headless consent |
 
-## Configuration and automation
+## Plugins
 
-- [Configuration](CONFIGURATION.md): set shortcuts, change plugin defaults and separate dotfiles from private data.
-- [Command line](CLI.md): calculate locally, open the palette or request scoped operations from the resident app.
-- [MCP](MCP.md): review default tools, scope access and confirm protected actions.
+| I want to… | Plugin | CLI and MCP access |
+|---|---|---|
+| Launch an app or switch to its window | [App Launcher](plugin-app-launcher.md) | [Search, launch and list](plugin-app-launcher.md#terminal-and-mcp) |
+| Find a file, search its contents or browse a folder | [File Search](plugin-file-search.md) | [Scoped reads](plugin-file-search.md#terminal-and-mcp) |
+| Calculate a percentage, convert units or compare time zones | [Calculator](plugin-calculator.md) | [Evaluate](plugin-calculator.md#terminal-and-mcp) |
+| Change audio output, adjust brightness or lock the screen | [System Commands](plugin-system-commands.md) | [Authorized commands](plugin-system-commands.md#terminal-and-agent-access) |
+| Check my schedule or join a meeting | [Calendar](plugin-calendar.md) | [Read the agenda](plugin-calendar.md#read-from-a-terminal-or-agent) |
+| Find and insert a character | [Emoji and symbols](plugin-emoji-picker.md) | [No dedicated command specified](plugin-emoji-picker.md#availability-and-recovery) |
+| Mark several files and move them to another folder | [File Manager](plugin-file-manager.md) | Desktop only |
+| Search my GIF collection and copy an animation | [GIF Picker](plugin-gif-picker.md) | Desktop only |
+| Find text I copied earlier in this session | [Clipboard History](plugin-clipboard-history.md) | Desktop only |
+| Tile a window or move it to another display | [Window Management](plugin-window-management.md) | Desktop only |
+| Fill in and reuse a text template | [Snippets](plugin-snippets.md) | Desktop only |
+| Open a saved URL with a search term | [Quicklinks](plugin-quicklinks.md) | Desktop only |
+| Ask a local or remote model a question | [AI Chat](plugin-ai-chat.md) | Desktop only |
+| Learn the SDK from a small example | [Hello](plugin-hello.md) | None |
 
-## Permissions
-
-Check caller scope before discovery, matching, dispatch and delivery, including caches. `fs:index` permits scoped name discovery, including enumeration by `fd` and local ignore rules. Searching or previewing contents needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
-
-Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; [temporary clipboard-based paste](PALETTE.md#focus-recovery-and-accessibility) also requires `clipboard:read` and `os:paste`. Platform operations require [OS support and consent](ARCHITECTURE.md#operation-availability). [MCP policy](MCP.md#authorization-and-confirmation) adds further restrictions.
+Desktop-only commands and their private data are [excluded from CLI and MCP access](protocol.md#desktop-only-commands). Built-ins can be disabled individually. The [current objective](roadmap.md#current-objective) covers only some of these plugins; the other docs are design references.
 
 ## Building Dwight
 
-`dwight-core` owns one command registry, one local catalog and [query routing](SEARCH.md#routing-a-query). [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [File Search](plugins/FILE-SEARCH.md#system-search-providers) selects platform-specific tools. For [desktop-only metadata](SEARCH.md#how-the-core-index-works), the host limits `PublishCatalog` to opted-in IDs, titles and keywords, withdrawing them immediately on opt-out.
+- [Roadmap](roadmap.md): the current objective and the checks that gate each capability.
+- [UI tasks](implementation/ui-tasks.md) and [core, App Launcher and File Search tasks](implementation/engine-tasks.md): work that can be picked up.
+- [Performance method](performance.md): how to benchmark, load test and qualify a platform, and where each target lives.
+- [Design system](../design/dwight-ui-design.md) and [interactive preview](../design/dwight-ui-preview.html): colors, type, sizes and states. Open the preview locally; it illustrates appearance and is not a product contract.
 
-Built-ins can be disabled individually. Custom plugins share the [view model](PLUGINS.md#view-model) and need their own grants for [public operations](PLUGINS.md#typed-host-operations).
+## Where each rule lives
 
-- [Rust plugin SDK](PLUGINS.md): review [registration](PLUGINS.md#root-search-strategies), handlers and native transport.
-- [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.
-- [Core data model](CORE-DATA-MODEL.md): trace a selection through [commit](CORE-DATA-MODEL.md#commit-exactly-once) and ranking history.
-- [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.
-- [Performance and verification](PERFORMANCE.md): check latency targets, test scenarios and platform qualification.
-- [Current objective](ROADMAP.md): pick a [UI task](implementation/ui-tasks.md) or a [core, App Launcher or File Search task](implementation/engine-tasks.md).
+Each rule, term and target has one owner. Change it there and link to it from elsewhere.
+
+- **Terms** belong to the glossary of the doc that owns the concept. Other glossaries link to it.
+- **Targets** belong to the doc that owns the end of the measured interval. For example, [UI](ui.md#performance) owns time to a presented frame and [Search](search.md#performance) owns time to ranked results.
+- **Tests** belong to the doc that makes the guarantee.
+
+## Former paths
+
+The [implementation tasks](implementation/ui-tasks.md) still link to these earlier paths.
+
+| Former path | Now |
+|---|---|
+| `ARCHITECTURE.md`, `SEARCH.md`, `PLUGINS.md`, `CLI.md`, `MCP.md`, `CONFIGURATION.md`, `ROADMAP.md` | Same name in lowercase |
+| `CORE-DATA-MODEL.md` | [core.md](core.md) |
+| `PALETTE.md` | [ui.md](ui.md) |
+| `PROTOCOL.md` | [protocol.md](protocol.md) for external access; [core.md](core.md#sessions-and-snapshots) for local sessions, [adapters](core.md#desktop-adapters), [confirmation and errors](core.md#action-validation-and-errors) and [navigation](core.md#action-effects-and-navigation) |
+| `PERFORMANCE.md` | [performance.md](performance.md) for method; [targets](performance.md#where-targets-live) and acceptance cases in the doc that owns them |
+| `plugins/<NAME>.md` and `plugins/<name>/domain.md` | `plugin-<name>.md` |
+| `DESKTOP.md`, `UTILITIES.md`, `plugins/README.md` | The matching [plugin doc](#plugins) |
+| `domain.md` | The glossary of the doc that owns each term |
+| `../spec.md` | [architecture.md](architecture.md) and the docs above |

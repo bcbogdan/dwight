@@ -8,7 +8,7 @@
 > **Interactive Preview:** [dwight-ui-preview.html](dwight-ui-preview.html)\
 > **Combined PDF:** [dwight-ui-and-identity-spec.pdf](dwight-ui-and-identity-spec.pdf)
 
-This document defines appearance. [Command palette](../docs/PALETTE.md) defines keyboard behavior, focus and layout resolution. The interactive preview illustrates appearance and predates [exclusive search routing](../docs/SEARCH.md#routing-a-query). Follow the search specification for trigger syntax, matching and failure behavior. All sizes are logical pixels at 100% text scale.
+This document defines appearance. [UI](../docs/ui.md) defines keyboard behavior, focus and layout resolution. The interactive preview illustrates appearance and is not a product contract. Follow the [search specification](../docs/search.md#routing-a-query) for trigger syntax, matching and failure behavior. All sizes are logical pixels at 100% text scale.
 
 [Principles](#1-core-aesthetic-principle-quiet-obsidian-scarce-accent) · [Color](#2-semantic-color-tokens) · [Type](#3-typography-and-text-scale) · [Selection and focus](#4-selection-focus-and-actions) · [Geometry](#5-geometry-and-responsive-layout) · [States](#6-states) · [Platforms](#7-platform-behavior) · [Rendering](#8-rendering-motion-and-verification)
 
@@ -188,7 +188,7 @@ The highlight says what `Enter` runs. Focus says where the next key goes. They n
 
 ### 4.2 Focus and Vim cases
 
-[Palette shortcuts](../docs/PALETTE.md#keyboard-shortcuts) are authoritative. In search and results, `Ctrl+K` / `Ctrl+J` and `↑` / `↓` move the highlight without moving focus. Active IME composition takes priority.
+[Palette shortcuts](../docs/ui.md#keyboard-shortcuts) are authoritative. In search and results, `Ctrl+K` / `Ctrl+J` and `↑` / `↓` move the highlight without moving focus. Active IME composition takes priority.
 
 | Vim setting | Search focused | Results focused | Footer mode label |
 | :--- | :--- | :--- | :--- |
@@ -245,7 +245,7 @@ Column ratios apply to the width left after `8px` outer padding and gutters.
 
 ### 5.2 Responsive collapse
 
-Use the **usable area** of the [display chosen on open](../docs/PALETTE.md#focus-recovery-and-accessibility), excluding docks, panels and menu bars.
+Use the **usable area** of the [display chosen on open](../docs/ui.md#focus-recovery-and-accessibility), excluding docks, panels and menu bars.
 
 ```text
 top    = usable.y + min(0.18 × usable.height, max(16, usable.height − 640 − 16))
@@ -279,7 +279,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 | State | Appearance and copy | `Enter` |
 | :--- | :--- | :--- |
-| Searching, no rows | “Searching…”; no fake result rows | [Press again](../docs/PALETTE.md#fast-typing-and-activation) when a result is highlighted |
+| Searching, no rows | “Searching…”; no fake result rows | [Press again](../docs/ui.md#fast-typing-and-activation) when a result is highlighted |
 | Updating, old rows visible | Debounce by ~50–100 ms to avoid 60–120 Hz flicker during typing, then dim old rows to `text_dim`, remove highlight and ivory key, and show footer “Updating…” | Blocked immediately on edit; old rows cannot run |
 | No matches | “No matches for ‘query’”; only local catalog searches may offer fallback actions | Runs a highlighted fallback, otherwise nothing |
 | Permission denied | Name the blocked action and permission; offer **Copy instead** or **Open Settings** | Activates only the focused button |
@@ -323,7 +323,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 ## 8. Rendering, Motion and Verification
 
-- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Render `compact` inside a fixed max-bounds transparent overlay surface (§5.1) so result-driven height changes update only the drawn SDF panel immediately without resizing the native `NSWindow` or reallocating the GPU swapchain; resize the native window/swapchain only on explicit layout switches or display changes. Check the compact panel on a [signed Mac build](../docs/ROADMAP.md#macos-launch-matrix). Measure missed frames and verify zero per-keystroke swapchain reallocations in `compact` at 120 Hz alongside explicit layout-switch measurements.
+- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Render `compact` inside a fixed max-bounds transparent overlay surface (§5.1) so result-driven height changes update only the drawn SDF panel immediately without resizing the native `NSWindow` or reallocating the GPU swapchain; resize the native window/swapchain only on explicit layout switches or display changes. Check the compact panel on a [signed Mac build](../docs/roadmap.md#macos-launch-matrix). Measure missed frames and verify zero per-keystroke swapchain reallocations in `compact` at 120 Hz alongside explicit layout-switch measurements.
 - **Analytic springs:** `quick` (`ω₀=36, ζ=1.0`) for hover, `press` (`ω₀=28.6, ζ=0.60`) for keycap depression and `standard` (`ω₀=24.0, ζ=0.96`) for layout changes. Clamp the underdamped `press` spring (~9.5% overshoot) to `0 ≤ travel ≤ front` so the keycap face never clips past the bottom bevel. Render at the display's refresh rate.
 - **Immediate feedback:** Selection, focus, typing, result-driven height and error states update in the next frame. Keep the top anchored. Reserve window springs for explicit layout switches. Never animate the highlight between rows.
 - **Mandatory list virtualization:** Virtualize all result lists (`compact`, `list`, `preview`, `miller` columns) by default—shaping and rendering only visible rows plus a small overscan—paired with a Root Search catalog display cap (e.g., top 50 rows) so text shaping and draw cost stay `O(viewport)` regardless of list size.

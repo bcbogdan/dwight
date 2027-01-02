@@ -521,7 +521,7 @@
     <div class="cards" id="inputCards"></div>
   </section>
 
-  <footer class="page-foot"><a href="dwight-ui-design.md">Design specification</a> · <a href="../docs/PALETTE.md">Keyboard and layout behavior</a></footer>
+  <footer class="page-foot"><a href="dwight-ui-design.md">Design specification</a> · <a href="../docs/ui.md">Keyboard and layout behavior</a></footer>
 </main>
 </div>
 <script>
@@ -710,7 +710,7 @@
     return found.sort((a, b) => best[b.section] - best[a.section] || (a.section === b.section ? b.score - a.score : 0)).map(item => ({ ...item, detail: item.version ? appDetail(item) : item.detail, actions: rootActions(item) }));
   }
 
-  // Exact fractions keep 0.1 + 0.2 at 0.3. Limits follow docs/plugins/CALCULATOR.md.
+  // Exact fractions keep 0.1 + 0.2 at 0.3. Limits follow docs/plugin-calculator.md.
   const PROMPTS = { '+': 'Enter a number to add', '-': 'Enter a number to subtract', '*': 'Enter a number to multiply by', '/': 'Enter a divisor' };
   function evaluate(source) {
     const stop = (tone, title, text) => { throw Object.assign(new Error(title), { tone, text }); };
@@ -842,7 +842,7 @@
   const findEmoji = q => EMOJI.filter(e => matches(e, q.replaceAll(':', '')));
   const looksLikeMath = q => /\d/.test(q) && /^[-+*/^().%\d\s]*(o|of[\s\d.]*)?$/.test(q) && /[-+*/^(%]/.test(q);
 
-  // One edit, one route: docs/SEARCH.md#routing-a-query. A matched prefix never falls back to the catalog.
+  // One edit, one route: docs/search.md#routing-a-query. A matched prefix never falls back to the catalog.
   const PREFIXES = {
     'fs ': { owner: 'File Search', icon: 'search-files', one: 'file', many: 'files', tip: 'Searches names, never contents', find: q => findNames(ALL_PATHS, q) },
     ': ': { owner: 'Emoji', icon: 'emoji', one: 'emoji', many: 'emoji', tip: 'For example, rocket', find: findEmoji },
