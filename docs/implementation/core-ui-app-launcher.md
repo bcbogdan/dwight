@@ -173,6 +173,8 @@ cargo run --locked -p dwight-ui -- --scene search/results --snap out.png --tree 
 cargo run --locked -p dwight-ui --features keys-overlay -- --scene search/empty --script apps/dwight-ui/scenes/term.json --video out.mp4 --keys
 ```
 
+`--video` needs `ffmpeg`. The [`dwight-ui` guide](../../apps/dwight-ui/README.md) covers scripts, comparison and updating references.
+
 - **Headless video** is enough for behavior inside the palette. Use a **real screen recording** for shortcuts, focus, Spaces, Finder, the menu bar, real IME and VoiceOver. The cards say which.
 - **All PRs:** include the review template's diagram, reproducible checks and relevant measurements. For headless tasks, attach the named trace or test output, including one failure case, plus a terminal screenshot and short replay of the manual check. Mark unavailable measurements explicitly.
 

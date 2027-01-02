@@ -12,7 +12,7 @@ Before starting a task, check its **Base**, **Also needs** and [blocking decisio
 
 ### Workspace
 
-[LAUNCH-01](implementation/core-ui-app-launcher.md#launch-01) owns the shared [workspace](architecture.md#cargo-workspace), Rust `1.99.1` and headless macOS and Linux checks. [LAUNCH-02](implementation/core-ui-app-launcher.md#launch-02) pins [Rune](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher) at `43e2e37e6f8414d668d487ba6b7d4f499924f653`. Only `dwight-ui` links Rune. The Rune pin is proposed.
+[LAUNCH-01](implementation/core-ui-app-launcher.md#launch-01) owns the shared [workspace](architecture.md#cargo-workspace), Rust `1.99.1` and headless macOS and Linux checks. [LAUNCH-02](implementation/core-ui-app-launcher.md#launch-02) pins [Rune](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher) at `43e2e37e6f8414d668d487ba6b7d4f499924f653`. Only `dwight-ui` links Rune.
 
 Test the [Rune overlay](implementation/core-ui-app-launcher.md#launch-04) early, in parallel with the [core session](implementation/core-ui-app-launcher.md#launch-08). Before integrating File Search, package pinned, signed `fd` and `rg` with their licenses under the [macOS helper policy](plugin-file-search.md#macos-helper-policy).
 
