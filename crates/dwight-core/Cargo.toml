@@ -12,3 +12,4 @@ workspace = true
 
 [dependencies]
 dwight-sdk.workspace = true
+rune = { git = "https://github.com/anomalyco/rune", rev = "43e2e37e6f8414d668d487ba6b7d4f499924f653" }
