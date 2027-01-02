@@ -1,0 +1,12 @@
+# AppId test vectors: ID, bundle ID, install path, separated by tabs.
+# Ranking history stores these IDs. If one of them changes, every user's learned order is lost, so do
+# not update this file to make a test pass. docs/plugin-app-launcher.md#app-id has the rules.
+# \u{e9} and \u{301} stand for those characters, because editors may change their Unicode form.
+mac-bbab2268f5dc7492dd3af3e378a4e18c	com.example.demo-editor	/Applications/Demo Editor.app
+mac-0a240c102b199530d2561d42cba1822b	com.example.demo-editor	~/Applications/Demo Editor.app
+mac-cf9f4e92b5d111dfb05047c65eb40aca		/Applications/Demo Editor.app
+mac-399537e5ea5ff91bfcbad498677d6db4	com.example.cafe	~/Applications/Caf\u{e9} Notes.app
+mac-399537e5ea5ff91bfcbad498677d6db4	com.example.cafe	~/Applications/Cafe\u{301} Notes.app
+mac-39c0d3d2f4d934f1946b810663221a48	com.example.demo-editor	/Applications/demo editor.app
+mac-2ee205f8cb4fb6c4c0394e30815c8e48	com.apple.finder	/System/Library/CoreServices/Finder.app
+mac-6c85a9ceecc27ed6c82a64baffe52158	com.apple.Safari	/Applications/Safari.app
