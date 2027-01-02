@@ -6,8 +6,8 @@ use crate::{
     row::Row,
 };
 
-/// `rows(500)` is `catalog-500` and `rows(2000)` is `catalog-2000`. A smaller catalog is the start
-/// of a larger one.
+/// `rows(500)` is `catalog-500`, and so on for 2,000 and 4,000. A smaller catalog is the start of a
+/// larger one. The last rows of `catalog-4000` are the best matches for `comet`.
 ///
 /// Every eighth row is a Demo Editor with one of three subtitles, so ties reach down to the
 /// ID. IDs are in no useful order.
@@ -28,6 +28,7 @@ fn row(index: usize) -> Row {
     let noun = NOUNS[index % NOUNS.len()];
     let number = index / 8;
     let title = match index % 8 {
+        _ if (3_996..4_000).contains(&index) => "Late Comet".into(),
         0 => "Demo Editor".into(),
         1 => format!("{adjective} {noun}"),
         2 => format!("{adjective}{noun} {number}"),

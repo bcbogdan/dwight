@@ -42,12 +42,29 @@ pub(crate) struct Query(Vec<Utf32String>);
 impl Query {
     /// `None` if nothing can match: the query is blank or longer than [`MAX_QUERY_LEN`].
     pub(crate) fn new(query: &str) -> Option<Self> {
-        let words: Vec<_> = query
-            .split_whitespace()
-            .map(|word| encode(graphemes(word).map(fold)))
-            .collect();
-        let len: usize = words.iter().map(Utf32String::len).sum();
-        (1..=MAX_QUERY_LEN).contains(&len).then_some(Self(words))
+        let mut words = Vec::new();
+        let mut left = MAX_QUERY_LEN;
+        // Stops reading at the limit, because a paste can be of any length.
+        let mut rest = query.trim_start();
+        while !rest.is_empty() {
+            let mut word = String::new();
+            let mut end = 0;
+            for grapheme in rest.graphemes(true) {
+                if grapheme.starts_with(char::is_whitespace) {
+                    break;
+                }
+                left = left.checked_sub(1)?;
+                end += grapheme.len();
+                word.extend(graphemes(grapheme).map(fold));
+            }
+            words.push(encode(word.chars()));
+            rest = rest[end..].trim_start();
+        }
+        (!words.is_empty()).then_some(Self(words))
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.0.len()
     }
 
     pub(crate) fn words(&self) -> impl Iterator<Item = Utf32Str<'_>> {

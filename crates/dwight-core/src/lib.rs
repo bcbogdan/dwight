@@ -8,6 +8,7 @@ mod core;
 mod match_text;
 pub mod ranking;
 pub mod registry;
+pub mod search;
 pub mod worker;
 
 pub use action_id::ActionId;
