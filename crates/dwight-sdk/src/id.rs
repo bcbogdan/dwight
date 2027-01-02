@@ -7,6 +7,7 @@ use std::{fmt, str::FromStr, sync::Arc};
 
 const MAX_PLUGIN_ID_LEN: usize = 128;
 const MAX_NAME_LEN: usize = 64;
+const MAX_ITEM_ID_LEN: usize = 128;
 
 /// The stable owner of commands, such as `@builtin/app-launcher` or `com.example.git-branches`.
 ///
@@ -18,6 +19,11 @@ pub struct PluginId(Arc<str>);
 impl PluginId {
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// Whether the ID is in a scope that only Dwight's own plugins may use.
+    pub fn is_reserved(&self) -> bool {
+        self.0.starts_with('@')
     }
 }
 
@@ -120,6 +126,7 @@ pub enum IdError {
     PluginForm,
     MissingPart,
     Name,
+    Item,
     TooLong { max: usize },
 }
 
@@ -134,6 +141,9 @@ impl fmt::Display for IdError {
                 "each name must start with a lowercase ASCII letter and contain only lowercase \
                  ASCII letters, digits and single hyphens between them",
             ),
+            Self::Item => {
+                f.write_str("an item ID must be one or more ASCII letters, digits, `.`, `_` or `-`")
+            }
             Self::TooLong { max } => write!(f, "must be at most {max} bytes"),
         }
     }
@@ -163,9 +173,20 @@ fn check_name(name: &str) -> Result<(), IdError> {
     }
 }
 
+pub(crate) fn check_opaque_id(id: &str) -> Result<(), IdError> {
+    check_len(id, MAX_ITEM_ID_LEN)?;
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-');
+    if !id.is_empty() && id.bytes().all(allowed) {
+        Ok(())
+    } else {
+        Err(IdError::Item)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::row::ItemId;
 
     #[test]
     fn plugin_ids_round_trip() {
@@ -258,6 +279,29 @@ mod tests {
         ] {
             assert_eq!(id.parse::<CommandId>(), Err(error), "{id:?}");
         }
+    }
+
+    #[test]
+    fn item_ids_are_opaque_but_never_paths() {
+        for id in ["mac-7f3a", "org.gnome.Terminal", "A_1", &"x".repeat(128)] {
+            assert_eq!(id.parse::<ItemId>().unwrap().as_str(), id);
+        }
+        for id in [
+            "",
+            "/Applications/Demo.app",
+            "a/b",
+            "a\\b",
+            "a b",
+            "a:b",
+            "~",
+            "é",
+        ] {
+            assert_eq!(id.parse::<ItemId>(), Err(IdError::Item), "{id:?}");
+        }
+        assert_eq!(
+            "x".repeat(129).parse::<ItemId>(),
+            Err(IdError::TooLong { max: 128 })
+        );
     }
 
     #[test]
