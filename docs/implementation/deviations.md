@@ -12,3 +12,15 @@ No deviations.
 - **Image comparison:** the [card](core-ui-app-launcher.md#launch-02) asks for one named CI image. It is `macos-15` on Apple silicon, and an Apple silicon Mac on macOS 15 also compares images locally. Trees are compared on macOS and Linux.
 - **Updating references:** the card asks for a documented way. `DWIGHT_UPDATE_SCENES=1` makes the scene tests rewrite references instead of comparing them, and CI refuses it. See the [guide](../../apps/dwight-ui/README.md#update-references).
 - **Release builds:** Rune ignores `--scene` in release builds without `keys-overlay`, so scene tests stop with an error there instead of opening windows.
+
+## LAUNCH-04
+
+No deviations.
+
+**Gaps filled**
+
+- **Starting the overlay:** the [card](core-ui-app-launcher.md#launch-04) does not say how. `dwight-ui --overlay` starts it, so the plain command keeps the ordinary window LAUNCH-13 needs. LAUNCH-17 makes the overlay the default.
+- **`rune-objc`:** choosing the [pointer's display](../ui.md#focus-recovery-and-accessibility) needs the pointer's position, which Rune's public API does not give. `dwight-ui` reads it through `rune-objc`, a crate Rune already builds, at the same revision and in one file, `src/overlay/display.rs`.
+- **Shadow margin ([D5](core-ui-app-launcher.md#d5)):** 26 pt above, 34 at the sides and 42 below, worked out in code from `shadow_win`. The surface is at most 748 × 508 pt.
+- **Window type ([D6](core-ui-app-launcher.md#d6)):** Rune's overlay, because its launcher panel passes clicks through for the whole window or not at all. The overlay polls the pointer up to 120 times a second while open and rebuilds its drawable on each opening. By Rune's source, changing rows does neither; the maintainer's Mac check confirms it.
+- **Shortcut taken:** the development build logs the reason and exits, since nothing else can open it yet. LAUNCH-18 adds another way in and must change this.

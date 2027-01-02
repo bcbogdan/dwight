@@ -15,7 +15,7 @@ workspace = true
 keys-overlay = ["rune/keys-overlay"]
 
 [dependencies]
-# Keep both Rune revisions equal to the pin in docs/roadmap.md#workspace.
+# Keep all Rune revisions equal to the pin in docs/roadmap.md#workspace.
 rune = { git = "https://github.com/anomalyco/rune", rev = "43e2e37e6f8414d668d487ba6b7d4f499924f653", default-features = false, features = [
     "accessibility",
     "cpu-boot",
@@ -27,6 +27,13 @@ rune = { git = "https://github.com/anomalyco/rune", rev = "43e2e37e6f8414d668d48
     "retained-paint",
     "text-edit",
     "virtual-list",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Tells which display the pointer is on. Rune already builds it.
+rune-objc = { git = "https://github.com/anomalyco/rune", rev = "43e2e37e6f8414d668d487ba6b7d4f499924f653", features = [
+    "app-kit",
+    "foundation",
 ] }
 
 [dev-dependencies]

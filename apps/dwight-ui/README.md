@@ -6,6 +6,17 @@ Dwight's desktop app. So far it opens one window with a text field:
 cargo run --locked -p dwight-ui
 ```
 
+`--overlay` runs the resident overlay with placeholder rows instead. Nothing appears until you press `Ctrl+Option+Space`:
+
+```sh
+cargo run --locked -p dwight-ui -- --overlay
+```
+
+- `Escape`, the shortcut or a click in another app closes it. `Down` shows eight rows and `Up` one.
+- To quit, press `Cmd+Q` in the overlay or `Ctrl+C` in the terminal.
+- If another app has the shortcut, Dwight says so and exits.
+- `--overlay-stats` instead of `--overlay` also logs the time from the shortcut until the overlay gets the keyboard, and the frames drawn so far. It never logs typed text.
+
 Scenes are named states rendered without opening a window. They produce the images and recordings in PRs, and `cargo test` compares them with saved references.
 
 ## Render a scene
@@ -17,7 +28,9 @@ cargo run --locked -p dwight-ui -- --scene shell/field --snap out.png --tree out
 cargo run --locked -p dwight-ui --features keys-overlay -- --scene shell/field --script apps/dwight-ui/scenes/term.json --video out.mp4 --keys
 ```
 
-The second command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light` and `--text-scale 2`.
+Overlay scenes also need `--overlay --window palette`, as in `-- --overlay --window palette --scene overlay/eight-rows --snap out.png`.
+
+The video command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light` and `--text-scale 2`.
 
 `--scene` uses a virtual clock and bundled fonts, so the same build gives the same result on every run. Characters missing from the bundled fonts draw as boxes. Environment variables starting with `RUNE_` can change the result; the tests clear them and fix the locale.
 
