@@ -4,7 +4,7 @@
 
 Dwight is a keyboard-first desktop command palette in Rust. The goal is to press **⌘ Space** in place of Spotlight, type a few characters, and launch an app, copy a calculation, or preview a file without leaving the keyboard.
 
-**Status: In development.** There is no app to run yet. The repository holds the specifications and the first Rust crates, built in the order of the [implementation stack](docs/implementation/core-ui-app-launcher.md#stack-overview).
+**Status: In development.** There is no usable launcher yet: [`dwight-ui`](apps/dwight-ui/README.md) opens a window with a text field. The repository is built in the order of the [implementation stack](docs/implementation/core-ui-app-launcher.md#stack-overview).
 
 ## Planned features
 

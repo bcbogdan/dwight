@@ -84,8 +84,21 @@ forbid() {
         }' >&2 || failed=1
 }
 
-forbid dwight-core rune dwight-os plugins
-forbid dwight-sdk rune dwight-os plugins
+# Lists the workspace rather than naming crates, so a new one is checked from its first commit.
+crates=$(printf '%s\n' "$linked" | awk '$1 == "0" && !seen[$2]++ { print $2 }')
+for required in dwight-core dwight-sdk dwight-ui; do
+    printf '%s\n' "$crates" | grep -qx "$required" || {
+        echo "error: $required is not in the workspace, so its boundary was not checked" >&2
+        exit 1
+    }
+done
+for crate in $crates; do
+    case $crate in
+        dwight-ui) ;;
+        dwight-core | dwight-sdk) forbid "$crate" rune dwight-os plugins ;;
+        *) forbid "$crate" rune ;;
+    esac
+done
 
 [ "$failed" -eq 0 ] || exit 1
 echo "Dependency boundaries hold."

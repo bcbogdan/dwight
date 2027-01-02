@@ -120,7 +120,7 @@ Functional cases live in the Testing section of the doc that owns the behavior. 
 
 ### Headless comparisons and desktop checks
 
-Pin fonts, locale, scale, fixture data and animation clock for headless tree and image comparisons. On real desktops, verify shortcut registration, focus restoration, IME input, screen-reader announcements and reduced motion.
+Pin fonts, locale, scale, fixture data and animation clock for headless tree and image comparisons. [Scenes](../apps/dwight-ui/README.md) do this. Trees must match on macOS and Linux; images are compared on macOS 15 only, because each OS draws text differently. On real desktops, verify shortcut registration, focus restoration, IME input, screen-reader announcements and reduced motion.
 
 ### Responsiveness under load
 

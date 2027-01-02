@@ -32,6 +32,8 @@ jobs:
           persist-credentials: false
       - name: Install the pinned toolchain
         run: rustup toolchain install
+      # Rune takes most of the build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Format
         run: cargo fmt --all -- --check
       # Before compiling, so a forbidden dependency is reported by name rather than as a build error.
@@ -41,3 +43,10 @@ jobs:
         run: cargo clippy ${{ matrix.packages }} --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test ${{ matrix.packages }} --locked
+      - name: Upload rendered scenes
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scenes-${{ matrix.os }}
+          path: target/scenes
+          if-no-files-found: ignore

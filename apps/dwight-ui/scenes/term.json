@@ -1,0 +1,4 @@
+[
+  { "t": 0.5, "type": "type", "text": "term", "every": 0.12 },
+  { "t": 1.2, "type": "mark", "name": "end" }
+]
