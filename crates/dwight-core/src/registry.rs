@@ -63,6 +63,7 @@ impl Registration {
     /// Checks a whole batch. Being valid does not make it publishable: the registration may have
     /// been retired since.
     pub fn validate(&self, rows: &[Row]) -> Result<(), InvalidRows> {
+        check_limits(rows)?;
         let mut items = HashSet::with_capacity(rows.len());
         for row in rows {
             if !items.insert(&row.id) {
@@ -86,6 +87,34 @@ impl Registration {
         }
         Ok(())
     }
+}
+
+const MAX_ROWS: usize = 5_000;
+const MAX_FIELD_LEN: usize = 64 * 1024;
+const MAX_TEXT_LEN: usize = 4 * 1024 * 1024;
+
+fn check_limits(rows: &[Row]) -> Result<(), InvalidRows> {
+    if rows.len() > MAX_ROWS {
+        return Err(InvalidRows::LimitExceeded);
+    }
+    let mut total = 0;
+    for row in rows {
+        let text = [row.id.as_str(), &row.title]
+            .into_iter()
+            .chain(row.subtitle.as_deref())
+            .chain(row.keywords.iter().map(String::as_str))
+            .chain(row.actions.iter().flat_map(|action| {
+                let Effect::LaunchApp(target) = &action.effect;
+                [action.name.as_str(), target.id.as_str()]
+            }));
+        for field in text {
+            total += field.len();
+            if field.len() > MAX_FIELD_LEN || total > MAX_TEXT_LEN {
+                return Err(InvalidRows::LimitExceeded);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Plain state without a lock of its own, so that the core can recheck it in the same step as the
