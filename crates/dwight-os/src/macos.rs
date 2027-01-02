@@ -1,10 +1,12 @@
 mod bundle;
 mod fsevents;
+mod launch;
 mod plist;
 mod scan;
 #[cfg(test)]
 mod tests;
 mod watch;
+mod workspace;
 
 use std::{
     env, io, path,
@@ -24,8 +26,10 @@ use tokio::sync::oneshot;
 
 use self::{
     fsevents::Stream,
+    launch::{Places, Workspace},
     scan::{Root, Scan, root_plan, roots, scan},
     watch::Plan,
+    workspace::AppKit,
 };
 
 type OnEvent = Arc<dyn Fn(AppsEvent) + Send + Sync>;
@@ -35,12 +39,17 @@ type Job = Box<dyn FnOnce(&mut Worker) + Send>;
 /// A scan repeats while it keeps finding links that are not watched yet.
 const MAX_ATTEMPTS: usize = 4;
 
-/// Finds and watches installed apps.
+/// Finds, watches and launches installed apps.
+///
+/// Launching needs the main thread to run its run loop, as any app with a window does.
 pub struct NativeApps {
     jobs: mpsc::Sender<Job>,
     watchers: Watchers,
     next: Arc<AtomicU64>,
     too_deep: Arc<AtomicUsize>,
+    /// From the last complete listing. Launches find an app by its ID here, and verify it again.
+    places: Arc<Mutex<Arc<Places>>>,
+    workspace: Arc<dyn Workspace>,
 }
 
 /// Everything that touches the disk or FSEvents, on one thread, so no lock is held meanwhile.
@@ -49,6 +58,7 @@ struct Worker {
     watchers: Watchers,
     watching: Option<(Stream, Plan)>,
     too_deep: Arc<AtomicUsize>,
+    places: Arc<Mutex<Arc<Places>>>,
 }
 
 impl NativeApps {
@@ -62,14 +72,16 @@ impl NativeApps {
         } else {
             None
         };
-        Self::with_roots(roots(prefix.as_deref()))
+        Self::with(roots(prefix.as_deref()), Arc::new(AppKit))
     }
 
-    fn with_roots(roots: Vec<Root>) -> io::Result<Self> {
+    fn with(roots: Vec<Root>, workspace: Arc<dyn Workspace>) -> io::Result<Self> {
         let (jobs, queue) = mpsc::channel::<Job>();
         let watchers = Watchers::default();
         let too_deep = Arc::<AtomicUsize>::default();
+        let places = Arc::<Mutex<Arc<Places>>>::default();
         let mut worker = Worker {
+            places: Arc::clone(&places),
             too_deep: Arc::clone(&too_deep),
             roots,
             watchers: Arc::clone(&watchers),
@@ -87,6 +99,8 @@ impl NativeApps {
             watchers,
             next: Arc::default(),
             too_deep,
+            places,
+            workspace,
         })
     }
 
@@ -119,6 +133,7 @@ impl InstalledApps for NativeApps {
         self.run(|worker, reply| {
             let scan = worker.list(&|| reply.is_closed())?;
             worker.too_deep.store(scan.too_deep, Ordering::Relaxed);
+            *worker.places.lock().unwrap() = Arc::new(scan.places);
             Ok(scan.apps)
         })
     }

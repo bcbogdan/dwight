@@ -2,7 +2,7 @@ use std::{
     fs, io,
     io::Read,
     os::unix::fs::{MetadataExt, OpenOptionsExt},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use dwight_sdk::apps::InstallVersion;
@@ -24,8 +24,17 @@ pub struct Bundle {
     pub version: InstallVersion,
 }
 
+/// What identifies an installation and decides whether it may be launched.
+pub struct Installation {
+    pub id: String,
+    pub version: InstallVersion,
+    pub executable: PathBuf,
+    info: Dict,
+    resources: PathBuf,
+}
+
 /// `app` is the real path, free of links. `Ok(None)` if this is not an app the user can open.
-pub fn read(app: &Path, stem: &str, languages: &[String]) -> io::Result<Option<Bundle>> {
+pub fn inspect(app: &Path) -> io::Result<Option<Installation>> {
     // iOS apps on Apple silicon keep a flat bundle behind this link.
     let wrapped = app.join("WrappedBundle");
     let (info_path, resources, code) = if ok(fs::metadata(&wrapped))?.is_some() {
@@ -63,7 +72,8 @@ pub fn read(app: &Path, stem: &str, languages: &[String]) -> io::Result<Option<B
     let signature = info_path
         .with_file_name("_CodeSignature")
         .join("CodeResources");
-    for file in [info_path, code.join(executable), signature] {
+    let executable = code.join(executable);
+    for file in [&info_path, &executable, &signature] {
         match ok(fs::metadata(file))? {
             Some(file) => {
                 field(&file.ino().to_be_bytes());
@@ -74,14 +84,28 @@ pub fn read(app: &Path, stem: &str, languages: &[String]) -> io::Result<Option<B
             None => field(b""),
         }
     }
+    Ok(Some(Installation {
+        id: info.string("CFBundleIdentifier").unwrap_or_default(),
+        version: InstallVersion::from_digest(hash.finalize().into()),
+        executable,
+        info,
+        resources,
+    }))
+}
 
+/// Everything a listing needs, under the same conditions as [`inspect`].
+pub fn read(app: &Path, stem: &str, languages: &[String]) -> io::Result<Option<Bundle>> {
+    let Some(found) = inspect(app)? else {
+        return Ok(None);
+    };
+    let info = &found.info;
     let own_names: Vec<_> = ["CFBundleDisplayName", "CFBundleName"]
         .iter()
         .filter_map(|key| info.string(key))
         .collect();
     // Like Finder, show a localized name only if the user has not renamed the bundle.
     let localized = if own_names.iter().any(|name| name == stem) {
-        localized_name(&resources, languages)?
+        localized_name(&found.resources, languages)?
     } else {
         None
     };
@@ -93,10 +117,10 @@ pub fn read(app: &Path, stem: &str, languages: &[String]) -> io::Result<Option<B
         }
     }
     Ok(Some(Bundle {
-        id: info.string("CFBundleIdentifier").unwrap_or_default(),
+        id: found.id,
         name,
         keywords,
-        version: InstallVersion::from_digest(hash.finalize().into()),
+        version: found.version,
     }))
 }
 

@@ -10,6 +10,7 @@ use dwight_sdk::apps::{AppTarget, InstalledApp};
 
 use super::{
     bundle::{self, ok},
+    launch::{Place, Places},
     watch::{Plan, resolve},
 };
 use crate::app_id;
@@ -80,6 +81,7 @@ impl Found {
 
 pub struct Scan {
     pub apps: Vec<InstalledApp>,
+    pub places: Places,
     pub plan: Plan,
     /// Folders left out because they are too far below a linked folder.
     pub too_deep: usize,
@@ -265,6 +267,7 @@ pub fn scan(
     let mut bundles = HashSet::new();
     let mut ids = HashSet::new();
     let mut apps = Vec::new();
+    let mut places = Places::new();
     for app in found {
         if cancelled() {
             return Err(io::ErrorKind::Interrupted.into());
@@ -285,6 +288,17 @@ pub fn scan(
         if !ids.insert(id.clone()) {
             continue;
         }
+        let root = &roots[app.root];
+        let below_root = app.name[root.name.len()..].trim_start_matches('/');
+        places.insert(
+            id.clone(),
+            Place {
+                name: app.name.clone(),
+                root: root.path.clone(),
+                below_root: below_root.into(),
+                bundle_id: bundle.id,
+            },
+        );
         let location = folder
             .split('/')
             .map(|part| part.strip_suffix(".localized").unwrap_or(part));
@@ -302,16 +316,16 @@ pub fn scan(
         ));
     }
 
-    let mut places = HashMap::new();
+    let mut shown = HashMap::new();
     for (app, _) in &apps {
-        *places
+        *shown
             .entry((app.name.clone(), app.location.clone()))
             .or_insert(0) += 1;
     }
     let apps = apps
         .into_iter()
         .map(|(mut app, path)| {
-            if places[&(app.name.clone(), app.location.clone())] > 1 {
+            if shown[&(app.name.clone(), app.location.clone())] > 1 {
                 app.location = path;
             }
             app
@@ -320,6 +334,7 @@ pub fn scan(
     too_deep.retain(|folder| !visited.contains_key(folder));
     Ok(Scan {
         apps,
+        places,
         plan,
         too_deep: too_deep.len(),
     })

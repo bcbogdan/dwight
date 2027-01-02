@@ -14,7 +14,15 @@ workspace = true
 dwight-sdk.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 dispatch2 = { version = "0.3", default-features = false, features = ["alloc"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "block2",
+    "NSRunningApplication",
+    "NSWorkspace",
+] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = [
     "std",
     "CFArray",
@@ -26,6 +34,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
     "CFLocale",
     "CFNumber",
     "CFPropertyList",
+    "CFRunLoop",
     "CFString",
     "CFURL",
 ] }
@@ -33,6 +42,14 @@ objc2-core-services = { version = "0.3", default-features = false, features = [
     "std",
     "FSEvents",
     "dispatch2",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSEnumerator",
+    "NSError",
+    "NSString",
+    "NSURL",
 ] }
 sha2 = { version = "0.11", default-features = false }
 tokio = { workspace = true, features = ["sync"] }
