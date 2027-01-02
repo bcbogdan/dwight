@@ -37,3 +37,19 @@ No deviations.
 - **The publisher handle.** `publish` takes a token from the start of the scan. The core compares it with a change counter in the step that makes rows visible, which serializes the final dirty check with publication without running plugin code under the core's lock. `fail` reports a failed scan, so the core can tell a [failed first load](../core.md#app-catalog) from an empty one. `next_request` delivers the coalesced refresh from [D8](core-ui-app-launcher.md#d8), and tells the source to stop when it is retired.
 - **Item IDs.** They were only “opaque”. They are now 1 to 128 ASCII letters, digits, `.`, `_` or `-`, so they cannot contain a path separator. Ranking history stores them, so this too can only be relaxed.
 - **Missing read grant.** A plugin is not registered while a publisher lacks a read grant it needs, matching what happens when the grant is lost later.
+
+## LAUNCH-10
+
+No deviations.
+
+**Gaps filled**
+
+- **App ID normalization.** [macOS catalog](../plugin-app-launcher.md#macos-catalog) gave the hash but left normalization open. Paths are NFC with their case kept, the home root is hashed as `~` (awaiting the maintainer's confirmation, needed before LAUNCH-24), a missing bundle ID is an empty string and aliases have a fixed precedence. The [rules](../plugin-app-launcher.md#app-id) and test vectors are fixed once ranking history (LAUNCH-24) stores an ID.
+- **When an ID can still change.** The spec says updates keep the ID. That holds only while the bundle identifier stays the same, because it is part of the hash. An app reached only through links can also change ID when a preferred link appears or disappears. In both cases the app loses its learned ranking and starts again as new. It can never cause a wrong launch: a result bound to the old ID is refused as changed.
+- **Observed file identity.** `InstallVersion` covers the bundle folder and the inode, size and modification time of three files inside it. LAUNCH-12 must derive it the same way to check a launch, and must prove with the runnable stub that launching an app leaves it unchanged. Otherwise a second launch would be refused.
+- **Which bundles count as apps.** Only `LSBackgroundOnly` bundles are excluded; menu bar apps are listed. A bundle must name an executable. An app inside a bundle is listed only if the user links to it from an app folder.
+- **Search depth.** Real folders in a root are searched at any depth, but only five levels below a linked folder, so a link to a whole disk is not walked. The adapter reports how many folders that left out. LAUNCH-30 can add the count to its traces.
+- **iPhone and iPad apps.** They are listed through their `WrappedBundle` link. Launching one is for LAUNCH-12 to check.
+- **Watching links.** The folder behind each link and the folder holding it are watched too, unless that folder contains a root.
+- **Names and locations.** Localized names, keywords and the location text follow [macOS catalog](../plugin-app-launcher.md#macos-catalog). LAUNCH-11 shows them.
+- **`DWIGHT_APP_ROOTS` layout.** The folder stands in for `/`, so fixture IDs are the same on every machine.
