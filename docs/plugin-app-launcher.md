@@ -26,11 +26,28 @@ Offer only operations available for that app and desktop.
 
 ## Catalog publication
 
-1. **Subscribe before listing.** The plugin uses scoped [`WatchApps` and `ListApps`](plugins.md#typed-host-operations) under `os:apps:read`, at startup and on changes. Scan on a bounded worker independently of typing. Debounce and coalesce watcher events over a short quiet window (e.g., 250–500 ms with a ~2 s max-wait cap). Ignore irrelevant inner-bundle churn so auto-updating apps do not trigger continuous discard-and-rescan storms. Relevant changes or watcher overflow during a scan mark it dirty. Serialize the final dirty check with publication; discard a dirty candidate and rescan.
-2. **Build one `Row` per installation.** Use `app_id` as item ID. Include title, keywords, a location subtitle for duplicates and the declared `launch` action bound to internal `LaunchApp(app_id, version)`.
+1. **Subscribe before listing.** The plugin uses scoped [`WatchApps` and `ListApps`](plugins.md#typed-host-operations) under `os:apps:read`, at startup and on changes. Scan on a bounded worker independently of typing. Debounce and coalesce watcher events as set out in [Scan timing](#scan-timing). Ignore irrelevant inner-bundle churn so auto-updating apps do not trigger continuous discard-and-rescan storms. Relevant changes or watcher overflow during a scan mark it dirty. Serialize the final dirty check with publication; discard a dirty candidate and rescan.
+2. **Build one `Row` per installation.** Use `app_id` as item ID. Include title, keywords, a location subtitle on each app whose exact name another app shares, and the declared `launch` action bound to internal `LaunchApp(app_id, version)`.
 3. **Replace atomically.** Use the registration’s private `PublishCatalog` handle. The [core](core.md#app-catalog) validates the whole replacement, rechecks registration, scope and freshness and swaps the source snapshot and matching data together. Reject stale scans.
 4. **Publish running status separately.** Send badges for verified instances through `PublishStatus`, keyed by item and version. Show an indicator only when the OS can establish that state. Update the in-memory status map silently when hidden and publish view snapshots only while a palette session is open (zero UI wakeups or redraws while hidden). Starting or quitting an app never rebuilds the catalog, restarts a search or changes a binding. Reject stale updates.
 5. **On disable or loss of read access**, stop watching, retire the registration’s source and withdraw its rows, previews and uncommitted actions immediately. Re-enable with a fresh registration. Keep tracking committed launches. Loss of launch permission alone leaves permitted search available.
+
+### Scan timing
+
+One task watches, scans and publishes. A refresh request or Stop interrupts whatever it is doing. So does an event once the watch is set up; before that nothing has been listed, so there is nothing to redo. An interrupted scan is dropped, which cancels it in the adapter.
+
+| When | What happens |
+|---|---|
+| The plugin starts | Watch, then scan at once. |
+| An app folder changes or the watcher overflows | Abandon the current scan or publication and wait until 300 ms pass without another event, at most 2 s after the first. Then scan. |
+| A scan or a new watch fails, or takes over 30 s | Report the failure and retry after 1 s, doubling to at most 60 s. A successful scan resets the delay. Until the watch succeeds, nothing is listed. |
+| A scan fails after an app folder changed | Treat it as a change, not a failure. |
+| The system is unsupported | Report it without a timed retry. A refresh request or a change tries again. |
+| The core asks for a refresh | Scan at once, even during another scan, which may already have read what the user has since fixed. |
+| The core refuses a batch as invalid | Wait for a change or a refresh request, because the same apps would be refused again. |
+| The source is retired | Drop the watch and end the task. |
+
+If changes keep overtaking every scan, this starts about one scan every 2 s and publishes none of them. The last published rows stay until a scan completes and is published undisturbed.
 
 ## Find an app
 

@@ -55,3 +55,15 @@ No deviations.
 - **What the swap rechecks.** That the source is still live, that the batch is the latest submitted and that its scan is clean. Losing the read grant retires the source in the same step, so the first check covers both.
 - **Publication limits.** [D14](core-ui-app-launcher.md#d14) as proposed: 5,000 rows and 4 MiB of text per source, and 64 KiB per field.
 - **Invalid first batch.** It counts as a failed first load, so it cannot look like indexing that never ends. A refresh request clears the failure.
+
+## LAUNCH-11
+
+No deviations.
+
+**Gaps filled**
+
+- **Scan timing.** The spec gave example ranges for the quiet window and its cap, and no retry delays or deadline. [Scan timing](../plugin-app-launcher.md#scan-timing) fixes them: 300 ms of quiet, a 2 s cap, retries from 1 s to 60 s and a 30 s deadline.
+- **A refresh during a scan.** It restarts the scan, because the one in progress may have read a folder before the user fixed it. LAUNCH-15 offers this as Retry.
+- **Invalid batches and unsupported systems.** Neither is retried on a timer. A refresh request tries again, and so does a change once the watch is running.
+- **Duplicate names.** Only exactly equal names count as duplicates, matching what the adapter promises about locations.
+- **What the host must supply.** The plugin is a future that needs a Tokio runtime with time enabled. LAUNCH-17 runs it, off the UI thread.
