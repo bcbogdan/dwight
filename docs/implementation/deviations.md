@@ -55,3 +55,17 @@ No deviations.
 - **What the swap rechecks.** That the source is still live, that the batch is the latest submitted and that its scan is clean. Losing the read grant retires the source in the same step, so the first check covers both.
 - **Publication limits.** [D14](core-ui-app-launcher.md#d14) as proposed: 5,000 rows and 4 MiB of text per source, and 64 KiB per field.
 - **Invalid first batch.** It counts as a failed first load, so it cannot look like indexing that never ends. A refresh request clears the failure.
+
+## LAUNCH-07
+
+No deviations.
+
+**Gaps filled**, now in [Matching a large catalog](../search.md#matching-a-large-catalog)
+
+- **Queries with several words (a choice for the maintainer).** The specs did not say how words combine. Every word must match the same title or keyword, in any order, and their scores add up. As one pattern, a typed space would have to exist in the title, so `text edit` would miss TextEdit. Requiring one field keeps the single “matched field” in [Explaining a ranking](../search.md#explaining-a-ranking). `Query` in `match_text.rs` is the only place that splits.
+- **Titles against keywords.** They count the same. The best single field gives the score, and nothing is highlighted when that is a keyword.
+- **Combining marks.** The matcher sees only the first character of a grapheme cluster, so decomposed file names in Japanese or Korean would not match typed text. Text and query are composed first. Accents are ignored in both, so `café` also finds Cafe. The library drops the accent of `č` but not of `Č`, so such capitals are replaced with the plain letter before matching. About 55 rare letter pairs missing from its case table, such as Ⱥ and ⱥ, match only in the case they are written in.
+- **Total matches.** Ranking returns at most 50 rows and the number that matched, so that the UI can announce a true count.
+- **Whitespace and order keys.** Extra, leading and trailing whitespace changes nothing. Accents and case are folded in subtitles as in titles, so “X” and “x” tie and the key decides.
+- **Query length.** A query over 2,048 grapheme clusters, not counting whitespace, matches nothing, because one longer word could overflow the matcher's 16-bit score. Sums use 32 bits.
+- **One-letter queries on titles with non-ASCII text.** `nucleo-matcher` 0.3.1 remembers the wrong preceding character here, so a later word can miss its word-start bonus: `e` scores 26 instead of 36 at the É in “Café Économie”. The row still matches but can rank lower. Left as it is rather than reimplementing the scoring; it should be fixed in the library.

@@ -189,7 +189,7 @@ Give each attempt a fresh `RequestStamp`, cancellation token and monotonic deadl
 
 In [Root Search](search.md#routing-a-query), empty input clears results. Route each nonempty committed edit once:
 
-- **Catalog:** filter sources, items and searchable fields by caller scope before matching. [Match](search.md#matching-a-large-catalog) and [rank](search.md#ranking-and-fallback-actions) locally with permitted snapshots, history and a fixed clock. No plugin receives text.
+- **Catalog:** filter sources, items and searchable fields by caller scope before matching. [Match](search.md#matching-a-large-catalog) and [rank](search.md#ranking-and-fallback-actions) locally with permitted snapshots, history and a fixed clock. Report how many rows matched as well as those returned. No plugin receives text.
 - **Command:** check registration, prefix approval, scope, availability and minimum length [before dispatch](search.md#scheduling-a-command). Send the routed argument and bounded data requirements to that command alone. Preserve its order or display its answer directly. A blocked or incomplete route stays exclusive.
 
 Serialize publication with invalidation, checking the stamp, route, registration, policy, deadline and any history epoch used in scoring. Publish only rows that are still live and authorized. Discard obsolete successes and errors.
