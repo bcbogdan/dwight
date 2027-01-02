@@ -6,8 +6,9 @@ use std::fmt;
 /// Time spent queueing for that thread is therefore still cancellable. Dropping the permit means
 /// the change was never made.
 ///
-/// Redeeming only asks. The core alone decides, inside its serialized step. To cancel, the core first closes the operation so that the permit is
-/// refused, and only then drops the future; dropping it alone may leave queued work running.
+/// Redeeming only asks. The core alone decides, inside its serialized step. To cancel, the core
+/// first closes the operation so that the permit is refused, and only then drops the future;
+/// dropping it alone may leave queued work running.
 pub struct CommitPermit(Box<dyn FnOnce() -> bool + Send>);
 
 impl CommitPermit {
