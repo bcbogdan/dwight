@@ -53,3 +53,21 @@ No deviations.
 - **Watching links.** The folder behind each link and the folder holding it are watched too, unless that folder contains a root.
 - **Names and locations.** Localized names, keywords and the location text follow [macOS catalog](../plugin-app-launcher.md#macos-catalog). LAUNCH-11 shows them.
 - **`DWIGHT_APP_ROOTS` layout.** The folder stands in for `/`, so fixture IDs are the same on every machine.
+
+## LAUNCH-12
+
+### A translocated app is not reported as a failed launch
+
+*Provisional, awaiting the maintainer's confirmation.*
+
+- **Spec:** [Launch handoff](../plugin-app-launcher.md#launch-handoff) said to “compare the completed instance's bundle URL with the selected installation. Report a mismatch as a late failure and do not train on it.”
+- **Built:** A launch is `Unobservable` if the opened path has an `AppTranslocation` component and its bundle has the requested name. Every other mismatch is still a late failure.
+- **Why:** macOS runs some quarantined apps, and reportedly every iPhone and iPad app, from a randomized copy. Its path never matches, so the old rule would report a failure for an app that most likely opened.
+- **Affects:** These launches show no failure notice, and such apps never earn learned ranking (LAUNCH-23). If macOS opened a translocated copy of the wrong installation with the same name, nobody would be told.
+
+**Gaps filled**
+
+- **When copies are ambiguous.** Dwight turns off macOS's substitution of running copies, so it can normally open the exact one. It refuses only when another copy is installed and a running instance has no known location.
+- **Main thread.** LAUNCH-17 must run a main run loop, or launches stay queued until their deadline.
+- **Listing first.** A launch is checked against the last complete listing, so none can succeed before the first listing.
+- **iPhone and iPad apps.** Nothing confirms how launching them behaves. See [the limits in LAUNCH-10](#launch-10).

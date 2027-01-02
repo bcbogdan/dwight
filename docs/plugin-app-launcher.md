@@ -54,7 +54,20 @@ On macOS, [`NSWorkspace.openApplication`](https://developer.apple.com/documentat
 | Submitted | Return `status = "submitted"` and `app_id` once the OS call returns. Enqueuing work inside Dwight is insufficient. End the adapter deadline here. Do not wait for app startup, Gatekeeper or focus. An OS that reports an immediate refusal is treated like a preflight failure. |
 | Completion | Correlate the callback to the original dispatch. Success is `Opened`, for a new launch or a verified instance that was already running. Show an OS refusal or other failure as a [menu-bar notice](core.md#outcomes-after-dismissal). Never reopen the palette, change a later view or replay the launch. Record observed focus separately as `focused`, `not_focused` or `unknown`. |
 
-Use the same call to open an app that is already running, so its success is also confirmed. Compare the completed instance's bundle URL with the selected installation. Report a mismatch as a late failure and do not train on it. Another process can still replace the bundle between the check and the OS call; this comparison catches a different path, not a swap at the same path.
+Use the same call to open an app that is already running, so its success is also confirmed. Compare the completed instance's bundle URL with the selected installation. Report a mismatch as a late failure and do not train on it, except for the translocated apps [described below](#when-macos-does-not-say-which-copy-opened). Another process can still replace the bundle between the check and the OS call; this comparison catches a different path, not a swap at the same path.
+
+**Checking the target:** resolve the links on the chosen path again, derive the ID and `InstallVersion` with the same code as the scan, and refuse any difference as `stale_view`. An ID that the last complete listing did not contain is refused the same way. A name that now differs only in case is a move and is refused too. A program that nobody may execute or was already missing when listed is `launch_failed`, as is a disk fault. Checks run apart from scans, so `Enter` never waits for one.
+
+**Making the call:** redeem the permit and call `NSWorkspace` on the main thread, as [Desktop adapters](core.md#desktop-adapters) asks. Apple's reference for the method names no required thread, and its [thread safety summary](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/ThreadSafetySummary/ThreadSafetySummary.html) does not list `NSWorkspace` as safe elsewhere. Prepare everything else first, so only the call follows the permit. The handler runs on a concurrent queue.
+
+**Several copies:** set `allowsRunningApplicationSubstitution` to `false`. Apple's header asks for this when the user chooses “a particular installation”; otherwise a running copy with the same bundle ID would come forward instead. Refuse the launch before commit only if another copy is installed and macOS reports a running instance without saying where it is.
+
+#### When macOS does not say which copy opened
+
+Report `Unobservable`, which shows no notice and trains nothing, in these cases:
+
+- The opened instance has no bundle URL, or the handler is discarded without being called.
+- The app runs from a randomized [`AppTranslocation`](https://developer.apple.com/forums/thread/724969) path and its bundle has the requested name. macOS does this to some quarantined apps and, reportedly, to every iPhone and iPad app. The path cannot show which copy it came from. Under any other name it is a mismatch.
 
 Expiry before commit gives `timeout`. Uncertain submission, including a lost reply after dispatch, gives `outcome_unknown`; verify before trying again. A slow completion after known submission does not change the original result.
 
