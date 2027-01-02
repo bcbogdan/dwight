@@ -1,0 +1,348 @@
+{
+  "t": 0.0,
+  "anim_t": 0.0,
+  "viewport": [
+    680.0,
+    440.0
+  ],
+  "scale": 2.0,
+  "dark_system": false,
+  "reduced_motion": false,
+  "time_scale": 1.0,
+  "animating": false,
+  "elements": [
+    {
+      "path": "palette",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        680.0,
+        440.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 16.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f1ece5ff",
+      "key": "palette",
+      "effectiveFill": "#f1ece5ff",
+      "borderColor": "#dcd8d1ff",
+      "baseline": 47.0
+    },
+    {
+      "path": "palette/#0",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        680.0,
+        440.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 16.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "borderColor": "#e7e6e5ff"
+    },
+    {
+      "path": "palette/header",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        680.0,
+        66.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "header",
+      "baseline": 47.0
+    },
+    {
+      "path": "palette/header/search-icon",
+      "role": "icon",
+      "rect": [
+        14.0,
+        19.0,
+        28.0,
+        28.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "search-icon",
+      "color": "#5c534dff"
+    },
+    {
+      "path": "palette/header/#1",
+      "role": "group",
+      "rect": [
+        51.0,
+        8.0,
+        615.0,
+        50.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 44.0
+    },
+    {
+      "path": "palette/header/#1/query",
+      "role": "textbox",
+      "rect": [
+        51.0,
+        11.0,
+        615.0,
+        44.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": true,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "query",
+      "label": "Search",
+      "text": "",
+      "color": "#231f1dff",
+      "textStyle": {
+        "size": 30.0,
+        "weight": 400.0,
+        "lineHeight": 44.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter Variable"
+      },
+      "textSize": [
+        0.0,
+        44.0
+      ],
+      "baseline": 44.0,
+      "caret": [
+        51.0,
+        11.0,
+        1.5,
+        44.0
+      ],
+      "selection": [
+        0,
+        0
+      ]
+    },
+    {
+      "path": "palette/header/#1/#1",
+      "role": "group",
+      "rect": [
+        51.0,
+        58.0,
+        615.0,
+        2.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#835200ff",
+      "effectiveFill": "#835200ff"
+    },
+    {
+      "path": "palette/#2",
+      "role": "group",
+      "rect": [
+        0.0,
+        66.0,
+        680.0,
+        318.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000"
+    },
+    {
+      "path": "palette/footer",
+      "role": "group",
+      "rect": [
+        0.0,
+        384.0,
+        680.0,
+        56.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "footer"
+    }
+  ],
+  "warnings": [],
+  "text_scale": 2.0,
+  "imeArea": [
+    51.0,
+    11.0,
+    2.0,
+    44.0
+  ],
+  "title": "Dwight Development",
+  "accessibility": {
+    "bounds": [
+      0.0,
+      0.0,
+      680.0,
+      440.0
+    ],
+    "children": [
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          680.0,
+          440.0
+        ],
+        "children": [
+          {
+            "bounds": [
+              0.0,
+              0.0,
+              680.0,
+              66.0
+            ],
+            "children": [
+              {
+                "actions": [
+                  "click",
+                  "focus",
+                  "set-value",
+                  "replace-selected-text",
+                  "set-text-selection"
+                ],
+                "bounds": [
+                  51.0,
+                  11.0,
+                  615.0,
+                  44.0
+                ],
+                "key": "query",
+                "name": "Search",
+                "placeholder": "Search",
+                "role": "text-input",
+                "selection": [
+                  1,
+                  0,
+                  1,
+                  0
+                ],
+                "states": [
+                  "focused"
+                ],
+                "value": ""
+              }
+            ],
+            "key": "header",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              0.0,
+              384.0,
+              680.0,
+              56.0
+            ],
+            "key": "footer",
+            "role": "group"
+          }
+        ],
+        "key": "palette",
+        "role": "group"
+      },
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "role": "status",
+        "states": [
+          "live-polite"
+        ]
+      }
+    ],
+    "name": "Dwight Development",
+    "role": "window"
+  }
+}

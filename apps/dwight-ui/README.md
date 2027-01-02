@@ -1,10 +1,12 @@
 # dwight-ui
 
-Dwight's desktop app. So far it opens one window with a text field:
+Dwight's desktop app. So far it opens one window with the empty palette:
 
 ```sh
 cargo run --locked -p dwight-ui
 ```
+
+It follows the system's light or dark appearance, Increase Contrast and, where the system has one, its text scale. Colors come from `src/theme.rs`, text sizes from `src/typography.rs`, and both match the [design](../../design/dwight-ui-design.md).
 
 Scenes are named states rendered without opening a window. They produce the images and recordings in PRs, and `cargo test` compares them with saved references.
 
@@ -13,11 +15,11 @@ Scenes are named states rendered without opening a window. They produce the imag
 Run from the repository root:
 
 ```sh
-cargo run --locked -p dwight-ui -- --scene shell/field --snap out.png --tree out.json --settle
-cargo run --locked -p dwight-ui --features keys-overlay -- --scene shell/field --script apps/dwight-ui/scenes/term.json --video out.mp4 --keys
+cargo run --locked -p dwight-ui -- --scene shell/empty --snap out.png --tree out.json --settle
+cargo run --locked -p dwight-ui --features keys-overlay -- --scene shell/empty --script apps/dwight-ui/scenes/term.json --video out.mp4 --keys
 ```
 
-The second command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light` and `--text-scale 2`.
+The second command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light`, `--prefer increase-contrast` and `--text-scale 2`.
 
 `--scene` uses a virtual clock and bundled fonts, so the same build gives the same result on every run. Characters missing from the bundled fonts draw as boxes. Environment variables starting with `RUNE_` can change the result; the tests clear them and fix the locale.
 

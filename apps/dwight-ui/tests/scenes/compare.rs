@@ -112,7 +112,7 @@ fn one_changed_pixel_fails_and_saves_three_images() {
     use crate::render::render;
 
     let output = self_test_dir("one-changed-pixel");
-    let expected = Image::decode(&render(&["--scene", "shell/field"]).png);
+    let expected = Image::decode(&render(&["--scene", "shell/empty"]).png);
     assert_eq!(compare_images(&expected, &expected, &output), Ok(()));
     assert!(!output.join("difference.png").exists());
 
