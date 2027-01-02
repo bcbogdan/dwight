@@ -12,8 +12,15 @@ workspace = true
 
 [dependencies]
 dwight-sdk.workspace = true
+nucleo-matcher = "0.3.1"
 # Channels only. They work without a Tokio runtime.
 tokio = { workspace = true, features = ["sync"] }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
 
 [dev-dependencies]
 dwight-sdk = { workspace = true, features = ["testing"] }
+
+[[bench]]
+name = "ranking"
+harness = false

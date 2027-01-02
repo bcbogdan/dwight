@@ -96,8 +96,10 @@ Match synchronously inline on `query` by default, up to an inline threshold (e.g
 Filter sources, items and searchable fields by caller scope before matching. Then follow these `nucleo-matcher` hot-path rules:
 
 - Pre-encode `Utf32String` haystacks when building immutable catalog snapshots.
+- Encode one character per grapheme cluster, after composing it (NFC), so that `é` matches whether it is stored as one character or two. Fold accents and case in the query as the matcher does in the text.
+- Split the query on whitespace. Every word must match the same title or keyword, in any order. Add up the words' scores; the best single field gives the row's score. Words match independently, so a repeated word can match the same characters again. Nothing in a query is special syntax. A blank query, or one over 2,048 grapheme clusters without its whitespace, matches nothing.
 - Reuse a single `Matcher` instance across queries to avoid per-query DP scratch buffer reallocation.
-- Score every permitted candidate with `fuzzy_match`, cap displayed Root Search catalog rows (e.g., top 50), and compute `fuzzy_indices` only for those top-K displayed rows.
+- Score every permitted candidate with `fuzzy_match`, cap displayed Root Search catalog rows (e.g., top 50), and compute `fuzzy_indices` only for those top-K displayed rows. Report them as UTF-8 byte ranges in the original title, ascending and separate, or as none when a keyword matched better.
 
 Above the inline threshold, score candidates once on a bounded worker, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
 

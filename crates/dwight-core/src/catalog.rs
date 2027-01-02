@@ -1,8 +1,8 @@
 //! Published rows, replaced one whole source at a time.
 //!
-//! [`Publisher::publish`] leaves a batch with its source. The worker validates it and prepares a snapshot without
-//! the core's lock. A second, short job takes the lock, checks that the batch may still be shown
-//! and swaps one pointer.
+//! [`Publisher::publish`] leaves a batch with its source. The worker validates it and prepares a
+//! snapshot without the core's lock. A second, short job takes the lock, checks that the batch may
+//! still be shown and swaps one pointer.
 
 use std::{
     collections::BTreeMap,
@@ -19,6 +19,7 @@ use tokio::sync::{Notify, oneshot};
 
 use crate::{
     core::Shared,
+    match_text::RowText,
     registry::{Registration, RegistrationId},
 };
 
@@ -55,9 +56,21 @@ pub enum LoadError {
 /// One accepted batch. Readers share it, and the last one to let go frees it.
 pub struct SourceSnapshot {
     rows: Vec<Row>,
+    /// One for each row, in the same order.
+    match_text: Vec<RowText>,
 }
 
 impl SourceSnapshot {
+    /// Encodes every row for matching, so call it without the core's lock.
+    fn new(rows: Vec<Row>) -> Self {
+        let match_text = rows.iter().map(RowText::new).collect();
+        Self { rows, match_text }
+    }
+
+    pub(crate) fn match_text(&self) -> &[RowText] {
+        &self.match_text
+    }
+
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }
@@ -303,7 +316,7 @@ fn prepare(shared: &Shared, id: RegistrationId) -> Option<Prepared> {
     let rows = batch.rows;
     let snapshot = registration.validate(&rows).map(|()| {
         let unchanged = published.is_some_and(|published| published.rows == rows);
-        (!unchanged).then(|| Arc::new(SourceSnapshot { rows }))
+        (!unchanged).then(|| Arc::new(SourceSnapshot::new(rows)))
     });
     Some(Prepared {
         ticket: batch.ticket,

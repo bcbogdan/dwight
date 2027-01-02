@@ -6,8 +6,18 @@ use std::{
     thread::{self, Thread},
 };
 
-use dwight_core::worker::{Job, Worker};
-use dwight_sdk::BoxFuture;
+use dwight_core::{
+    Core,
+    registry::Origin,
+    worker::{Job, Worker},
+};
+use dwight_sdk::{
+    BoxFuture,
+    capability::Capability,
+    publish::{PublishCatalog, SourceChanges},
+    row::Row,
+    testing::demo,
+};
 
 /// Runs nothing until told to.
 #[derive(Clone, Default)]
@@ -33,6 +43,31 @@ impl ManualWorker {
     pub fn finish(&self) {
         while self.step() {}
     }
+}
+
+/// App Launcher has published `rows`.
+#[allow(dead_code, reason = "each test and example uses some of these")]
+pub fn core_with(rows: Vec<Row>) -> Core {
+    core_with_sources([("@builtin/app-launcher", rows)])
+}
+
+/// Each plugin is a copy of App Launcher and has published its rows.
+#[allow(dead_code, reason = "each test and example uses some of these")]
+pub fn core_with_sources<const N: usize>(sources: [(&str, Vec<Row>); N]) -> Core {
+    let worker = ManualWorker::default();
+    let core = Core::new(worker.clone());
+    for (id, rows) in sources {
+        let mut plugin = demo::app_launcher();
+        plugin.id = id.parse().expect("the ID is valid");
+        let grants = [Capability::AppsRead, Capability::AppsLaunch].into();
+        let publishers = core
+            .enable(Origin::Linked, plugin, &grants)
+            .expect("the demo plugin is valid");
+        let mut reply = publishers[0].publish(rows, SourceChanges::default().begin_scan());
+        worker.finish();
+        assert_eq!(poll(&mut reply), Some(Ok(())));
+    }
+    core
 }
 
 #[allow(dead_code, reason = "each test and example uses some of these")]
