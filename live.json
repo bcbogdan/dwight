@@ -1,0 +1,7 @@
+[
+  { "t": 0.3, "type": "type", "text": "term", "every": 0.08 },
+  { "t": 1.2, "prefer": { "increase_contrast": true } },
+  { "t": 2.2, "text_scale": 2 },
+  { "t": 3.2, "prefer": { "increase_contrast": false } },
+  { "t": 4.0, "type": "mark", "name": "end" }
+]
