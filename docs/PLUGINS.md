@@ -17,7 +17,7 @@ Start with [command registration](#root-search-strategies), follow [Hello](plugi
 | Consumer | Required capabilities |
 |---|---|
 | [App Launcher](plugins/APP-LAUNCHER.md) | Publish stable rows; bind launch and Reveal to the selected installation. |
-| [File Search](plugins/FILE-SEARCH.md) | Register discoverable commands, query explicitly and supply filters, hierarchy, pages and previews. |
+| [File Search](plugins/FILE-SEARCH.md) | Query the [system search provider](plugins/FILE-SEARCH.md#system-search-providers) on explicit use. Supply supported filters, hierarchy, pages and previews. |
 | [Calculator](plugins/CALCULATOR.md) (deferred) | Supply guidance or an answer with Copy. |
 | [Hello](plugins/HELLO.md) (deferred) | Compare linked handlers with supervised native execution. |
 
@@ -33,7 +33,7 @@ The registration groups name, title, optional aliases and keywords, prefix and m
 |---|---|
 | Discoverable metadata | Match permitted titles, aliases and keywords locally, including from native manifests without starting a child. Selection can open a dedicated view. |
 | Linked source | Accept validated replacements via `PublishCatalog`. Rank permitted rows locally. A publisher alone needs no query handler. |
-| Prefix or dedicated view | Require `query`. Keep its row order or show its answer or message directly. A private index stays with the plugin. |
+| Prefix or dedicated view | Require `query`. Keep its row order or show its answer or message directly. Provider selection stays with the plugin. |
 
 [Search](SEARCH.md#routing-a-query) defines routing. A literal `prefix` is one nonempty, case-sensitive token without whitespace followed by one ASCII space. Reject conflicts, including with reserved prefixes. Only the resident can add the fixed [variable prefix](plugins/CALCULATOR.md#how-expression-recognition-works) to Calculator. Native declarations accept literals only.
 
@@ -56,7 +56,7 @@ supported_layouts = ["preview", "list", "compact", "miller"]
 [[commands]]
 name = "search-file-contents"
 title = "Search File Contents"
-keywords = ["grep"]
+keywords = ["contents", "text"]
 capabilities = ["fs:read"]
 default_layout = "preview"
 supported_layouts = ["preview", "list", "compact"]
@@ -98,7 +98,7 @@ Later, `Rows` can group items and offer registered view-wide actions even when e
 
 Validate a contribution as a unit. Require unique item IDs and distinct action references owned by the command. Limit action text, opaque targets and versions to 64 KiB each in UTF-8. For larger data bind a versioned reference that can be resolved exactly or rejected. Publish the snapshot and [private immutable bindings](CORE-DATA-MODEL.md#actions) together. The UI selects by identity. Resolve primary and secondary slots before filtering; leave denied shortcuts empty.
 
-The UI [chooses a layout](PALETTE.md#layout-resolution) and keeps text and selection on a local switch. Request data only when needs change, e.g. parent and child rows for Miller columns. With files, validate filters and bind cursors to query, sort, source snapshot and caller scope. Restart paging on invalidation. Bound media before decoding; default to metadata above 16 MiB. Key memory caches by scope, item, version and renderer settings; evict on change, revocation or session end.
+The UI [chooses a layout](PALETTE.md#layout-resolution) and keeps text and selection on a local switch. Request data only when needs change, e.g. parent and child rows for Miller columns. File `Rows` can indicate limited coverage and supply a next cursor when supported. Validate filters and bind cursors to query, sort, provider result set and caller scope. Restart paging on invalidation. Bound media before decoding; default to metadata above 16 MiB. Key memory caches by scope, item, version and renderer settings; evict on change, revocation or session end.
 
 Later keep form drafts and dragging local. Revalidate committed fields and resolve submitted values outside search. Add patches, media chunks or ordered chat deltas when a consumer demonstrates the need.
 

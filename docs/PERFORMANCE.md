@@ -14,7 +14,7 @@ Proposed budgets, unmeasured. Establish baselines during [desktop qualification]
 | App and command ranking | P95 < 5 ms | Submit a local query to ranked results ready for display, including queueing, policy and ranking over 500 entries |
 | Root search: submission | P95 < 12 ms | Committed input to GPU submission of the first frame containing current matches, excluding loading placeholders |
 | Root search: presentation | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | Same input event to actual presentation of that frame, including compositor and refresh delay |
-| Indexed filename search | P95 < 50 ms | Committed edit in File Search to first presented matching filename from 100,000 indexed paths, excluding content search and preview |
+| Filename search | P95 < 50 ms | Committed edit in a warm picker to first presented verified filename, excluding content search and preview |
 | Scrolling and layout changes | Native display refresh rate | Report missed frames and P95 frame time at 60 Hz and 120 Hz where supported (16.7 ms and 8.3 ms frame intervals) |
 | Lazy text/code preview | P95 < 75 ms | Stable selection to first readable frame, including the 25 ms dwell, loading, decoding and drawing |
 | `dwight calc "32% of 540"` | P95 < 20 ms | With the desktop app stopped, measure fresh CLI process launch through local evaluation, output and process exit |
@@ -28,7 +28,7 @@ Warm runs. Follow each plugin’s link for all workloads, timing boundaries and 
 |---|---|---|---|
 | [App Launcher](plugins/APP-LAUNCHER.md#performance) | `term`, 500 apps and commands | Query submission to ranked results ready for display | < 5 ms |
 | [Calculator](plugins/CALCULATOR.md#performance) | `120 +` and `120 + 18%` in Root Search | Query submission to guidance or answer ready for display, measured separately | < 5 ms |
-| [File Search](plugins/FILE-SEARCH.md#performance) | 100,000 indexed paths | Committed edit to first presented matching filename | < 50 ms |
+| [File Search](plugins/FILE-SEARCH.md#performance) | Warm picker, known matches | Committed edit to first presented matching filename | < 50 ms |
 | [File Manager](plugins/FILE-MANAGER.md#performance) | Warm local directory with 1,000 entries | `→` keydown in Miller results to first presented page of 100 current entries | < 50 ms |
 | [System Commands](plugins/SYSTEM-COMMANDS.md#performance) | Commit one level in a 32-app mixer | Action submission to authorized OS adapter dispatch | < 5 ms |
 | [Window Management](plugins/WINDOW-MANAGEMENT.md#performance) | Left Half or Restore, two displays | Action submission to authorized desktop adapter dispatch | < 5 ms |
@@ -66,13 +66,13 @@ Replay `term` with `Enter` **0, 5, 10 and 25 ms** after the final edit event, pe
 
 ### Additional measurements
 
-- Separate cold startup, first run after install or update, indexing, uncached reads and concurrent provider load. Repeat file tests with 100,000 paths and 64 KiB local UTF-8 previews.
+- Separate cold startup, first run after install or update, catalog refresh, uncached reads and concurrent provider load. For files, record tool versions, fixture size, coverage and verification time. On macOS measure `fd` startup, first paths, full listing, Nucleo matching and peak memory separately. Include 64 KiB local UTF-8 previews.
 - Measure pure CLI calculation with the app stopped. Time `dwight search term --json` against a warm app from process launch through connection, peer checks, policy, ranking, output and exit.
 - Only if considering [service extraction](ARCHITECTURE.md#when-to-extract-a-service), compare embedded and local RPC with identical rendering, ranking, history and edits. Measure presentation, cold startup, total RSS, idle wakeups and recovery after killing either process. Repeat during external search.
 
 ### Responsiveness under load
 
-Compare each case with idle. Report P95, change from baseline, missed frames and failures. Opening and local search budgets still apply. Time full rebuilds separately.
+Compare each case with idle. Report P95, change from baseline, missed frames and failures. Opening and local search budgets still apply. Time catalog rebuilds separately.
 
 | Case | Procedure | Required observation |
 |---|---|---|
@@ -81,8 +81,9 @@ Compare each case with idle. Report P95, change from baseline, missed frames and
 | Unresponsive foreground app | With no target-dependent features assert zero window inspections. For Paste, stall inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste, moves the palette or redirects placement. |
 | Busy adapter | Saturate preview delivery and compute workers, then cancel a read and issue a permitted Copy using a test adapter. | Input and cancellation progress. Record adapter queue delay and action completion independently. Withhold the Copy acknowledgement: at the default 2 s deadline return `outcome_unknown` without replay. |
 | Many registered commands | Register 1, 10 and 100 private search commands. Type `term` with 40 ms between edits, then pause for one second. Repeat with a miss. | One local lookup per committed edit. Zero plugin queries, backend reads or child starts, even after the pause. Record P95 for each registry size. |
-| Full rescan | File Search rebuilds 100,000 paths while querying its previous generation. Inject creates, deletes and renames before handoff. | Filename search stays within budget and the core catalog gains zero path entries. Compare the replacement with a clean walk after writes stop. Record peak RSS while both generations exist and settled RSS after readers finish. |
-| Warm restart | Quit, change files, reopen the portable index and search before reconciliation finishes. | Report time to first verified page and time to reconciliation separately. No deleted or excluded names appear. |
+| Slow system search | Stall a provider, switch from `fs abc` to `term` and launch. Deliver late output during cancellation. Repeat with the tool unavailable. | Local ranking and launch stay within budget. No late page, fallback search, orphaned process or file entries in the catalog. Measure cancellation delay. |
+| macOS picker reuse | Type `fs re` through `fs readme` while `fd` streams names. Repeat with a late hit, a capped listing and a miss. | One listing across edits, zero ripgrep calls. Report first-use and warm latency separately. Limited coverage is visible; dismissal releases the picker. |
+| Stale system results | Return deleted, renamed, duplicate and excluded entries alongside valid hits. Repeat with known gaps in coverage. | Preserve provider order for verified hits only. Report verification cost and coverage separately. Service errors never appear as an empty search. |
 | Exclusive routing | Submit `fs 2+2`, then `term`. Deliver the file page late and add a new matching app. Repeat with a disabled prefix, a timeout and an empty file result. | One filename request when authorized, zero calculator calls. No secondary search on failure. The local list and highlight stay fixed; the new app appears on the next search. Revocation still removes affected rows immediately. |
 | Rapid navigation | Move every 15 ms across 64 KiB text previews while another provider responds late, then stop. | Selection tracks input locally. Only the final stable selection triggers a lazy fetch. Measure from that selection, including dwell. |
 
@@ -100,7 +101,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Replace a query without changing the text, then dismiss and reopen | Each attempt gets a fresh `RequestStamp`. Discard late snapshots. Never replay input. |
 | Compare optimized and exhaustive ranking with a fixed clock, catalog and history | Result order and tie-breaks match, including Unicode queries. `dwight explain` accounts for the order without changing it. |
 | Train `ter` affinity, then disable or clear history with launches and SQLite writes outstanding | Only eligible matches change. Both invalidate outstanding learning via `HistoryEpoch`. Disable restores unpersonalized order; clear survives queued writes and restart. CLI never trains; MCP neither reads nor trains. |
-| Revoke a root during a rescan or overflow the watcher queue | No revoked rows or previews survive. Never publish an incomplete generation. Unaffected searches continue. |
+| Revoke a root during a system query and deliver a delayed page | No revoked rows, counts, cursors or previews survive. Unaffected searches continue. |
 | Press `Enter` before current results appear | Require a fresh press. Review repeat counts; never queue activation. |
 | Activate Terminal twice before submission; lose focus on launch | Suppress repeats; concurrent activation returns `busy`. Dismiss on submission. Track settlement by `OperationId` after dismissal. Only eligible desktop `Opened` trains, once. Late callbacks cannot close a new view. |
 | Race edit, dismissal, withdrawal, replacement, revocation or expiry against [commit](CORE-DATA-MODEL.md#commit-exactly-once) | Serialize invalidation with final binding, target, grant, desktop and deadline checks and consumption of one `CommitPermit`. Invalidation first prevents mutation. Commit first permits one dispatch. Expiry before commit gives `timeout`; uncertain execution gives `outcome_unknown`. Never replay. |
@@ -126,7 +127,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Request a desktop-only command through `ui.open` or attach an action to an activation request | Reject the request before showing the view or dispatching work. Apply the same checks to CLI startup arguments. |
 | Stop Dwight and request MCP calculation, CLI arithmetic and CLI currency conversion | Only CLI arithmetic succeeds. The other requests return `service_unavailable`. With Dwight running but no cached rates, conversion returns `rates_unavailable`. |
 | Lose the UI during confirmation or the connection after a mutation | Fail closed before approval; report an unknown outcome after uncertain execution. Never replay a mutation. |
-| Run the CLI without a display, session bus or running app | Pure calculation succeeds. Indexed file search returns `service_unavailable`; `dwight ui open` returns `ui_unavailable`. No implicit launch. |
+| Run the CLI without a display, session bus or running app | Pure calculation succeeds. File search returns `service_unavailable`; `dwight ui open` returns `ui_unavailable`. No implicit launch. |
 | Hide the palette, search and launch via CLI, quit Dwight and repeat | The hidden app serves the warm catalog and submits exactly one authorized launch. After quit both requests fail with `service_unavailable`. Only one owner writes history after relaunch. |
 | Disable the control listener in a test build, then type `term` and copy a calculation | Both interactive flows work. No edit, preview, confirmation or clipboard request needs a control connection. |
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |

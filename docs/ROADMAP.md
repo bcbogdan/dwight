@@ -11,7 +11,7 @@ Build a keyboard-first macOS palette with **UI, core logic, App Launcher and Fil
 | [UI](implementation/ui-tasks.md) | Rune palette, keyboard and IME input, accessible navigation, actions, settings, file views and previews | [UI-001](implementation/ui-tasks.md#ui-001) and deterministic fixtures |
 | [Core](implementation/engine-tasks.md#core) | Linked Rust SDK, command registry, one local catalog, ranking, sessions, routing and authorization | [CORE-001](implementation/engine-tasks.md#core-001) and fake adapters |
 | [App Launcher](implementation/engine-tasks.md#app-launcher) | Discover and publish installations; launch, focus or reveal the exact selection | [APP-001](implementation/engine-tasks.md#app-001) with a synthetic installation list |
-| [File Search](implementation/engine-tasks.md#file-search) | Explicit filename, folder and content searches, private index, browsing, previews and scoped actions | [FS-001](implementation/engine-tasks.md#fs-001) with disposable roots |
+| [File Search](implementation/engine-tasks.md#file-search) | `fd` and Nucleo for names and folders, ripgrep for explicit content searches, browsing, previews and scoped actions | [FS-001](implementation/engine-tasks.md#fs-001) with a recording backend |
 
 After implementation approval, use each task’s **Needs** and any named decisions or external requirements to pick work. IDs are stable references. Independent PRs can run concurrently; stack dependent changes on their immediate base. Use the [review rules](implementation/ui-tasks.md#rules-for-every-pr) for all four areas. Include a diagram, screenshots, a recording, reproducible tests and performance evidence.
 
@@ -19,16 +19,19 @@ After implementation approval, use each task’s **Needs** and any named decisio
 
 [CORE-001](implementation/engine-tasks.md#core-001) owns the shared [workspace](ARCHITECTURE.md#cargo-workspace), Rust `1.99.1` and headless macOS and Linux checks. [UI-001](implementation/ui-tasks.md#ui-001) pins [Rune](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher) at `43e2e37e6f8414d668d487ba6b7d4f499924f653`. Only `dwight-ui` links Rune. Both pins are proposed.
 
+[UI-154](implementation/ui-tasks.md#ui-154) packages pinned, signed `fd` and `rg` with their licenses before [prefix integration](implementation/ui-tasks.md#ui-453) and [dedicated queries](implementation/ui-tasks.md#ui-455). [UI-450](implementation/ui-tasks.md#ui-450) qualifies the integrated build under load.
+
 ### Integration checks
 
 - **Palette:** Open synchronously over ready memory. Preserve `Ctrl+K` / `Ctrl+J`, optional Vim navigation and a fresh press after early Enter. Offer Open, Launch at Login, Clear Ranking History and Quit in the menu bar. Verify shortcut setup, configuration reload and native single-instance reopen.
 - **Local search:** `term`, `search file`, `fs` and an unmatched string use permitted catalog data only. Disable App Launcher during a refresh. Its stale rows and actions disappear; File Search remains available. Check [commit and history races](CORE-DATA-MODEL.md#invariants-to-test).
 - **Explicit search:** `fs a` shows guidance. `fs abc` sends only `abc` to File Search. `fs 2+2` remains a filename query. Change to `term` and deliver an old page or preview. Nothing stale appears or activates. A miss never scans contents. Verify [all three commands](plugins/FILE-SEARCH.md#command-registration) separately.
-- **Under load:** Type, navigate and launch during a rescan of 100,000 paths. Check [warm restart, index replacement and rapid selection changes](PERFORMANCE.md#responsiveness-under-load). Revoke a root during a read and confirm cached names, previews and actions disappear.
+- **Name search:** Type `fs re` through `fs readme` in one approved view. Expect one `fd` listing, bounded Nucleo matching per edit and zero `rg` starts. Late paths never reorder the published page. Label incomplete coverage even with zero hits. Refresh starts one new listing.
+- **Under load:** Type, navigate and launch while a search stalls. Check [tool loss, stale hits and rapid selection changes](PERFORMANCE.md#responsiveness-under-load). Revoke a root mid-read. Verify immediate withdrawal of affected results, previews and actions, picker disposal and child cleanup.
 
 ### macOS launch matrix
 
-Run the relevant checks on a signed build. [UI-010](implementation/ui-tasks.md#ui-010) isolates window feasibility with fixtures. Repeat with the real [launcher](implementation/ui-tasks.md#ui-153) and [file services](implementation/ui-tasks.md#ui-450). Record traces, failures, untested environments and any Rune adapter or fork cost. Keep a failing capability disabled until a fallback passes.
+Run the relevant checks on a signed build. [UI-010](implementation/ui-tasks.md#ui-010) isolates window feasibility with fixtures. Repeat with the real [launcher](implementation/ui-tasks.md#ui-153) and [file services](implementation/ui-tasks.md#ui-450). Record traces, failures, untested environments and any Rune adapter or fork cost. Keep failing capabilities disabled. Never switch search providers automatically.
 
 | Capability | Verify on a real Mac |
 |---|---|
@@ -36,7 +39,7 @@ Run the relevant checks on a signed build. [UI-010](implementation/ui-tasks.md#u
 | Shortcut and focus | Check [actual delivery](PALETTE.md#opening-the-palette) before and after resolving Spotlight and input-source conflicts. Test a non-activating key panel, IME and VoiceOver across displays and full-screen Spaces. Escape must return input to the editor without window inspection. |
 | App catalog | Follow the [discovery rules](plugins/APP-LAUNCHER.md#macos-catalog). Find Safari, Finder and a user-installed app with Spotlight indexing unavailable. Install two copies with the same bundle ID and open exactly the selected copy. |
 | Launch | Compare immediate refusal with completion delayed five seconds. Verify one dispatch, dismissal on submission, late failure reporting and no focus theft. |
-| Files | Qualify protected folders before indexing. Test permitted, denied and revoked access, including cache hits, symlinks, replaced entries and cancelled confirmation. |
+| Files | With Spotlight disabled, check exclusions, helper permission attribution and termination. Test permitted, denied and revoked access, including cached previews, symlinks, replaced entries and [cancelled confirmation](implementation/ui-tasks.md#ui-452). Report [first use, warm edits, coverage and `rg`](plugins/FILE-SEARCH.md#performance) separately. |
 | Input and frames | Stall a source for 250 ms. Compare [catalog scheduling](PERFORMANCE.md#scheduling-decisions) at 60 and 120 Hz. Keep pending Enter off. Warm open and launch dismissal each target P95 < 35 ms at 60 Hz and < 25 ms at 120 Hz. Measure layout changes and preview latency separately. |
 
 ## Outside the current objective
@@ -52,6 +55,6 @@ Keep the [other plugin specifications](plugins/README.md), [deferred UI tasks](i
 | Native plugins | Verify executable integrity, OS permission attribution, manifest and prefix approval, bounded supervision and [linked/native Hello parity](plugins/HELLO.md). Test update, reapproval, cancellation and restart. Keep untested SDK extensions experimental. |
 | File Manager | Reuse scoped directory pages and previews. Test destination conflicts, source replacement and partial batches without replay. |
 | Utilities | Apply the [data handling checks](PERFORMANCE.md#acceptance-tests). Qualify font fallback, media decoding and provider consent independently. |
-| Linux desktop | After macOS, qualify GNOME Wayland, KDE Plasma Wayland and X11 separately, including shortcut delivery, focus, manual opening, indexing and normal-window fallback. Headless CI alone qualifies no desktop. [Windows](ARCHITECTURE.md#platform-support) is independent. |
+| Linux desktop | After macOS, qualify GNOME Wayland, KDE Plasma Wayland and X11 separately, including shortcut delivery, focus, manual opening, [system search](plugins/FILE-SEARCH.md#system-search-providers) and normal-window fallback. Headless CI alone qualifies no desktop. [Windows](ARCHITECTURE.md#platform-support) is independent. |
 
 Probe protected operations interactively with test data. Record OS version, launch path, signing identity, requester, prompt owner and results after grant, denial, revocation and upgrade. Keep unqualified operations disabled.

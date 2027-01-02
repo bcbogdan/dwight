@@ -9,17 +9,17 @@ The [File Search spec](../FILE-SEARCH.md) covers finding names, reading contents
 **Search root**:
 An approved directory that bounds the search, such as `~/projects`. Exclusions narrow that area, and a link inside it cannot extend access beyond it.
 
-**Filename index**:
-A searchable collection of names and relative paths under approved roots. The portable index belongs to File Search; the optional system index supplies candidates from a desktop service such as Spotlight.
+**System search provider**:
+The tools File Search uses to find matches. On macOS `fd` lists files and folders, Nucleo matches names and ripgrep searches contents. Linux uses LocalSearch or Baloo and Windows uses Windows Search.
 
 **Filename search**:
-Matching against indexed names and paths without reading file contents. **Search Files** or `fs LayoutEngine` can find `LayoutEngine.rs`.
+Asking the provider to match names without searching contents. **Search Files** or `fs LayoutEngine` can find `LayoutEngine.rs`.
 
 **Folder search**:
-An indexed name search restricted to directories. **Search Folders** finds matching folders across approved roots; browsing opens one directory at a time.
+A name search restricted to directories. **Search Folders** finds matching folders across approved roots; browsing opens one directory at a time.
 
 **Content search**:
-An explicit search inside permitted files. **Search File Contents** can find `LayoutEngine` in `layout.rs` even when the name gives no clue.
+An explicit search of permitted file contents. **Search File Contents** can find `LayoutEngine` in `layout.rs` even when the filename gives no clue.
 
 **Traversal**:
 Browsing a directory one level at a time. In Miller columns the filter applies to the current directory, while the other columns show its parent and a preview.

@@ -18,7 +18,7 @@ One resident desktop app embeds `dwight-core` for search, sessions and policy. O
 
 ![The Rune palette calls the embedded core directly. CLI and MCP clients use a control socket for live state. Native plugins run as child processes.](docs/images/architecture.svg)
 
-The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the catalog and plugin indexes warm, including [during rebuilds](docs/SEARCH.md#rebuilding-an-index). Quitting stops indexed work. Pure CLI arithmetic still works over SSH.
+The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the app and command catalog warm, including [during rebuilds](docs/SEARCH.md#rebuilding-an-index). Quitting stops Dwight's queries and child processes. Pure CLI arithmetic still works over SSH.
 
 <a name="22-daemon--transport-specification-dwightd"></a>
 
@@ -107,7 +107,7 @@ The [UI chooses layouts](docs/PALETTE.md#layout-resolution) locally, preserving 
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
 
-`fs abc` searches names in a [private index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or a [qualified OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes).
+`fs abc` asks the File Search plugin to match names with [platform-specific tools](docs/plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once per search view, Nucleo matches subsequent edits and ripgrep handles explicit content queries.
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
 
@@ -178,7 +178,7 @@ The host handles `Copy(text)`, scoped `Open(target)` and internal `LaunchApp(app
 
 ## 8. Performance Budgets & Non-Functional Targets
 
-Target a warm, input-ready palette at P95 under 35 ms at 60 Hz and 25 ms at 120 Hz. Measure local search while [providers are slow and indexes are rebuilding](docs/PERFORMANCE.md#responsiveness-under-load).
+Target a warm, input-ready palette at P95 under 35 ms at 60 Hz and 25 ms at 120 Hz. Measure local search while [providers are slow and the app catalog refreshes](docs/PERFORMANCE.md#responsiveness-under-load).
 
 [Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Plugin budgets](docs/PERFORMANCE.md#plugin-budgets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
 

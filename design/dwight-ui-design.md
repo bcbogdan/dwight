@@ -291,7 +291,8 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 | Surface | Required behavior |
 | :--- | :--- |
-| Index building | Show progress for the selected search. Keep the previous permitted snapshot usable during a rebuild. |
+| App catalog building | Show progress for the selected search. Keep the previous permitted snapshot usable during a rebuild. |
+| File search | Name the tool. Distinguish a partial listing, no matches and tool failure. Offer Refresh for limited results and Retry or setup guidance on failure. |
 | `fs abc` times out | Show “File Search didn’t respond” and **Retry**. Keep the query in place. `Enter` retries only with **Retry** focused. |
 | Snippet fields | Show a label, text field and live preview. Put an error directly below its field. The query is replaced by a breadcrumb. |
 | Quicklink prompt | Show the saved host and full resolved URL before Open. Disable Open while a required value is empty. |

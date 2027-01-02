@@ -87,7 +87,7 @@ One registry maps each `CommandId` to its owner, discovery fields, prefixes, act
 | Linked command | Contribution | Primary action |
 |---|---|---|
 | `@builtin/app-launcher:open` | Published installation rows; no query handler needed | `launch` → internal `LaunchApp(app_id, version)` |
-| `@builtin/file-search:search-files` | `fs ` or explicit view, scoped filename index | Open the bound result |
+| `@builtin/file-search:search-files` | `fs ` or explicit view, scoped system search | Open the bound result |
 | `@builtin/file-search:search-folders` | Explicit folder-only search | Open or browse the selected directory |
 | `@builtin/file-search:search-file-contents` | Explicit scoped content search | Open the bound match |
 
@@ -286,7 +286,7 @@ Bind a selected command to its live registration. Open its dedicated view or col
 | Consumer | Boundary |
 |---|---|
 | Native hosting | [Native plugins](PLUGINS.md#host-requirements) follow the same validation after trust approval. Require local approval for each third-party command and prefix before routing private text. |
-| Files | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns its private index, watchers, ranking and paging. Keep a bounded page and scoped cursor. Bind each preview attempt to the selection and source version. Retire affected reads, bindings, previews and cursors on invalidation. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
+| Files | [File Search](plugins/FILE-SEARCH.md#system-search-providers) owns tool selection and temporary picker state. The core receives a bounded page in provider order and an optional scoped cursor. Bind each preview attempt to the selection and entry version. Retire affected reads, bindings, previews and cursors on invalidation. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
 | External clients | [MCP](MCP.md#default-access) neither reads nor trains ranking history. Restrict default app matching and output to names and IDs. Enforce peer and headless consent checks for protected data. |
 | Desktop utilities | Restrict `PublishCatalog` for Snippets and Quicklinks to desktop-only, opted-in IDs, titles and keywords. Enforce this in the host and withdraw on opt-out. Keep bodies, templates and [GIF media handles](plugins/GIF-PICKER.md#media-and-session-contract) private. |
 

@@ -24,7 +24,7 @@ One resident desktop app keeps the catalog warm. Opening the palette creates a l
 |---|---|
 | `dwight-ui` | Host the core, manage input, focus and layouts, and render the [Rune](https://github.com/anomalyco/rune) overlay. |
 | `dwight-core` | Register commands, rank catalog results and authorize actions on the exact selection. |
-| Rust plugins | Own feature data. App Launcher publishes installations, Calculator evaluates expressions and File Search maintains its own index. |
+| Rust plugins | App Launcher publishes installations, Calculator evaluates expressions and File Search uses platform-specific tools such as `fd` and ripgrep. |
 | CLI and MCP | Request permitted operations from the resident app. Pure CLI arithmetic also works offline over SSH with Dwight stopped. |
 
 The [current objective](docs/ROADMAP.md#current-objective) is the macOS UI, core logic, App Launcher and File Search. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.

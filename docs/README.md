@@ -41,13 +41,13 @@ These commands and their private data are [excluded from CLI and MCP access](DES
 
 ## Permissions
 
-Check caller scope before discovery, matching, dispatch and delivery, including caches. Searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
+Check caller scope before discovery, matching, dispatch and delivery, including caches. `fs:index` permits scoped name discovery, including enumeration by `fd` and local ignore rules. Searching or previewing contents needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
 
 Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; [temporary clipboard-based paste](PALETTE.md#focus-recovery-and-accessibility) also requires `clipboard:read` and `os:paste`. Platform operations require [OS support and consent](ARCHITECTURE.md#operation-availability). [MCP policy](MCP.md#authorization-and-confirmation) adds further restrictions.
 
 ## Building Dwight
 
-`dwight-core` owns one command registry, one local catalog and [query routing](SEARCH.md#routing-a-query). [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [File Search](plugins/FILE-SEARCH.md) keeps its index private. For [desktop-only metadata](SEARCH.md#how-the-core-index-works), the host limits `PublishCatalog` to opted-in IDs, titles and keywords, withdrawing them immediately on opt-out.
+`dwight-core` owns one command registry, one local catalog and [query routing](SEARCH.md#routing-a-query). [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [File Search](plugins/FILE-SEARCH.md#system-search-providers) selects platform-specific tools. For [desktop-only metadata](SEARCH.md#how-the-core-index-works), the host limits `PublishCatalog` to opted-in IDs, titles and keywords, withdrawing them immediately on opt-out.
 
 Built-ins can be disabled individually. Custom plugins share the [view model](PLUGINS.md#view-model) and need their own grants for [public operations](PLUGINS.md#typed-host-operations).
 

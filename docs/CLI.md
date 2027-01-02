@@ -2,14 +2,14 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running. Quitting the [resident app](ARCHITECTURE.md#startup-and-recovery) stops its control socket, workers and live index.
+Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running. Quitting the [resident app](ARCHITECTURE.md#startup-and-recovery) stops its control socket, workers and pending queries.
 
 **Scope:** The CLI is outside the [current objective](ROADMAP.md#current-objective). Pure `dwight calc` and argument-free `dwight ui open` use the shared evaluator and native activation respectively. `search`, `explain`, app launch via `run` and cached rates require the control socket.
 
 | Request | Execution |
 |---|---|
 | `dwight calc "32% of 540"` | Call the [shared evaluator](plugins/CALCULATOR.md#arithmetic) directly, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |
-| Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). An absent resident returns `service_unavailable`; missing cached rates return `rates_unavailable`. Never start a second indexer or silently search an empty catalog. |
+| Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). An absent resident returns `service_unavailable`; missing cached rates return `rates_unavailable`. Never bypass the resident to run a search tool. |
 | `dwight ui open` | Explicitly launch or signal the single desktop instance. Without an eligible graphical session return `ui_unavailable`. |
 
 Only `dwight ui open` may start the desktop app. It returns activation status and gives the caller no control of a palette session. Exclude [desktop-only commands](DESKTOP.md) and their data from discovery, search, execution and targeted opens.

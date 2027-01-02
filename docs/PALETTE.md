@@ -16,7 +16,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 ## Opening the palette
 
-**macOS default: `Cmd+Space`.** After registration, ask the user to press the shortcut and verify that Dwight actually receives it. If Spotlight opens or the input source changes, guide the user to **System Settings → Keyboard → Keyboard Shortcuts** to reassign **Spotlight → Show Spotlight search** or the conflicting **Input Sources** binding. Keep Spotlight indexing enabled. Retry registration and the delivery check. If either fails, offer Retry, Change shortcut or Skip. Keep `dwight ui open` available throughout setup.
+**macOS default: `Cmd+Space`.** After registration, ask the user to press the shortcut and verify that Dwight actually receives it. If Spotlight opens or the input source changes, guide the user to **System Settings → Keyboard → Keyboard Shortcuts** to reassign **Spotlight → Show Spotlight search** or the conflicting **Input Sources** binding. Leave indexing settings unchanged. Retry registration and the delivery check. If either fails, offer Retry, Change shortcut or Skip. Keep `dwight ui open` available throughout setup.
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
@@ -188,7 +188,7 @@ This two-pane layout takes inspiration from Telescope. Search results appear on 
 
 - **Dimensions:** ~1040px × 620px ([responsive](#responsive-sizing)), configurable split ratio (default `40% / 60%`).
 - **Native Preview Renderers (in `dwight-ui`):** Syntax-highlighted code (Tree-sitter / Syntect), rendered Markdown, GPU-textured images, PDF page previews, structured metadata cards, directory summaries, and archive manifests.
-- **Best For:** File Search (filename & grep), Calendar event detail, Git/Doc plugins.
+- **Best For:** File Search (names and contents), Calendar event detail, Git/Doc plugins.
 
 ### Miller
 

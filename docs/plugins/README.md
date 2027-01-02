@@ -36,7 +36,7 @@ Take the [Calculator](CALCULATOR.md). Typing `120 +` asks for a view with guidan
 2. **Copy.** `activate` identifies the displayed action. The core checks the [binding](../CORE-DATA-MODEL.md#dispatch), `clipboard:write` and the originating desktop, then writes `141.6`. Only acknowledgement dismisses the current palette. A failed write leaves the answer visible.
 3. **Calculate from a terminal.** The CLI calls the pure evaluator directly. Resident-dependent CLI requests and MCP use [fixed control methods](../PROTOCOL.md#connection-and-initialization). Both paths return data or an error.
 
-[App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes rows for local matching. [File Search](FILE-SEARCH.md#persistent-filename-index) searches its own index and returns matching rows. Both use the same [row model](../PLUGINS.md#view-model). The host handles authorized effects directly; plugin-specific work uses `run`.
+[App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes rows for local matching. [File Search](FILE-SEARCH.md#system-search-providers) calls platform-specific tools and returns verified rows in provider order. Both use the same [row model](../PLUGINS.md#view-model). The host handles authorized effects directly; plugin-specific work uses `run`.
 
 ## Reading the performance targets
 

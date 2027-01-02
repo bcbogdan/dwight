@@ -14,9 +14,9 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 `dwight-core` owns one [command registry](CORE-DATA-MODEL.md#command-registration), one local catalog, ranking, policy, scheduling and interactive sessions. Desktop and external searches read the same in-memory snapshots under different caller scopes. Only confirmed successes from eligible desktop selections train ranking. Save [history](SEARCH.md#learning-from-selections) asynchronously in SQLite.
 
-[Root Search](SEARCH.md#routing-a-query) routes each nonempty committed edit once. `term` matches locally without calling plugins, even on a miss. If two installations named Terminal match, the [selected binding](CORE-DATA-MODEL.md#example-launch-during-a-refresh) fixes exactly which can open. `12 +` goes only to [Calculator](plugins/CALCULATOR.md), which supplies guidance. `fs abc` goes only to [File Search](plugins/FILE-SEARCH.md), which keeps its own index.
+[Root Search](SEARCH.md#routing-a-query) routes each nonempty committed edit once. `term` matches locally without calling plugins, even on a miss. If two installations named Terminal match, the [selected binding](CORE-DATA-MODEL.md#example-launch-during-a-refresh) fixes exactly which can open. `12 +` goes only to [Calculator](plugins/CALCULATOR.md), which supplies guidance. `fs abc` goes only to [File Search](plugins/FILE-SEARCH.md#system-search-providers), which selects the local tools for that platform.
 
-**Why start embedded?** The shortcut needs a resident desktop app. Each edit can read warm data through direct Rust calls. The tradeoff is a shared lifetime: quitting or crashing stops indexing and interrupts external callers.
+**Why start embedded?** The shortcut needs a resident desktop app. Each edit can read warm data through direct Rust calls. The tradeoff is a shared lifetime: quitting or crashing stops catalog updates and interrupts external callers.
 
 ### How plugins communicate with the core
 
@@ -89,7 +89,7 @@ dwight/
 │   └── dwight-ui/                    # Resident Rune app and embedded core
 └── plugins/
     ├── app-launcher/                 # Installation discovery and publication
-    └── file-search/                  # Private filename index, browsing and previews
+    └── file-search/                  # System search providers, browsing and previews
 ```
 
 Keep shared types in `dwight-sdk` until a consumer needs a lighter dependency. Add `dwight-runtime` for child supervision with [Hello](plugins/HELLO.md) when hosting custom plugins. Add CLI and MCP crates with their respective clients. Share CLI packaging only if MCP identity and policy remain distinguishable. Add [other plugins](plugins/README.md) as they ship.
@@ -124,7 +124,7 @@ Expose available operation names through `Context` alongside [effective grants](
 |---|---|---|---|
 | Launch at login | `Dwight.app` login item ([attribution to be verified](#startup-and-recovery)) | XDG autostart for the app | Per-user startup entry |
 | Applications | [Scan and watch app roots](plugins/APP-LAUNCHER.md#macos-catalog); launch by bundle URL | XDG desktop entries and desktop launch services | Start Menu and registered applications |
-| Filename search | Portable index; optional Spotlight `MDQuery` | Portable index; optional LocalSearch (Tracker) or Baloo | Portable index; optional Windows Search |
+| [File Search plugin](plugins/FILE-SEARCH.md#system-search-providers) | `fd` + Nucleo for names, ripgrep for contents | GNOME LocalSearch or KDE Baloo | Windows Search |
 | Shortcut and focus | `Cmd+Space` after Spotlight reassignment; test full-screen Spaces | Wayland portal or X11 registration as described below | Native hotkey registration; respect foreground activation rules |
 | Optional integrations | EventKit and supported system APIs | Probe desktop services individually; support ICS/CalDAV independently of native calendars | Probe native services individually; retain ICS/CalDAV |
 

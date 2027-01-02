@@ -58,7 +58,7 @@ The **Needs** line on each task lists the required PRs. Numbers are identifiers 
 
 - After [CORE-001](engine-tasks.md#core-001), start [UI-001](#ui-001) independently of the SDK. Build input and rows separately after [UI-007](#ui-007).
 - Exercise signed window behavior in [UI-010](#ui-010) with fixtures. The bridge in [UI-151](#ui-151) can proceed independently on Linux or macOS with fake adapters.
-- Connect [app launch](#ui-155) and [filename search](#ui-453) independently. Neither needs the other plugin. Add [Reveal](#ui-252), [live settings](#ui-251), [file browsing](#ui-450) and [reviewed mutations](#ui-452) as their own prerequisites land.
+- Connect [app launch](#ui-155) and [filename search](#ui-453) independently. Use the [signed bundle](#ui-154) for file integration. Add [Reveal](#ui-252), [live settings](#ui-251), [file browsing](#ui-456) and [reviewed mutations](#ui-452) as their own prerequisites land.
 - Review preview formats independently after [UI-402](#ui-402). Keep plain text and metadata available while optional renderers await qualification.
 
 Run [macOS launch checks](../ROADMAP.md#macos-launch-matrix) for the capabilities a PR adds. Keep [Linux desktop checks](#linux-desktops) separate from portable CI.
@@ -105,6 +105,7 @@ Except `REST`, these are [existing proposed targets](../PERFORMANCE.md#latency-a
 | `DISMISS` | Same | `Enter` → first frame without the overlay |
 | `SUBMIT` | < 12 ms | Committed edit → GPU submission of the first current result |
 | `PRESENT` | < 35 ms at 60 Hz; < 25 ms at 120 Hz | Committed edit → that frame presented |
+| `FILENAME` | < 50 ms | Committed edit in a warm dedicated picker → first presented verified filename matching that request |
 | `FRAME` | Display refresh: 16.7 ms or 8.3 ms intervals | Scroll and resize; report missed frames |
 | `PREVIEW` | < 75 ms | Stable selection → first readable frame, including 25 ms dwell |
 | `STEP` | < 33.3 ms at 60 Hz; < 16.7 ms at 120 Hz | Arrow key → highlight and inspection strip ([Emoji](../plugins/EMOJI-PICKER.md#performance), [GIF](../plugins/GIF-PICKER.md#performance)) |
@@ -414,7 +415,7 @@ Fixture · Needs: [UI-107](#ui-107) · Sources: [activation](../PALETTE.md#fast-
 ### UI-109: Explain empty, failed and blocked searches
 Fixture · Needs: [UI-108](#ui-108) · Gate G2, G8 · Sources: [states](../../design/dwight-ui-design.md#61-palette-states), [feedback](../PALETTE.md#focus-recovery-and-accessibility)
 
-- **Scope:** Add searching, initial indexing, no matches, timeout, permission denied and retrying states. Render only recovery buttons and fallback rows supplied by the host.
+- **Scope:** Add searching, initial catalog indexing, no matches, timeout, permission denied and retrying states. Render only recovery buttons and fallback rows supplied by the host.
 - **Not here:** Automatic retries, alternate searches or opening system settings directly.
 - **Outcome:** Users can tell “nothing found” from “the search failed” and recover in place.
 - **Done when:** The draft stays editable. Retry runs only while Retry has focus. A failed prefix stays with its command. An error is never shown as an empty list.
@@ -507,7 +508,7 @@ Fixture · Needs: [UI-109](#ui-109) · Sources: [opening](../PALETTE.md#opening-
 - **Scope:** Ask the user to press the shortcut. Show waiting, received, Spotlight conflict, input-source conflict and registration failure. Offer Retry, Change shortcut and Skip, plus a key-capture field.
 - **Not here:** Registering keys or changing System Settings.
 - **Outcome:** A new user knows whether `⌘Space` actually reaches Dwight.
-- **Done when:** Registration alone never means success. Skip explains manual opening from the menu bar. Guidance says to keep Spotlight indexing enabled. Conflicting Dwight bindings are rejected.
+- **Done when:** Registration alone never means success. Skip explains manual opening from the menu bar. Shortcut setup leaves indexing settings unchanged. Conflicting Dwight bindings are rejected.
 - **Review:** Walk `setup/*`, including a changed shortcut and Skip.
 - **Screens:** Waiting, both conflicts, capture, success and skipped.
 - **Clip:** Conflict, Retry, delivered shortcut, success.
@@ -733,7 +734,7 @@ Fixture · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-
 ### UI-306: Explain commands and exclusive prefixes
 Fixture · Needs: [UI-109](#ui-109), [UI-301](#ui-301) · Sources: [routes](../SEARCH.md#routing-a-query), [scheduling](../SEARCH.md#scheduling-a-command)
 
-- **Scope:** Render command results and the supplied command name for `fs `. Show needs-more-text, disabled, denied, timeout and no-match states.
+- **Scope:** Render command results and the supplied command name for `fs `. Show needs-more-text, disabled, denied, timeout and no-match states. Offer Refresh for limited coverage and Retry or setup guidance on tool failure.
 - **Not here:** Parsing prefixes, trying another provider or showing example-prefix chips.
 - **Outcome:** Users know which command received their text and why it has no results.
 - **Done when:** `fs` can show catalog rows. `fs ` shows File Search guidance. `fs 2+2` stays with files. A blocked prefix never displays catalog results.
@@ -883,16 +884,16 @@ Fixture · Needs: [UI-302](#ui-302) · Sources: [streaming focus](../PALETTE.md#
 <a name="ui-410"></a>
 
 ### UI-410: Build File Search views
-Fixture · Needs: [UI-306](#ui-306), [UI-407](#ui-407), [UI-408](#ui-408), [UI-409](#ui-409) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files), [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [index state](../../design/dwight-ui-design.md#62-feature-states)
+Fixture · Needs: [UI-306](#ui-306), [UI-407](#ui-407), [UI-408](#ui-408), [UI-409](#ui-409) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files), [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [coverage](../../design/dwight-ui-design.md#62-feature-states)
 
-- **Scope:** Combine filename, content and folder views. Add the six specified filters, separate content toggle, partial results, indexing and access-denied states.
+- **Scope:** Combine filename, content and folder views. Show supported filters, a separate content toggle, partial results, tool availability and access-denied states.
 - **Not here:** Searching, file operations or directory traversal.
 - **Outcome:** Users can search names or contents and inspect the right match.
-- **Done when:** Filename misses never start content search. Losing read access keeps permitted names. Folder results contain only supplied folders. The prior index stays usable during rebuild.
-- **Review:** Open `files/names`, `files/content`, `files/folders`, `files/rebuild` and `files/denied`.
+- **Done when:** Filename misses never start content search. Losing read access keeps permitted names. Folder results contain only supplied folders. Offer Refresh for partial listings, even with zero rows. Reserve “no matches” for completed searches.
+- **Review:** Open `files/names`, `files/content`, `files/folders`, `files/limited`, `files/unavailable` and `files/denied`.
 - **Screens:** Each scene at wide and narrow widths.
 - **Clip:** Search a name, inspect plain text, turn on content, receive a partial result and recover.
-- **Perf:** UI share of the [filename target](../PERFORMANCE.md#latency-and-resource-targets) and `PREVIEW`.
+- **Perf:** UI share of `FILENAME` and `PREVIEW`.
 - **Test:** *Functional:* follow one file through all modes. *Automated:* intent log; expect no automatic content request. *Manual:* `A11Y`; expect filter, count and partial status.
 
 <a name="ui-411"></a>
@@ -943,14 +944,14 @@ Fixture · Needs: [UI-210](#ui-210), [UI-410](#ui-410) · Gate G13 · Sources: [
 <a name="ui-419"></a>
 
 ### UI-419: Choose searchable folders
-Fixture · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [index backends](../plugins/FILE-SEARCH.md#existing-os-indexes), [data access](../plugins/FILE-SEARCH.md#what-runs-where), [settings](../CONFIGURATION.md#settings-and-local-data)
+Fixture · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [system providers](../plugins/FILE-SEARCH.md#system-search-providers), [data access](../plugins/FILE-SEARCH.md#what-runs-where), [settings](../CONFIGURATION.md#settings-and-local-data)
 
-- **Scope:** Build approved views for searchable roots, exclusions and index backend. Before selecting a system index, explain which local service receives search terms. Show denied folders and incomplete coverage.
-- **Not here:** Requesting OS access directly, indexing or granting MCP access.
-- **Outcome:** Users choose what Dwight can search and which service sees their terms.
-- **Done when:** Nothing outside a chosen root is implied. Cancelling a backend change keeps the old one. Name and content access read as separate permissions.
-- **Review:** Add a demo root, exclude a folder, review the system backend, cancel, then remove the root.
-- **Screens:** No roots, one root, backend disclosure, denied folder and partial coverage.
+- **Scope:** Build approved views for searchable roots and exclusions. Name the tools used for discovery and content search before approval. Show denied folders and incomplete coverage.
+- **Not here:** Requesting OS access directly, running tools or granting MCP access.
+- **Outcome:** Users choose searchable roots and know that `fd` lists names, Nucleo matches them and only explicit content queries send terms to `rg`.
+- **Done when:** Nothing outside a chosen root is implied. Cancelling approval sends no terms. Name and content access read as separate permissions.
+- **Review:** Add a demo root, exclude a folder, review the tools, cancel, then remove the root.
+- **Screens:** No roots, one root, tool disclosure, denied folder and partial coverage.
 - **Clip:** The review steps, ending with no searchable folders.
 - **Perf:** `REST` after each change.
 - **Test:** *Functional:* compare each intent with the visible choice. *Automated:* cancel and failure cases; expect the previous setting kept. *Manual:* `A11Y`; expect folder, access and removal control read together.
@@ -992,7 +993,7 @@ Host · Needs: [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110), [CORE-00
 ### UI-154: Package the signed macOS app
 Host · Needs: [UI-115](#ui-115), [UI-116](#ui-116), [UI-150](#ui-150) · External: signing identity · Sources: [startup](../ARCHITECTURE.md#startup-and-recovery), [assets](../../design/dwight-ui-design.md#11-app-identity--placement)
 
-- **Scope:** Build `Dwight.app` with its icon, font licenses, menu-bar item, login item and single-instance reopen. Use native bundle activation.
+- **Scope:** Build `Dwight.app` with its icon, font licenses, menu-bar item, login item and single-instance reopen. Use native bundle activation. Bundle pinned [File Search helpers](../plugins/FILE-SEARCH.md#macos-picker) `fd` and `rg` with their licenses. Sign both before signing the app.
 - **Not here:** Updates, notarized distribution or the control socket.
 - **Outcome:** The user can install, reopen, start at login and quit one app.
 - **Done when:** Finder, menu and login launches reach one process. Quit unregisters the shortcut. Login can be enabled and disabled.
@@ -1000,7 +1001,7 @@ Host · Needs: [UI-115](#ui-115), [UI-116](#ui-116), [UI-150](#ui-150) · Extern
 - **Screens:** Finder and Dock icons, menu and login setting.
 - **Clip:** Launch twice, open from the menu, quit and relaunch.
 - **Perf:** Record cold launch and idle memory; no target is set for either.
-- **Test:** *Functional:* inspect processes after each launch; expect one owner. *Automated:* verify bundle contents and signature; expect both fonts' licenses. *Manual:* log out and in with login on, then off.
+- **Test:** *Functional:* inspect processes after each launch; expect one owner. *Automated:* verify app and helper signatures, pinned versions, bundle paths and font and helper licenses. *Manual:* log out and in with login on, then off.
 
 <a name="ui-155"></a>
 
@@ -1065,47 +1066,47 @@ Host · Needs: [UI-151](#ui-151), [UI-202](#ui-202), [APP-003](engine-tasks.md#a
 <a name="ui-453"></a>
 
 ### UI-453: Connect explicit filename search
-Host · Needs: [UI-151](#ui-151), [UI-306](#ui-306), [FS-006](engine-tasks.md#fs-006) · Sources: [routing](../SEARCH.md#routing-a-query)
+Host · Needs: [UI-151](#ui-151), [UI-154](#ui-154), [UI-306](#ui-306), [FS-006](engine-tasks.md#fs-006) · Sources: [routing](../SEARCH.md#routing-a-query), [picker](../plugins/FILE-SEARCH.md#macos-picker)
 
-- **Scope:** Register File Search with the bridge. Use a disposable permitted root and the portable name snapshot.
+- **Scope:** Register File Search with the bridge. Connect `fs ` and Refresh to the Nucleo picker fed by bundled `fd` over a disposable, approved root.
 - **Not here:** Persistent settings, content reads, previews or file actions.
 - **Outcome:** A user can invoke filename search directly and return to app or command matches.
-- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc`. A late page cannot replace `term`.
-- **Review:** Type `abc`, pause, type `fs abc`, then change to `term` before completion.
+- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc` to the plugin. Freeze published order until edit or Refresh. Withdraw revoked rows immediately. A late page cannot replace `term`.
+- **Review:** Type `abc`, pause, type `fs re` through `fs readme` while names arrive, refresh, then switch to `term` before completion.
 - **Screens:** Catalog miss, minimum input, result and timeout.
 - **Clip:** Show the sequence with backend call counts.
-- **Perf:** Measure edit to first presented filename over 100,000 paths; target P95 < 50 ms.
-- **Test:** *Functional:* inspect provider order. *Automated:* assert no reads on a miss or pause and no second provider. *Manual:* verify keyboard and VoiceOver guidance.
+- **Perf:** Trace the 50 ms `fs ` deadline including queueing, timeouts and child starts per request. Separate first use from warm edits.
+- **Test:** *Functional:* inspect provider order. *Automated:* zero starts on title highlight, catalog miss or pause, one `fd` across eligible edits, one more on Refresh, zero `rg`. Dismiss and check cleanup. *Manual:* verify keyboard and VoiceOver guidance.
 
 <a name="ui-454"></a>
 
-### UI-454: Connect searchable roots and index status
-Host · Needs: [UI-453](#ui-453), [UI-419](#ui-419), [UI-251](#ui-251), [FS-004](engine-tasks.md#fs-004), [FS-005](engine-tasks.md#fs-005) · Sources: [refresh](../plugins/FILE-SEARCH.md#keep-results-current)
+### UI-454: Connect searchable roots and tool status
+Host · Needs: [UI-453](#ui-453), [UI-419](#ui-419), [UI-251](#ui-251) · Sources: [refresh](../plugins/FILE-SEARCH.md#keep-results-current)
 
-- **Scope:** Connect root selection, exclusions, rebuild progress and revocation to the portable index.
-- **Not here:** System index qualification or file contents.
+- **Scope:** Connect root selection, tool approval, exclusions and revocation to File Search.
+- **Not here:** Changing OS settings or reading file contents.
 - **Outcome:** The user controls which folders are searchable across restarts.
-- **Done when:** Removed roots disappear immediately. Indexing, empty and failed states remain distinct.
-- **Review:** Add two roots, restart, exclude a folder and remove one root during a rebuild.
-- **Screens:** Indexing, warm restart and a denied root.
+- **Done when:** A root, grant or exclusion change invalidates the affected picker and immediately withdraws affected results and bindings. Limited coverage, empty and failed states remain distinct.
+- **Review:** Add two roots, restart, exclude a folder and remove one root during a query.
+- **Screens:** Missing tool, limited coverage and a denied root.
 - **Clip:** Remove a root with a matching row highlighted.
-- **Perf:** Measure startup to first verified page and time to reconciliation.
-- **Test:** *Functional:* compare visible roots after restart. *Automated:* inject a late generation. *Manual:* revoke access and verify no stale names remain.
+- **Perf:** Measure time to first verified page after restart and cancellation delay.
+- **Test:** *Functional:* compare visible roots after restart. *Automated:* inject a late page. *Manual:* revoke access and verify no stale names remain.
 
 <a name="ui-455"></a>
 
 ### UI-455: Connect dedicated file queries
 Host · Needs: [UI-453](#ui-453), [UI-410](#ui-410), [FS-007](engine-tasks.md#fs-007), [FS-008](engine-tasks.md#fs-008) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files)
 
-- **Scope:** Connect mode changes, filters, partial results and paging to the linked plugin.
+- **Scope:** Connect mode changes, supported filters, Refresh, partial results and optional paging. Use bundled `rg` only in explicit content mode.
 - **Not here:** Directory traversal, preview reads or saved root settings.
 - **Outcome:** Users can narrow names or explicitly look inside files.
-- **Done when:** Each command opens the right mode. A name miss starts no content scan. A changed filter retires the cursor.
-- **Review:** Search folders, page twice, switch to content and revoke read access.
-- **Screens:** Folder matches, partial scan and denied content search.
+- **Done when:** Each command opens the right mode. Name edits reuse the picker. A miss starts no content query. Refresh replaces the listing. Page only with a valid cursor.
+- **Review:** Search folders, refresh a limited listing, switch to content, edit mid-search and revoke read access.
+- **Screens:** Folder matches, partial results and denied content search.
 - **Clip:** Switch modes while the previous page is in flight.
-- **Perf:** Compare first and subsequent page times. Count content reads before opt-in.
-- **Test:** *Functional:* compare all filters to a disposable tree. *Automated:* reject late pages. *Manual:* verify keyboard recovery from a denied scan.
+- **Perf:** Measure `FILENAME`, subsequent pages where supported and `rg` separately.
+- **Test:** *Functional:* compare supported filters to a disposable tree. *Automated:* reject stale pages and cursors; check child cleanup on mode change, cancellation and revocation. *Manual:* verify keyboard recovery from a denied content query.
 
 <a name="ui-456"></a>
 
@@ -1124,18 +1125,18 @@ Host · Needs: [UI-453](#ui-453), [UI-412](#ui-412), [UI-407](#ui-407), [UI-202]
 
 <a name="ui-450"></a>
 
-### UI-450: Qualify portable File Search under load
-Host · Needs: [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-154](#ui-154) · Sources: [integration checks](../ROADMAP.md#integration-checks), [load cases](../PERFORMANCE.md#responsiveness-under-load)
+### UI-450: Qualify macOS File Search under load
+Host · Needs: [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-155](#ui-155) · Sources: [integration checks](../ROADMAP.md#integration-checks), [load cases](../PERFORMANCE.md#responsiveness-under-load), [file benchmarks](../plugins/FILE-SEARCH.md#performance)
 
-- **Scope:** Run the dedicated file views against the portable backend on disposable roots. Verify browsing, preview, permission loss and rescan behavior.
-- **Not here:** File Manager, mutations, optional renderers or backend fixes.
+- **Scope:** Qualify the signed app and both helpers on disposable roots with known early and late hits. Record tool versions, fixture size, coverage, permission attribution and failures.
+- **Not here:** Packaging, File Manager, mutations, optional renderers or backend fixes.
 - **Outcome:** Users can search, browse, preview and open the exact file.
 - **Done when:** All three commands work independently. Revoke a root and lose its names and previews. Deny only content access and keep name search.
-- **Review:** Search by name, inspect, browse, switch to content search and repeat during a rescan.
-- **Screens:** Rescan, denied access, partial content matches and verified preview.
+- **Review:** With Spotlight disabled, search by name, inspect, browse, switch to ripgrep and cancel. Check process cleanup.
+- **Screens:** Missing helper, denied access, partial content matches and verified preview.
 - **Clip:** Select a file, move to another, receive the old preview late, then open the current result.
-- **Perf:** Filename target, 1,000-entry folder target and `PREVIEW` with and without a 100,000-path rescan.
-- **Test:** *Functional:* check the opened target. *Automated:* deliver stale pages and preview replies. *Manual:* repeat on protected folders and verify no private names after revocation.
+- **Perf:** Separate `fd` startup, first paths, full listing, peak memory, Nucleo matching, verification, warm `FILENAME` and `rg`. Report the 1,000-entry folder target, `PREVIEW`, cancellation delay and local input and launch during a stall.
+- **Test:** *Functional:* check the opened target. *Automated:* inject stale replies, caps and tool loss. Count missing expected hits separately from partial pages and timeouts. *Manual:* test protected folders, exclusions and revocation; verify no private results or surviving children.
 
 <a name="ui-451"></a>
 
@@ -1155,7 +1156,7 @@ Host · Needs: [UI-150](#ui-150), [UI-456](#ui-456) · Sources: [resize checks](
 <a name="ui-452"></a>
 
 ### UI-452: Connect reviewed file changes
-Host · Needs: [UI-453](#ui-453), [UI-413](#ui-413), [FS-012](engine-tasks.md#fs-012) · Gate G13 · Sources: [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file)
+Host · Needs: [UI-456](#ui-456), [UI-413](#ui-413), [FS-012](engine-tasks.md#fs-012) · Gate G13 · Sources: [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file)
 
 - **Scope:** Wire the rename and trash dialogs to the reviewed single-file operation. Use disposable files only.
 - **Not here:** Batch changes, File Manager or permanent deletion.
@@ -2000,7 +2001,7 @@ Use this table to find the work for a requirement. A review should fail if a spe
 | Command rows, plugin trust and Hello | [Host requirements](../PLUGINS.md#host-requirements), [Hello](../plugins/HELLO.md) | [UI-306](#ui-306), [UI-307](#ui-307), [UI-350](#ui-350) |
 | Filters, sections, accessories and paging | [View model](../PLUGINS.md#view-model) | [UI-302](#ui-302), [UI-303](#ui-303), [UI-408](#ui-408), [UI-409](#ui-409) |
 | Lazy previews, code, media, Markdown and metadata | [Preview](../PALETTE.md#preview), [files](../plugins/FILE-SEARCH.md#inspect-a-match) | [UI-402](#ui-402), [UI-403](#ui-403), [UI-404](#ui-404), [UI-405](#ui-405), [UI-406](#ui-406) |
-| File Search and index states | [File Search](../plugins/FILE-SEARCH.md) | [UI-410](#ui-410), [UI-413](#ui-413), [UI-419](#ui-419), [UI-453](#ui-453), [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-450](#ui-450), [UI-452](#ui-452) |
+| File Search and tool states | [File Search](../plugins/FILE-SEARCH.md) | [UI-154](#ui-154), [UI-410](#ui-410), [UI-413](#ui-413), [UI-419](#ui-419), [UI-453](#ui-453), [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-450](#ui-450), [UI-452](#ui-452) |
 | File Manager tabs, marks, plans and reports | [File Manager](../plugins/FILE-MANAGER.md) | [UI-412](#ui-412), [UI-414](#ui-414), [UI-415](#ui-415), [UI-416](#ui-416), [UI-417](#ui-417) |
 | App detail, duplicate apps and process actions | [App Launcher](../plugins/APP-LAUNCHER.md) | [UI-102](#ui-102), [UI-202](#ui-202), [UI-418](#ui-418) |
 | Calculator history and breakdown | [Review](../plugins/CALCULATOR.md#review-a-calculation) | [UI-309](#ui-309), [UI-418](#ui-418) |

@@ -14,7 +14,7 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 | `search file` | Core catalog lookup | **Search Files**, **Search File Contents** |
 | `directory` | Core catalog keyword lookup | **Search Folders** |
 | Select **Search Folders** and type `abc` | File Search in a dedicated view | Matching folders |
-| `fs abc` | File Search receives `abc` | Only matching names from the authorized index |
+| `fs abc` | File Search matches `abc` using its platform tools | Verified name matches in provider order |
 | `fs 2+2` | File Search receives `2+2` literally | Matching names, even though the argument looks like arithmetic |
 | `12` | Core catalog lookup | Matching apps and commands |
 | `12 +` or `12+` | Calculator receives the whole input | “Calculator · Enter a number to add” |
@@ -27,7 +27,7 @@ The [current objective](ROADMAP.md#current-objective) includes app rows and all 
 
 `@core/root-search` uses one [command registry](CORE-DATA-MODEL.md#command-registration) and one in-memory catalog. The registry reserves prefixes. The catalog indexes enabled commands and their permitted items by stable ID:
 
-- **Static discovery:** Index titles, aliases and keywords from manifests without starting native plugins. [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only command metadata. File Search keeps its [filename index](plugins/FILE-SEARCH.md#persistent-filename-index) private.
+- **Static discovery:** Index titles, aliases and keywords from manifests without starting native plugins. [File Manager](plugins/FILE-MANAGER.md), [GIF Picker](plugins/GIF-PICKER.md) and [File Search](plugins/FILE-SEARCH.md) contribute only command metadata.
 - **Published items:** Approved linked sources [replace their own rows atomically](CORE-DATA-MODEL.md#app-catalog) via [`PublishCatalog`](PLUGINS.md#typed-host-operations), independently of typing. App Launcher publishes installations. Never index `query` replies, previews or submitted text.
 - **Desktop metadata:** For Snippets and Quicklinks the host restricts the same operation to opted-in IDs, titles and keywords, visible only on desktop. Replace at startup and after saved changes. Withdraw immediately on opt-out or disable. Exclude templates, bodies and field values.
 
@@ -59,7 +59,7 @@ When the catalog has no strong match, the core may offer a local **Search Files 
 
 Use the [scheduling benchmarks](PERFORMANCE.md#scheduling-decisions) to choose where to run `nucleo-matcher`.
 
-For larger catalogs and 100,000 indexed paths in File Search, score candidates once, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
+For larger catalogs, score candidates once, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
 
 ### Learning from selections
 
@@ -99,9 +99,9 @@ Search by name, browse a directory or opt into content search.
 - **Default Layout:** `preview` (Telescope 2-pane)
 - **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
-- **Engine:** File Search owns a [persistent filename index](plugins/FILE-SEARCH.md#persistent-filename-index), watches for changes and ranks matches. It can optionally query [existing OS indexes](plugins/FILE-SEARCH.md#existing-os-indexes). The core receives only bounded pages of permitted results.
-- **Modes & Filters:** Filename fuzzy mode (default), Path/Directory traversal mode (triggered by typing `~/`, `/`, or switching to `miller`), Content grep mode; [filter menu](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
-- **Root Search Integration:** Index [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` triggers a filename query only, minimum two graphemes, up to 20 ranked names in 50 ms. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
+- **Engine:** The plugin uses [platform-specific search tools](plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once for the active picker. Nucleo matches names on each edit. Only explicit content search starts ripgrep. The core receives bounded, verified results. Keep direct browsing available if a tool fails.
+- **Modes & Filters:** Filename search by default, explicit content search where supported, and directory browsing via `~/`, `/` or `miller`. Show supported [filters](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
+- **Root Search Integration:** Register [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` triggers a filename query only, minimum two graphemes, up to 20 names with a 50 ms deadline. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
 
@@ -109,10 +109,7 @@ Search by name, browse a directory or opt into content search.
 
 ### Rebuilding an index
 
-Each query reads one permitted snapshot per source. Keep it searchable while a worker builds a replacement. Show initial indexing progress without blocking input.
-
-- **Small catalogs:** App Launcher marks a scan dirty on changes and rescans before publishing. Add incremental reconciliation only if churn delays publication or makes rescans too costly.
-- **Private filename index:** File Search reconciles a bounded queue of changes before publication. On overflow, scan failure or scope change discard the incomplete replacement and retry with backoff.
+For Dwight-managed catalogs, each query reads one permitted snapshot per source. Keep it searchable while a worker builds a replacement. Show initial indexing progress without blocking input. App Launcher marks a scan dirty on changes and rescans before publishing. Add incremental reconciliation only if churn delays publication or makes rescans too costly. File Search has no Dwight-managed index.
 
 Recheck registration and scope at atomic handoff. Drop late results and stale cursors. Even mid-scan, revocation immediately removes affected rows and cached previews and cancels uncommitted actions. Recheck targets at dispatch and [commit](CORE-DATA-MODEL.md#commit-exactly-once).
 
