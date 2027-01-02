@@ -105,7 +105,7 @@ The core enforces capabilities and policy at [real trust boundaries](core.md#rea
 
 ## Cargo workspace
 
-Proposed layout for the [current objective](roadmap.md#workspace). Only `dwight-ui` links Rune.
+Planned layout for the [current objective](roadmap.md#workspace). `dwight-sdk` and `dwight-core` exist; each other crate arrives with its first code. Only `dwight-ui` links Rune. In CI, `scripts/check-boundaries.sh` fails if the core or SDK resolves to Rune, `dwight-os` or a plugin.
 
 ```text
 dwight/

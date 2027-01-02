@@ -1,6 +1,6 @@
 # Dwight documentation
 
-**Design review.** The app, commands, manifests and APIs described here are proposals. Nothing has shipped.
+**In development.** The docs describe the intended design, most of which is not built yet. Nothing has shipped. The [PR stack](implementation/core-ui-app-launcher.md#stack-overview) lists what is being built and in which order.
 
 New here? Read [Architecture](architecture.md), then follow the component you care about. Every component and plugin doc ends with its own glossary, performance targets and tests.
 

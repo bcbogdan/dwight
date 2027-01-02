@@ -1,6 +1,6 @@
 # Roadmap
 
-[Dwight docs](README.md) · [Architecture](architecture.md) · [PR template](implementation/core-ui-app-launcher.md#pr-body-template) · Planning only
+[Dwight docs](README.md) · [Architecture](architecture.md) · [PR template](implementation/core-ui-app-launcher.md#pr-body-template) · In progress
 
 ## Current objective
 
@@ -8,11 +8,11 @@ Build a keyboard-first macOS palette with **UI, core logic, App Launcher and Fil
 
 The [implementation stack](implementation/core-ui-app-launcher.md#stack-overview) covers the core, macOS UI and App Launcher. [LAUNCH-17](implementation/core-ui-app-launcher.md#launch-17) delivers the first usable launcher. [File Search](plugin-file-search.md) remains a separate follow-up.
 
-After implementation approval, check each task’s **Base**, **Also needs** and [blocking decisions](implementation/core-ui-app-launcher.md#blocking). Follow the [shared review rules](implementation/core-ui-app-launcher.md#shared-rules).
+Before starting a task, check its **Base**, **Also needs** and [blocking decisions](implementation/core-ui-app-launcher.md#blocking). Follow the [shared review rules](implementation/core-ui-app-launcher.md#shared-rules).
 
 ### Workspace
 
-[LAUNCH-01](implementation/core-ui-app-launcher.md#launch-01) owns the shared [workspace](architecture.md#cargo-workspace), Rust `1.99.1` and headless macOS and Linux checks. [LAUNCH-02](implementation/core-ui-app-launcher.md#launch-02) pins [Rune](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher) at `43e2e37e6f8414d668d487ba6b7d4f499924f653`. Only `dwight-ui` links Rune. Both pins are proposed.
+[LAUNCH-01](implementation/core-ui-app-launcher.md#launch-01) owns the shared [workspace](architecture.md#cargo-workspace), Rust `1.99.1` and headless macOS and Linux checks. [LAUNCH-02](implementation/core-ui-app-launcher.md#launch-02) pins [Rune](https://github.com/anomalyco/rune/tree/43e2e37e6f8414d668d487ba6b7d4f499924f653/examples/launcher) at `43e2e37e6f8414d668d487ba6b7d4f499924f653`. Only `dwight-ui` links Rune. The Rune pin is proposed.
 
 Test the [Rune overlay](implementation/core-ui-app-launcher.md#launch-04) early, in parallel with the [core session](implementation/core-ui-app-launcher.md#launch-08). Before integrating File Search, package pinned, signed `fd` and `rg` with their licenses under the [macOS helper policy](plugin-file-search.md#macos-helper-policy).
 

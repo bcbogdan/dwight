@@ -7,7 +7,7 @@ Thirty-four PRs take this repository from specifications to a signed macOS launc
 - **In scope:** the shared core logic that launcher needs, the macOS palette, and [App Launcher](../plugin-app-launcher.md) discovery, launch, Reveal and running status.
 - **Out of scope:** File Search, Calculator, CLI, MCP, native plugins and everything else under [Deferred](#deferred). This is narrower than the [roadmap objective](../roadmap.md#current-objective), which also includes File Search.
 
-**First usable launcher:** [LAUNCH-17](#launch-17). **Distribution decision:** [LAUNCH-31](#launch-31). Only approval to start blocks the whole stack. [Later prerequisites](#blocking) concern signing, shortcut storage and access to 60 Hz and 120 Hz displays.
+**First usable launcher:** [LAUNCH-17](#launch-17). **Distribution decision:** [LAUNCH-31](#launch-31). Implementation is approved. [Remaining prerequisites](#blocking) concern signing, shortcut storage and access to 60 Hz and 120 Hz displays.
 
 ## Stack overview
 
@@ -141,7 +141,7 @@ Nothing is distributed before [LAUNCH-31](#launch-31), so `main` can hold an inc
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
-scripts/check-boundaries.sh   # added by LAUNCH-01
+scripts/check-boundaries.sh
 ```
 
 Tasks descended from LAUNCH-02 also compare affected scenes, as part of `cargo test -p dwight-ui`. Every UI task is completed by keyboard alone and checked at 200% text, in High Contrast and with reduced motion, once [LAUNCH-03](#launch-03) supplies them.
@@ -222,7 +222,7 @@ What could regress, how to detect it and how to revert this step safely.
 
 #### LAUNCH-01: Create the Cargo workspace and portable checks
 
-**Base:** `main` · **Also needs:** – · Blocked by [D1](#d1)
+**Base:** `main` · **Also needs:** –
 
 - **Outcome:** Anyone can clone, build and test Dwight on macOS or Linux. It comes first because every later PR relies on its checks.
 - **Specs:** [workspace](../architecture.md#cargo-workspace), [pins](../roadmap.md#workspace), [canonical IDs](../core.md#identities)
@@ -959,7 +959,6 @@ No release date or distribution channel was supplied. This plan assumes macOS fi
 
 | ID | What needs resolving | Blocks | Recommendation |
 |---|---|---|---|
-| <a name="d1"></a>D1 | The repository is in [design review](../README.md) and the roadmap waits for implementation approval. | All tasks | The maintainer confirms approval and this narrower scope. |
 | <a name="d2"></a>D2 | Signing identity, bundle ID and minimum macOS version are not specified. Rune's bundler defaults to macOS 13, which Launch at Login also needs. | [19](#launch-19), [31](#launch-31) | Choose a permanent bundle ID and Developer ID before 19. Start at macOS 13 unless there is a reason to go higher. |
 | <a name="d3"></a>D3 | Setup offers Change shortcut, but the specs never say where the choice is saved or how it interacts with `hotkey` in `config.toml`. | [27](#launch-27) | Save it in local data and never rewrite the dotfile. An explicit `hotkey` wins; setup then shows that source. |
 | <a name="d4"></a>D4 | The targets require real 60 Hz and 120 Hz displays. Presentation timestamps from Rune also need checking on this hardware. | [31](#launch-31) | Name the test Mac and displays. Leave anything unavailable unmeasured. |
