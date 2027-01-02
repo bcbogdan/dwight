@@ -1,8 +1,9 @@
 [workspace]
 resolver = "3"
 # New crates under a listed directory join by themselves. Cargo rejects a pattern that matches
-# nothing, so add "apps/*" and "plugins/*" with their first crate.
+# nothing, so add "plugins/*" with its first crate.
 members = [
+    "apps/*",
     "crates/*",
 ]
 
@@ -21,3 +22,7 @@ unsafe_code = "deny" # Crates that call native APIs allow it on the modules that
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
+
+# Line numbers in Rune's own code are not worth 2 GB of debug info per target directory.
+[profile.dev.package."*"]
+debug = false
