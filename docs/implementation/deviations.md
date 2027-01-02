@@ -26,6 +26,7 @@ No deviations.
 - **Clicks inside the panel:** Rune takes focus from the search field when a click lands on something that does not handle it. A layer behind the content handles those clicks, so typing continues. Content added later that takes focus on click, such as a button, needs `preserve_focus_on_press`.
 - **Shortcut taken:** the development build logs the reason and exits, since nothing else can open it yet. LAUNCH-18 adds another way in and must change this.
 - **Scene trees:** in a scripted overlay, Rune sometimes adds real elapsed time to the tree's `anim_t`, so two equal renders can differ there. Scene tests leave that field out and still compare everything else. A scripted scene that is mid-animation could still vary.
+- **System settings in scenes:** headless overlays start with the system's Reduce Motion, Reduce Transparency, Increase Contrast and text size; ordinary windows do not. Every overlay script first sets the defaults, because Rune's `--prefer` can only turn settings on.
 
 **Known limit**
 

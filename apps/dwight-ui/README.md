@@ -30,6 +30,8 @@ cargo run --locked -p dwight-ui --features keys-overlay -- --scene shell/field -
 
 Overlay scenes also need `--overlay --window palette`, as in `-- --overlay --window palette --scene overlay/eight-rows --snap out.png`.
 
+Unlike windows, overlays start with your Mac's accessibility settings. Add `--script apps/dwight-ui/scenes/overlay-system.json --at 0` to render with the defaults, as the tests do. A new overlay script needs the same first line.
+
 The video command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light` and `--text-scale 2`.
 
 `--scene` uses a virtual clock and bundled fonts, so the same build gives the same result on every run. Characters missing from the bundled fonts draw as boxes. Environment variables starting with `RUNE_` can change the result; the tests clear them and fix the locale.

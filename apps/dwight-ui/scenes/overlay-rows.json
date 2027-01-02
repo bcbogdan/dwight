@@ -1,4 +1,5 @@
 [
+  { "t": 0, "prefer": { "reduce_motion": false, "reduce_transparency": false, "increase_contrast": false }, "text_scale": 1 },
   { "t": 0.5, "type": "type", "text": "term", "every": 0.12 },
   { "t": 1.5, "type": "key", "name": "Down" },
   { "t": 1.52, "type": "mark", "name": "eight" },
