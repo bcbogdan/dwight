@@ -2,11 +2,11 @@
 
 [Dwight docs](../README.md) · [UI design](../../design/dwight-ui-design.md) · [Palette behavior](../PALETTE.md) · [Roadmap](../ROADMAP.md) · Planned
 
-This backlog splits `apps/dwight-ui` into **113 proposed PRs**: 86 against fixtures, 18 for host integration and 9 for Linux. Start with [UI-001](#ui-001) after implementation approval. Each task says what to build, how to prove it and what to leave for another PR.
+The [current objective](../ROADMAP.md#current-objective) covers the palette and the views needed for App Launcher and File Search. [Core and plugin tasks](engine-tasks.md) supply the real services. The [deferred UI work](#deferred-ui-work) records other ideas and their original IDs for reference.
 
 **To pick up a task:** check its **Needs** and **Gate**, read its sources, then follow the [shared rules](#rules-for-every-pr). Attach evidence using the [PR template](#pr-body-template).
 
-[Boundary](#what-the-ui-owns) · [Gates](#decisions-and-gates) · [Order](#order-and-parallel-work) · [Rules](#rules-for-every-pr) · [Foundation](#foundation) · [1a](#phase-1a-compact-launcher) · [1b](#phase-1b-actions-vim-and-settings) · [2](#phase-2-views-and-lists) · [3](#phase-3-files-and-previews) · [4](#phase-4-system-controls-and-external-requests) · [5](#phase-5-utilities) · [Linux](#linux-desktops) · [Traceability](#requirement-map) · [Preview differences](#what-not-to-copy-from-the-preview)
+[Boundary](#what-the-ui-owns) · [Gates](#decisions-and-gates) · [Parallel work](#parallel-work) · [Rules](#rules-for-every-pr) · [Foundation](#foundation) · [Launcher](#compact-launcher) · [Actions](#actions-vim-and-settings) · [Lists](#views-and-lists) · [Files](#files-and-previews) · [Host](#desktop-integration) · [Traceability](#requirement-map) · [Preview differences](#what-not-to-copy-from-the-preview)
 
 ## What the UI owns
 
@@ -29,7 +29,7 @@ flowchart LR
     P --- C[Embedded core: host tasks]
 ```
 
-Fixtures return canned replies for exact input. `120 + 18%` returns a stored `141.6`; nothing is matched, ranked or evaluated. Keep the fixture build independent of the core and plugin crates. Normalize the chosen host's updates to immutable display data in the bridge. Views should never need to know about a transport, private bindings or patch formats.
+Fixtures return canned replies for exact input. `term` returns a stored Terminal row; nothing is matched, ranked or evaluated. Keep the fixture build independent of the core and plugin crates. Normalize the chosen host's updates to immutable display data in the bridge. Views should never need to know about a transport, private bindings or patch formats.
 
 ## Decisions and gates
 
@@ -37,96 +37,41 @@ G1 applies to the whole backlog. After approval, use the defaults below for fixt
 
 | Gate | Question | Default | Blocks |
 |---|---|---|---|
-| G1 | Is implementation approved to start under the [roadmap](../ROADMAP.md#phase-0-rune-and-platform-feasibility)? | Planning only | [UI-001](#ui-001) |
+| G1 | Is implementation approved to start under the [roadmap](../ROADMAP.md#current-objective)? | Planning only | [CORE-001](engine-tasks.md#core-001) |
 | G2 | Which [snapshot fields](../CORE-DATA-MODEL.md#sessions-and-snapshots) supply match ranges, type label, action slot, shortcut, destructive and confirmation flags? | Propose fixture fields and hide unavailable actions. Keep `Message` inert. Bind explicit recovery choices separately. | [UI-151](#ui-151) |
 | G3 | Where does macOS text scale come from? The pinned Rune documents sources for Windows, iOS and Linux; none was found for macOS. | Use Rune's value, with a fixture override for 100–200% | [UI-153](#ui-153) |
-| G4 | Settings, About, source setup, Plugin Manager, approvals and provider setup are [referenced](../PALETTE.md#vim-navigation) but have no screen design. | [UI-200](#ui-200) proposes one | [UI-206](#ui-206), [UI-207](#ui-207), [UI-307](#ui-307), [UI-419](#ui-419), [UI-507](#ui-507), [UI-508](#ui-508), [UI-609](#ui-609), [UI-611](#ui-611), [UI-614](#ui-614), [UI-615](#ui-615) |
+| G4 | Settings, About, source setup, Plugin Manager, approvals and provider setup are [referenced](../PALETTE.md#vim-navigation) but have no screen design. | [UI-200](#ui-200) covers desktop settings and roots; review other designs with their consumers | [UI-206](#ui-206), [UI-207](#ui-207), [UI-307](#ui-307), [UI-419](#ui-419), [UI-507](#ui-507), [UI-508](#ui-508), [UI-609](#ui-609), [UI-611](#ui-611), [UI-614](#ui-614), [UI-615](#ui-615) |
 | G5 | Do [rapid typing measurements](../PERFORMANCE.md#benchmark-protocol) justify changing [early Enter](../PALETTE.md#fast-typing-and-activation)? | Require a fresh press. Skip UI-203 unless evidence and explicit approval support changing this. | [UI-203](#ui-203) only |
 | G6 | What does a click do? Specs define hover only. The preview selects on click and runs on double-click. | Click highlights and focuses results. It never runs an item. | Pointer activation in [UI-111](#ui-111) |
 | G7 | Approve any [preview-only shortcuts](#what-not-to-copy-from-the-preview)? | Ship none | Those shortcuts only |
 | G8 | What fills an empty Root Search, and which choices follow a miss? | No rows when empty. After a miss, show only fallbacks supplied by the host. | Extra prompts only |
 | G9 | The design asks for `11 / 16` labels and monospace icon initials. The preview draws `12 / 16` headings and line icons. | Follow the design document | None |
-| G10 | How should very long answers fit? The preview adds digit grouping, which conflicts with the [number format](../plugins/CALCULATOR.md#phase-1a-arithmetic). | Wrap the exact text. Never group or shorten it. | None |
+| G10 | How should very long answers fit? The preview adds digit grouping, which conflicts with the [number format](../plugins/CALCULATOR.md#arithmetic). | Wrap the exact text. Never group or shorten it. | None |
 | G11 | Should shrinking wait, or stop at a minimum height? The preview uses delays and floors absent from the design. | Spring straight to the content height | None |
 | G12 | Which syntax highlighter, PDF renderer and image limits? | Plain text and metadata | [UI-403](#ui-403), [UI-406](#ui-406) |
 | G13 | Sliders, forms, widget, chat, calendar and emoji controls have [open contracts](../PLUGINS.md#view-model). | Build with fixture shapes | The matching host task |
 | G14 | Which GIF provider, if any, passes the [admission gate](../plugins/GIF-PICKER.md#search-online-deliberately)? | Local GIFs only | [UI-609](#ui-609) |
 
-## Order and parallel work
+## Parallel work
 
-**Waves** show technical dependencies, not release dates. Each task's **Needs** line is authoritative. Unrelated stacks can proceed in parallel. External dependencies and gates can hold a task longer. The signed [Phase 0 check](#ui-010) must pass before committing to Phase 1a. Ship macOS first; qualify each Linux desktop separately.
+The **Needs** line on each task lists the required PRs. Numbers are identifiers only. **Fixture** tasks use a scripted host. **Host** tasks exercise the desktop, the core bridge or both. A screen reader, IME or signing identity may still require a real machine.
 
-| Wave | Tasks |
-|---|---|
-| 1 | [UI-001](#ui-001) |
-| 2 | [UI-002](#ui-002), [UI-004](#ui-004) |
-| 3 | [UI-003](#ui-003) |
-| 4 | [UI-005](#ui-005), [UI-009](#ui-009), [UI-116](#ui-116) |
-| 5 | [UI-006](#ui-006), [UI-007](#ui-007), [UI-010](#ui-010) |
-| 6 | [UI-008](#ui-008), [UI-101](#ui-101), [UI-102](#ui-102) |
-| 7 | [UI-103](#ui-103), [UI-105](#ui-105) |
-| 8 | [UI-104](#ui-104), [UI-111](#ui-111) |
-| 9 | [UI-106](#ui-106), [UI-107](#ui-107), [UI-204](#ui-204) |
-| 10 | [UI-108](#ui-108), [UI-110](#ui-110), [UI-112](#ui-112), [UI-208](#ui-208) |
-| 11 | [UI-109](#ui-109), [UI-113](#ui-113), [UI-150](#ui-150), [UI-201](#ui-201), [UI-203](#ui-203), [UI-205](#ui-205), [UI-301](#ui-301), [UI-701](#ui-701) |
-| 12 | [UI-114](#ui-114), [UI-115](#ui-115), [UI-151](#ui-151), [UI-202](#ui-202), [UI-210](#ui-210), [UI-302](#ui-302), [UI-306](#ui-306), [UI-601](#ui-601), [UI-704](#ui-704) |
-| 13 | [UI-152](#ui-152), [UI-154](#ui-154), [UI-200](#ui-200), [UI-209](#ui-209), [UI-252](#ui-252), [UI-303](#ui-303), [UI-304](#ui-304), [UI-305](#ui-305), [UI-309](#ui-309), [UI-408](#ui-408), [UI-409](#ui-409), [UI-501](#ui-501), [UI-502](#ui-502), [UI-505](#ui-505), [UI-506](#ui-506), [UI-603](#ui-603), [UI-612](#ui-612), [UI-702](#ui-702), [UI-703](#ui-703) |
-| 14 | [UI-153](#ui-153), [UI-206](#ui-206), [UI-250](#ui-250), [UI-401](#ui-401), [UI-503](#ui-503), [UI-504](#ui-504), [UI-602](#ui-602), [UI-606](#ui-606), [UI-613](#ui-613), [UI-705](#ui-705), [UI-706](#ui-706) |
-| 15 | [UI-207](#ui-207), [UI-307](#ui-307), [UI-402](#ui-402), [UI-418](#ui-418), [UI-419](#ui-419), [UI-507](#ui-507), [UI-508](#ui-508), [UI-550](#ui-550), [UI-607](#ui-607), [UI-614](#ui-614), [UI-615](#ui-615), [UI-650](#ui-650), [UI-707](#ui-707), [UI-708](#ui-708), [UI-709](#ui-709) |
-| 16 | [UI-251](#ui-251), [UI-350](#ui-350), [UI-403](#ui-403), [UI-404](#ui-404), [UI-405](#ui-405), [UI-407](#ui-407), [UI-411](#ui-411), [UI-604](#ui-604), [UI-610](#ui-610), [UI-654](#ui-654) |
-| 17 | [UI-406](#ui-406), [UI-410](#ui-410), [UI-412](#ui-412), [UI-605](#ui-605), [UI-608](#ui-608), [UI-611](#ui-611) |
-| 18 | [UI-413](#ui-413), [UI-414](#ui-414), [UI-417](#ui-417), [UI-451](#ui-451), [UI-609](#ui-609), [UI-651](#ui-651), [UI-652](#ui-652), [UI-653](#ui-653) |
-| 19 | [UI-415](#ui-415) |
-| 20 | [UI-416](#ui-416) |
-| 21 | [UI-450](#ui-450) |
+- After [CORE-001](engine-tasks.md#core-001), start [UI-001](#ui-001) independently of the SDK. Build input and rows separately after [UI-007](#ui-007).
+- Exercise signed window behavior in [UI-010](#ui-010) with fixtures. The bridge in [UI-151](#ui-151) can proceed independently on Linux or macOS with fake adapters.
+- Connect [app launch](#ui-155) and [filename search](#ui-453) independently. Neither needs the other plugin. Add [Reveal](#ui-252), [live settings](#ui-251), [file browsing](#ui-450) and [reviewed mutations](#ui-452) as their own prerequisites land.
+- Review preview formats independently after [UI-402](#ui-402). Keep plain text and metadata available while optional renderers await qualification.
 
-```mermaid
-flowchart TD
-    F[Foundation] --> A[1a compact]
-    A --> H1[1a macOS host]
-    A --> B[1b actions, Vim, settings]
-    A --> L[2 views and list]
-    B --> L
-    B --> S
-    B --> X
-    L --> P[3 files and previews]
-    L --> S[4 system controls]
-    P --> U[5 utilities]
-    A --> X[Linux windows]
-    H1 --> X
-```
-
-**Good parallel splits**
-
-- After [UI-007](#ui-007): one person on input and focus ([UI-101](#ui-101), [UI-103](#ui-103)), another on rows ([UI-102](#ui-102), [UI-105](#ui-105)).
-- After [UI-108](#ui-108): 1b actions, view navigation and the macOS host can proceed separately.
-- After [UI-402](#ui-402): each preview format is independent.
-- Forms, agenda and grid do not depend on each other.
-- [UI-200](#ui-200) can start as soon as compact accessibility lands, so settings design does not hold up features.
-- Wayland and X11 use separate tasks and separate evidence.
-
-| Handoff | Ready when | Evidence to hand over |
-|---|---|---|
-| Fixture compact launcher | [UI-114](#ui-114) merged | Scene list, image set, accessibility tree, known gaps |
-| macOS 1a | [UI-153](#ui-153) merged | [Launch matrix](../ROADMAP.md#macos-launch-matrix) on a signed build, with failures |
-| macOS 1b | [UI-250](#ui-250), [UI-251](#ui-251), [UI-252](#ui-252) merged; G5 resolved | Paste and Accessibility permission results, live settings and Reveal |
-| Plugin-ready lists | [UI-350](#ui-350) merged | Hello through the real host |
-| Files | [UI-450](#ui-450) and [UI-451](#ui-451) merged | Load cases, resize measurements |
-| System controls | [UI-550](#ui-550) merged | Recording adapters first, then harmless real controls |
-| Utilities | Each UI-65x separately | That feature's own acceptance cases |
-| Linux | [UI-707](#ui-707), [UI-708](#ui-708), [UI-709](#ui-709) separately | One report per desktop. A headless build qualifies none of them. |
-
-Only tasks marked **host** and the Linux desktop tasks need the core, plugins or OS adapters. Everything else merges against fixtures, though some manual checks still need a real screen reader or IME. Windows is a [future target](../ARCHITECTURE.md#platform-support) and has no tasks here. CLI, MCP transport, ranking, indexing and plugin logic belong to other backlogs.
+Run [macOS launch checks](../ROADMAP.md#macos-launch-matrix) for the capabilities a PR adds. Keep [Linux desktop checks](#linux-desktops) separate from portable CI.
 
 ## Rules for every PR
 
 **Size and branch.** One task, one PR. For example, use `ui-101-search-field` for UI-101. Target `main` or the immediately preceding unmerged PR. When prerequisites live on different branches, wait for the other branches to land before stacking. Link each prerequisite and show only the task's diff. Retarget and repeat the checks after the base merges. Split work that exceeds one sitting of review and give each part an unused ID.
 
-**Code.** Keep Rune types out of the port. Send intents, never policy decisions. Add a port field with its first user. Pass time through an injected clock. Follow the [Rune pin](../ROADMAP.md#phase-0-rune-and-platform-feasibility); record the cost of any fork or workaround.
+**Code.** Keep Rune types out of the port. Send intents, never policy decisions. Add a port field with its first user. Pass time through an injected clock. Follow the [Rune pin](../ROADMAP.md#workspace); record the cost of any fork or workaround.
 
 ### Fixtures
 
-[UI-003](#ui-003) proposes these commands. Verify the flags against the pinned Rune tooling when building the harness. Use `port/term` first; add `calc/answer` in [UI-106](#ui-106).
+[UI-003](#ui-003) proposes these commands. Verify the flags against the pinned Rune tooling when building the harness. Use `port/term` first; add `files/names` in [UI-410](#ui-410).
 
 ```sh
 cargo run -p dwight-ui -- --list-scenes
@@ -172,14 +117,14 @@ With fixtures, report the **UI share** and compare it with the base branch. It c
 
 ````markdown
 ## Summary
-**Task:** UI-___ · **Base:** `branch` (PR #___) · **Next in stack:** UI-___
+**Task:** <task ID> · **Base:** `branch` (PR #___) · **Next in stack:** <task ID>
 Why this matters to the user, in one or two sentences.
 
 ```mermaid
 %% Replace with the state, flow or tree this PR changes
 flowchart LR
-    Press[Enter on current answer] --> Intent[Send selection ID]
-    Intent --> Reply[Copy acknowledged]
+    Press[Enter on current app] --> Intent[Send selection ID]
+    Intent --> Reply[Launch submitted]
     Reply --> Close[Dismiss matching view]
 ```
 
@@ -209,11 +154,11 @@ What could regress, how to detect it and how to revert this step safely.
 
 <a name="ui-001"></a>
 
-### UI-001: Create the UI crate and CI
-Phase 0 · Needs: none · Gate G1 · Sources: [workspace](../ARCHITECTURE.md#cargo-workspace), [Phase 0](../ROADMAP.md#phase-0-rune-and-platform-feasibility)
+### UI-001: Create the UI crate and extend CI
+Fixture · Needs: [CORE-001](engine-tasks.md#core-001) · Gate G1 · Sources: [workspace](../ARCHITECTURE.md#cargo-workspace), [pins](../ROADMAP.md#workspace)
 
-- **Scope:** Create the workspace if it does not exist and add `apps/dwight-ui`. Pin Rust and Rune as the roadmap specifies. Open one plain Rune window. Add macOS and Linux CI for formatting, Clippy and tests.
-- **Not here:** Other crates, signing, tokens or palette layout. If core work lands a workspace first, add only the crate.
+- **Scope:** Add `apps/dwight-ui` to the shared workspace. Pin Rune, open one plain window and extend macOS and Linux CI to check the UI build.
+- **Not here:** Shared workspace setup, other crates, signing, tokens or palette layout.
 - **Outcome:** A developer can clone, build and see a window.
 - **Done when:** A clean checkout builds with `--locked` on both CI systems and the lockfile records the pinned Rune revision.
 - **Review:** Build from a fresh clone. Run `cargo run --locked -p dwight-ui`, close the window and relaunch.
@@ -225,10 +170,10 @@ Phase 0 · Needs: none · Gate G1 · Sources: [workspace](../ARCHITECTURE.md#car
 <a name="ui-002"></a>
 
 ### UI-002: Define the port and fixture host
-Phase 0 · Needs: [UI-001](#ui-001) · Gate G2 · Sources: [data boundary](../CORE-DATA-MODEL.md#data-boundaries), [snapshots](../CORE-DATA-MODEL.md#sessions-and-snapshots), [view model](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-001](#ui-001) · Gate G2 · Sources: [data boundary](../CORE-DATA-MODEL.md#data-boundaries), [snapshots](../CORE-DATA-MODEL.md#sessions-and-snapshots), [view model](../PLUGINS.md#view-model)
 
 - **Scope:** Open a local session synchronously. Expose query, snapshot and activate through plain Rust types. Each snapshot has a fresh request identity for its attempt and one of `Rows`, `Answer` or `Message`. Send only opaque selection identities. Deliver every settlement separately. Wire `port/term` with exact-input replies, a controlled clock, delays, reordering, failures and an intent log.
-- **Not here:** Matching, arithmetic, permission checks, or types for later phases.
+- **Not here:** Matching, arithmetic, permission checks, or unused types.
 - **Outcome:** UI work can proceed with no core, and failures can be replayed exactly.
 - **Done when:** CI rejects any Rune import in the port and any core or plugin import in a view. Check for transitive Rune dependencies in core and plugin crates as they land. A stalled source cannot delay opening. An unknown query returns the fixture's declared miss.
 - **Review:** Run `port/term` with replies in order, reversed and dropped. Read the intent log.
@@ -240,7 +185,7 @@ Phase 0 · Needs: [UI-001](#ui-001) · Gate G2 · Sources: [data boundary](../CO
 <a name="ui-003"></a>
 
 ### UI-003: Build the headless review harness
-Phase 0 · Needs: [UI-002](#ui-002) · Sources: [headless verification](../PALETTE.md#native-desktop-client), [acceptance tests](../PERFORMANCE.md#acceptance-tests)
+Fixture · Needs: [UI-002](#ui-002) · Sources: [headless verification](../PALETTE.md#native-desktop-client), [acceptance tests](../PERFORMANCE.md#acceptance-tests)
 
 - **Scope:** Register named scenes. Wire Rune's snapshot, tree, script, trace and video options. Compare PNGs and trees in `cargo test`. Save differences as CI artifacts and document how to update references.
 - **Not here:** Image comparison across operating systems, or desktop behavior.
@@ -255,7 +200,7 @@ Phase 0 · Needs: [UI-002](#ui-002) · Sources: [headless verification](../PALET
 <a name="ui-004"></a>
 
 ### UI-004: Add color tokens and contrast tests
-Phase 0 · Needs: [UI-001](#ui-001) · Sources: [tokens](../../design/dwight-ui-design.md#2-semantic-color-tokens), [pairs](../../design/dwight-ui-design.md#25-contrast-pairs), [High Contrast](../../design/dwight-ui-design.md#26-high-contrast-overrides)
+Fixture · Needs: [UI-001](#ui-001) · Sources: [tokens](../../design/dwight-ui-design.md#2-semantic-color-tokens), [pairs](../../design/dwight-ui-design.md#25-contrast-pairs), [High Contrast](../../design/dwight-ui-design.md#26-high-contrast-overrides)
 
 - **Scope:** Add every semantic color for Obsidian, Paper and both High-Contrast themes, including keycap gradients, syntax colors and stroke widths. Port the contrast test named in the design. Include a swatch sheet in the development window.
 - **Not here:** Theme switching or components. Never sample colors from the app icon.
@@ -270,7 +215,7 @@ Phase 0 · Needs: [UI-001](#ui-001) · Sources: [tokens](../../design/dwight-ui-
 <a name="ui-005"></a>
 
 ### UI-005: Bundle fonts and scale text
-Phase 0 · Needs: [UI-003](#ui-003), [UI-004](#ui-004) · Gate G3, G9 · Sources: [typography](../../design/dwight-ui-design.md#3-typography-and-text-scale)
+Fixture · Needs: [UI-003](#ui-003), [UI-004](#ui-004) · Gate G3, G9 · Sources: [typography](../../design/dwight-ui-design.md#3-typography-and-text-scale)
 
 - **Scope:** Bundle pinned Inter and JetBrains Mono with their licenses. Add the seven text styles, tabular figures, end and middle truncation, and a 100–200% scale that multiplies text and icon tiles.
 - **Not here:** Responsive columns or bundled Apple fonts.
@@ -285,7 +230,7 @@ Phase 0 · Needs: [UI-003](#ui-003), [UI-004](#ui-004) · Gate G3, G9 · Sources
 <a name="ui-006"></a>
 
 ### UI-006: Draw keycaps and platform symbols
-Phase 0 · Needs: [UI-005](#ui-005) · Sources: [keycaps](../../design/dwight-ui-design.md#23-sculpted-3d-keycap-tokens-keycapsswift-bevel-math), [platform labels](../../design/dwight-ui-design.md#7-platform-behavior)
+Fixture · Needs: [UI-005](#ui-005) · Sources: [keycaps](../../design/dwight-ui-design.md#23-sculpted-3d-keycap-tokens-keycapsswift-bevel-math), [platform labels](../../design/dwight-ui-design.md#7-platform-behavior)
 
 - **Scope:** Add ivory, obsidian and pressed keycaps with the specified bevels and clamped press spring. Draw macOS symbols as paths. Use words on Linux.
 - **Not here:** Choosing which hint appears.
@@ -300,7 +245,7 @@ Phase 0 · Needs: [UI-005](#ui-005) · Sources: [keycaps](../../design/dwight-ui
 <a name="ui-007"></a>
 
 ### UI-007: Build the window frame
-Phase 0 · Needs: [UI-005](#ui-005) · Sources: [geometry](../../design/dwight-ui-design.md#51-layout-sizes), [layouts](../PALETTE.md#layouts)
+Fixture · Needs: [UI-005](#ui-005) · Sources: [geometry](../../design/dwight-ui-design.md#51-layout-sizes), [layouts](../PALETTE.md#layouts)
 
 - **Scope:** Draw the header, body and footer with the specified minimum heights, continuous corners, rim, top highlight and shadow. Include the square opaque form.
 - **Not here:** Search editing, window placement or OS decorations.
@@ -315,7 +260,7 @@ Phase 0 · Needs: [UI-005](#ui-005) · Sources: [geometry](../../design/dwight-u
 <a name="ui-008"></a>
 
 ### UI-008: Resolve theme, contrast and motion preferences
-Phase 1a · Needs: [UI-006](#ui-006), [UI-007](#ui-007) · Gate G3 · Sources: [theme](../../design/dwight-ui-design.md#7-platform-behavior), [High Contrast](../../design/dwight-ui-design.md#26-high-contrast-overrides), [settings](../CONFIGURATION.md#example-configuration)
+Fixture · Needs: [UI-006](#ui-006), [UI-007](#ui-007) · Gate G3 · Sources: [theme](../../design/dwight-ui-design.md#7-platform-behavior), [High Contrast](../../design/dwight-ui-design.md#26-high-contrast-overrides), [settings](../CONFIGURATION.md#example-configuration)
 
 - **Scope:** Combine supplied settings with OS color scheme, increased contrast, forced colors, text scale and reduced motion. Update an open palette when they change.
 - **Not here:** Reading `config.toml` or editing settings.
@@ -330,7 +275,7 @@ Phase 1a · Needs: [UI-006](#ui-006), [UI-007](#ui-007) · Gate G3 · Sources: [
 <a name="ui-009"></a>
 
 ### UI-009: Add latency and idle measurements
-Phase 0 · Needs: [UI-003](#ui-003) · Sources: [protocol](../PERFORMANCE.md#benchmark-protocol), [targets](../PERFORMANCE.md#latency-and-resource-targets)
+Fixture · Needs: [UI-003](#ui-003) · Sources: [protocol](../PERFORMANCE.md#benchmark-protocol), [targets](../PERFORMANCE.md#latency-and-resource-targets)
 
 - **Scope:** Mark input commit, intent, update, GPU submission and presentation with one monotonic clock. Count missed frames and hidden frames. Write machine-readable samples with machine and build details.
 - **Not here:** Product telemetry, dashboards or pass claims. Never record query or result text.
@@ -345,26 +290,24 @@ Phase 0 · Needs: [UI-003](#ui-003) · Sources: [protocol](../PERFORMANCE.md#ben
 <a name="ui-010"></a>
 
 ### UI-010: Verify the signed Rune launcher on macOS
-Phase 0 host · Needs: [UI-009](#ui-009) · External: signing identity, prototype catalog, evaluator and approved OS adapters · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [measurement protocol](../PERFORMANCE.md#benchmark-protocol)
+Host · Needs: [UI-009](#ui-009) · External: signing identity, Mac and pinned launcher example · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [measurement protocol](../PERFORMANCE.md#benchmark-protocol)
 
-- **Scope:** Wire the pinned launcher example to the prototype host through the port. Capture traces and a dated feasibility report on a real Mac.
-- **Not here:** Production views, policy, implementing the catalog or arithmetic, or choosing a scheduler by assumption.
+- **Scope:** Connect the Rune launcher example to the fixture port in a signed build on macOS. Record shortcut delivery, input, dismissal and focus traces.
+- **Not here:** Production views, real plugin calls, catalog scheduling or file reads.
 - **Outcome:** Reviewers can see whether Rune delivers the shortcut, accepts immediate input and restores focus.
-- **Done when:** Record both end-to-end flows and each matrix result. Missing capabilities block 1a until a tested fallback passes. Name any untested displays or environments.
-- **Review:** From an editor, launch Terminal, reopen, type `120 +`, complete `120 + 18%`, copy and return to the editor.
-- **Screens:** First focused frame, selected installation, guidance, answer and Copy denial.
-- **Clip:** Record both flows with the shortcut and focus return visible. Repeat with a stalled source.
-- **Perf:** Compare inline versus bounded workers independently for 500-entry ranking and bounded arithmetic at 60 and 120 Hz where available. Report `OPEN`, `DISMISS`, `SUBMIT`, `PRESENT`, missed frames and early presses with pending Enter off.
-- **Test:** *Functional:* run the launch matrix with demo data. *Automated:* replay 0/5/10/25 ms Enter offsets and compare selections and answers across schedulers. *Manual:* check Spotlight conflict, IME, VoiceOver and Spaces; record failures and adapter costs.
+- **Done when:** Record each shortcut and focus result in the launch matrix. Document failures, untested displays and any workaround.
+- **Review:** Open over an editor, type `term` immediately, dismiss, resume typing, reopen and try `fs readme` with a stalled reply.
+- **Screens:** First focused frame, fixture selection, conflict and restored editor.
+- **Clip:** Both openings, showing shortcut delivery and focus return.
+- **Perf:** Record `OPEN`, `IDLE` and missed frames at 60 and 120 Hz where available. Leave real ranking comparisons to [UI-153](#ui-153).
+- **Test:** *Functional:* verify delivery after resolving conflicts. *Automated:* inject a 250 ms stall; check input arrives once. *Manual:* repeat with IME, VoiceOver and Spaces.
 
-## Phase 1a: compact launcher
-
-Phase 1a shows apps and Calculator answers in `compact`. Only the primary action exists, Vim is off and an early `Enter` needs a fresh press. [UI-101](#ui-101) to [UI-116](#ui-116) use fixtures; [UI-150](#ui-150) to [UI-154](#ui-154) need the real host.
+## Compact launcher
 
 <a name="ui-101"></a>
 
 ### UI-101: Edit search text and support IME
-Phase 1a · Needs: [UI-007](#ui-007) · Sources: [shortcuts](../PALETTE.md#keyboard-shortcuts), [focus table](../../design/dwight-ui-design.md#41-highlight-and-focus)
+Fixture · Needs: [UI-007](#ui-007) · Sources: [shortcuts](../PALETTE.md#keyboard-shortcuts), [focus table](../../design/dwight-ui-design.md#41-highlight-and-focus)
 
 - **Scope:** Add the unboxed search field, placeholder, gold caret and focus underline. Support grapheme editing, selection, clipboard shortcuts and inline IME composition. Send only committed text.
 - **Not here:** Result navigation or query timing.
@@ -379,7 +322,7 @@ Phase 1a · Needs: [UI-007](#ui-007) · Sources: [shortcuts](../PALETTE.md#keybo
 <a name="ui-102"></a>
 
 ### UI-102: Show compact result rows
-Phase 1a · Needs: [UI-007](#ui-007) · Gate G2, G9 · Sources: [compact](../PALETTE.md#compact), [sizes](../../design/dwight-ui-design.md#51-layout-sizes), [badges](../../design/dwight-ui-design.md#44-badges-and-filters)
+Fixture · Needs: [UI-007](#ui-007) · Gate G2, G9 · Sources: [compact](../PALETTE.md#compact), [sizes](../../design/dwight-ui-design.md#51-layout-sizes), [badges](../../design/dwight-ui-design.md#44-badges-and-filters)
 
 - **Scope:** Draw section headings and 40 px rows with icon tile, title, type label, running dot and aligned dividers. Show a location subtitle value when two apps share a name.
 - **Not here:** Selection, icons fetched from disk or ranking.
@@ -394,7 +337,7 @@ Phase 1a · Needs: [UI-007](#ui-007) · Gate G2, G9 · Sources: [compact](../PAL
 <a name="ui-103"></a>
 
 ### UI-103: Navigate results without losing the caret
-Phase 1a · Needs: [UI-101](#ui-101), [UI-102](#ui-102) · Sources: [dispatch order](../PALETTE.md#keyboard-shortcuts), [highlight and focus](../../design/dwight-ui-design.md#41-highlight-and-focus)
+Fixture · Needs: [UI-101](#ui-101), [UI-102](#ui-102) · Sources: [dispatch order](../PALETTE.md#keyboard-shortcuts), [highlight and focus](../../design/dwight-ui-design.md#41-highlight-and-focus)
 
 - **Scope:** Add separate highlight and focus state. Support `↑` / `↓`, `Ctrl+K` / `Ctrl+J` and `Tab` / `Shift+Tab`. Draw the rail, fill, inset ring and empty-results ring. Printable text from results returns to search.
 - **Not here:** `Enter`, Vim keys, `Home` / `End` result jumps or wrapping.
@@ -409,22 +352,22 @@ Phase 1a · Needs: [UI-101](#ui-101), [UI-102](#ui-102) · Sources: [dispatch or
 <a name="ui-104"></a>
 
 ### UI-104: Derive footer hints from context
-Phase 1a · Needs: [UI-006](#ui-006), [UI-103](#ui-103) · Sources: [ivory rule](../../design/dwight-ui-design.md#43-footer-hints-and-the-ivory-rule), [1a limits](../PALETTE.md#keyboard-shortcuts)
+Fixture · Needs: [UI-006](#ui-006), [UI-103](#ui-103) · Sources: [ivory rule](../../design/dwight-ui-design.md#43-footer-hints-and-the-ivory-rule), [keyboard shortcuts](../PALETTE.md#keyboard-shortcuts)
 
-- **Scope:** Add the left hint area and right status area. Show one ivory `↵` with the current primary action, either Open or Copy.
+- **Scope:** Add the left hint area and right status area. Show one ivory `↵` with the current primary action, such as Open.
 - **Not here:** Actions, Reveal, Paste or layout hints.
 - **Outcome:** The footer never promises something `Enter` cannot do.
 - **Done when:** Loading, empty, guidance and error states have no ivory key. An unavailable primary action is not replaced by another. Hints are not Tab stops.
-- **Review:** Move through `root/term`, `calc/answer`, `calc/hint` and `root/miss`.
-- **Screens:** Open, Copy and no-action footers.
-- **Clip:** App result to guidance to answer; the hint disappears, then becomes Copy.
+- **Review:** Move through `root/term`, `root/guidance` and `root/miss`.
+- **Screens:** Open and no-action footers.
+- **Clip:** App result to guidance and back; the hint disappears and returns.
 - **Perf:** `REST`; no extra frame beyond the state change.
 - **Test:** *Functional:* compare each hint with the supplied action. *Automated:* context table; expect at most one ivory key. *Manual:* `A11Y`; expect status changes once and no focus stop on hints.
 
 <a name="ui-105"></a>
 
 ### UI-105: Mark matched characters
-Phase 1a · Needs: [UI-102](#ui-102) · Gate G2 · Sources: [gold text](../../design/dwight-ui-design.md#22-ink-accents--semantic-status), [rendering boundary](../PALETTE.md#native-desktop-client)
+Fixture · Needs: [UI-102](#ui-102) · Gate G2 · Sources: [gold text](../../design/dwight-ui-design.md#22-ink-accents--semantic-status), [rendering boundary](../PALETTE.md#native-desktop-client)
 
 - **Scope:** Style host-supplied match ranges with `gold_text` and extra weight.
 - **Not here:** Finding matches in the UI. Show plain text when no range is supplied.
@@ -436,25 +379,10 @@ Phase 1a · Needs: [UI-102](#ui-102) · Gate G2 · Sources: [gold text](../../de
 - **Perf:** Shaping cost for 500 marked rows against [UI-102](#ui-102).
 - **Test:** *Functional:* compare styled characters with fixture ranges. *Automated:* boundary cases; expect no split grapheme or panic. *Manual:* `A11Y`; expect titles read as whole words.
 
-<a name="ui-106"></a>
-
-### UI-106: Show Calculator guidance and answers
-Phase 1a · Needs: [UI-104](#ui-104) · Gate G10 · Sources: [root behavior](../plugins/CALCULATOR.md#get-an-answer-in-root-search), [compact](../PALETTE.md#compact)
-
-- **Scope:** Render supplied guidance, answer and error states in one card. Cover the variable route (`120 +`) and literal route (`= 2^8`). Use the answer as a selectable item.
-- **Not here:** Parsing, evaluating, choosing the route or formatting a number.
-- **Outcome:** An operator gives immediate help, then a complete expression gives a copyable answer in the same place.
-- **Done when:** `120 +` shows “Enter a number to add” without selection or Copy. `120 + 18%` shows `141.6` and Copy. Division by zero replaces the old answer and offers no action.
-- **Review:** Replay `120`, `120 +`, `120 + 18%`, `12 + 3 /`, `12 / 0`, then delete back to `12`.
-- **Screens:** Catalog result, guidance, answer, focused answer, error and an answer at the 128-digit limit.
-- **Clip:** The same sequence. Focus stays in search throughout.
-- **Perf:** UI share of `SUBMIT` and `PRESENT` for guidance and answer, separately.
-- **Test:** *Functional:* displayed text equals the fixture's action value exactly. *Automated:* replay late replies; expect no old answer. *Manual:* `A11Y`; expect guidance and errors announced once, without moving focus.
-
 <a name="ui-107"></a>
 
 ### UI-107: Handle changing and stale results
-Phase 1a · Needs: [UI-104](#ui-104) · Sources: [fast typing](../PALETTE.md#fast-typing-and-activation), [states](../../design/dwight-ui-design.md#61-phase-1)
+Fixture · Needs: [UI-104](#ui-104) · Sources: [fast typing](../PALETTE.md#fast-typing-and-activation), [states](../../design/dwight-ui-design.md#61-palette-states)
 
 - **Scope:** Tie each snapshot to its query. Disable old rows at once, then delay the dimmed look and “Updating…” by 50–100 ms. Highlight the first current row. Clear a removed selection.
 - **Not here:** Activating results or deciding query routes.
@@ -469,14 +397,14 @@ Phase 1a · Needs: [UI-104](#ui-104) · Sources: [fast typing](../PALETTE.md#fas
 <a name="ui-108"></a>
 
 ### UI-108: Activate exactly the displayed item
-Phase 1a · Needs: [UI-106](#ui-106), [UI-107](#ui-107) · Sources: [activation](../PALETTE.md#fast-typing-and-activation), [dispatch](../CORE-DATA-MODEL.md#dispatch)
+Fixture · Needs: [UI-107](#ui-107) · Sources: [activation](../PALETTE.md#fast-typing-and-activation), [dispatch](../CORE-DATA-MODEL.md#dispatch)
 
 - **Scope:** On fresh `Enter` keydown, send the displayed item's identity and primary action. Ignore key repeat. Block a second action until settlement. Show typed failures and apply a matching close once.
 - **Not here:** Launching, copying, permission checks, retries or pending Enter.
 - **Outcome:** One press runs one visible choice. A failure leaves the user where they were.
-- **Done when:** Early `Enter` does nothing and needs a fresh press. `Shift+Enter` does nothing in 1a. A changed item returns an error, never its neighbor. Unknown outcomes ask the user to verify.
+- **Done when:** Early `Enter` does nothing and needs a fresh press. `Shift+Enter` does nothing without a secondary action. A changed item returns an error, never its neighbor. Unknown outcomes ask the user to verify.
 - **Review:** Use `activate/*` for success, refusal, stale item, busy and unknown outcome.
-- **Screens:** Each failure, including an answer still visible after Copy is denied.
+- **Screens:** Each failure, including an app row still visible after launch is denied.
 - **Clip:** Double-press `Enter` during a slow action, type a new query, then deliver the old settlement.
 - **Perf:** UI share of `DISMISS`, separate from adapter time.
 - **Test:** *Functional:* compare the intent with the visible row. *Automated:* repeat, edit race and late reply; expect one intent and no late close. *Manual:* `A11Y`; expect failure announced and focus retained.
@@ -484,7 +412,7 @@ Phase 1a · Needs: [UI-106](#ui-106), [UI-107](#ui-107) · Sources: [activation]
 <a name="ui-109"></a>
 
 ### UI-109: Explain empty, failed and blocked searches
-Phase 1a · Needs: [UI-108](#ui-108) · Gate G2, G8 · Sources: [states](../../design/dwight-ui-design.md#61-phase-1), [feedback](../PALETTE.md#focus-recovery-and-accessibility)
+Fixture · Needs: [UI-108](#ui-108) · Gate G2, G8 · Sources: [states](../../design/dwight-ui-design.md#61-palette-states), [feedback](../PALETTE.md#focus-recovery-and-accessibility)
 
 - **Scope:** Add searching, initial indexing, no matches, timeout, permission denied and retrying states. Render only recovery buttons and fallback rows supplied by the host.
 - **Not here:** Automatic retries, alternate searches or opening system settings directly.
@@ -499,7 +427,7 @@ Phase 1a · Needs: [UI-108](#ui-108) · Gate G2, G8 · Sources: [states](../../d
 <a name="ui-110"></a>
 
 ### UI-110: Open fresh and dismiss safely
-Phase 1a · Needs: [UI-107](#ui-107) · Sources: [opening](../ARCHITECTURE.md#opening-the-palette), [Escape and focus](../PALETTE.md#focus-recovery-and-accessibility)
+Fixture · Needs: [UI-107](#ui-107) · Sources: [opening](../ARCHITECTURE.md#opening-the-palette), [Escape and focus](../PALETTE.md#focus-recovery-and-accessibility)
 
 - **Scope:** Open a fresh local session over ready memory. Focus the field and send each committed edit once. Add the clear, pop and dismiss Escape order, external focus loss and `dismiss_on_focus_loss`.
 - **Not here:** Global shortcuts, monitor choice or restoring another app.
@@ -514,7 +442,7 @@ Phase 1a · Needs: [UI-107](#ui-107) · Sources: [opening](../ARCHITECTURE.md#op
 <a name="ui-111"></a>
 
 ### UI-111: Scroll and point without accidental actions
-Phase 1a · Needs: [UI-103](#ui-103) · Gate G6 · Sources: [pointer hover](../../design/dwight-ui-design.md#41-highlight-and-focus), [frames](../PERFORMANCE.md#latency-and-resource-targets)
+Fixture · Needs: [UI-103](#ui-103) · Gate G6 · Sources: [pointer hover](../../design/dwight-ui-design.md#41-highlight-and-focus), [frames](../PERFORMANCE.md#latency-and-resource-targets)
 
 - **Scope:** Add wheel and trackpad scrolling, hover wash and keyboard reveal. Render only visible rows when the list is long. Click highlights and focuses results.
 - **Not here:** Running on click or double-click until G6 is settled.
@@ -529,7 +457,7 @@ Phase 1a · Needs: [UI-103](#ui-103) · Gate G6 · Sources: [pointer hover](../.
 <a name="ui-112"></a>
 
 ### UI-112: Fit compact to the display
-Phase 1a · Needs: [UI-106](#ui-106), [UI-111](#ui-111) · Sources: [sizing formula](../../design/dwight-ui-design.md#52-responsive-collapse), [responsive sizing](../PALETTE.md#responsive-sizing)
+Fixture · Needs: [UI-104](#ui-104), [UI-111](#ui-111) · Sources: [sizing formula](../../design/dwight-ui-design.md#52-responsive-collapse), [responsive sizing](../PALETTE.md#responsive-sizing)
 
 - **Scope:** Implement the shared position and size calculation using a supplied usable area. Fit content up to 440 px, collapse at 560 effective pixels and support the `360 × 320` minimum.
 - **Not here:** Reading monitors, animation or multi-pane layouts.
@@ -544,7 +472,7 @@ Phase 1a · Needs: [UI-106](#ui-106), [UI-111](#ui-111) · Sources: [sizing form
 <a name="ui-113"></a>
 
 ### UI-113: Animate window height
-Phase 1a · Needs: [UI-008](#ui-008), [UI-112](#ui-112) · Gate G11 · Sources: [motion](../../design/dwight-ui-design.md#8-rendering-motion-and-verification)
+Fixture · Needs: [UI-008](#ui-008), [UI-112](#ui-112) · Gate G11 · Sources: [motion](../../design/dwight-ui-design.md#8-rendering-motion-and-verification)
 
 - **Scope:** Animate compact height with the `standard` spring. Retarget when content changes again. Apply final geometry and scroll at once under reduced motion.
 - **Not here:** Highlight, typing or error animation, or layout switching.
@@ -559,27 +487,27 @@ Phase 1a · Needs: [UI-008](#ui-008), [UI-112](#ui-112) · Gate G11 · Sources: 
 <a name="ui-114"></a>
 
 ### UI-114: Complete compact accessibility
-Phase 1a · Needs: [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110), [UI-112](#ui-112) · Sources: [accessibility](../PALETTE.md#focus-recovery-and-accessibility)
+Fixture · Needs: [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110), [UI-112](#ui-112) · Sources: [accessibility](../PALETTE.md#focus-recovery-and-accessibility)
 
 - **Scope:** Audit names, roles, selection, focus, values and live messages across compact. Add one throttled result-count announcement and fix gaps.
 - **Not here:** New visual features or Linux qualification.
-- **Outcome:** A screen-reader user can find an app, read an answer and recover from an error.
+- **Outcome:** A screen-reader user can find an app, hear guidance and recover from an error.
 - **Done when:** Query, highlighted item, action, guidance and error are exposed. Repeated refreshes stay silent. Focus never moves for an announcement.
-- **Review:** Inspect trees for all 1a scenes. Complete Open, Copy and Retry using VoiceOver.
-- **Screens:** Accessibility Inspector beside app, answer and error.
-- **Clip:** VoiceOver session with audio: type `term`, move, clear, calculate and retry.
+- **Review:** Inspect compact scene trees. Complete Open, dismissal and Retry using VoiceOver.
+- **Screens:** Accessibility Inspector beside an app, guidance and an error.
+- **Clip:** VoiceOver with audio: type `term`, move, clear, encounter a failed read and retry.
 - **Perf:** Compare typing with accessibility off and active; report added UI time.
 - **Test:** *Functional:* complete three flows without looking. *Automated:* tree snapshots and announcement log; expect one message per settled change. *Manual:* write down what VoiceOver said beside what was expected.
 
 <a name="ui-115"></a>
 
 ### UI-115: Guide shortcut setup
-Phase 1a · Needs: [UI-109](#ui-109) · Sources: [opening](../PALETTE.md#opening-the-palette), [conflict state](../../design/dwight-ui-design.md#61-phase-1)
+Fixture · Needs: [UI-109](#ui-109) · Sources: [opening](../PALETTE.md#opening-the-palette), [conflict state](../../design/dwight-ui-design.md#61-palette-states)
 
 - **Scope:** Ask the user to press the shortcut. Show waiting, received, Spotlight conflict, input-source conflict and registration failure. Offer Retry, Change shortcut and Skip, plus a key-capture field.
 - **Not here:** Registering keys or changing System Settings.
 - **Outcome:** A new user knows whether `⌘Space` actually reaches Dwight.
-- **Done when:** Registration alone never means success. Skip explains `dwight ui open`. Guidance says to keep Spotlight indexing enabled. Conflicting Dwight bindings are rejected.
+- **Done when:** Registration alone never means success. Skip explains manual opening from the menu bar. Guidance says to keep Spotlight indexing enabled. Conflicting Dwight bindings are rejected.
 - **Review:** Walk `setup/*`, including a changed shortcut and Skip.
 - **Screens:** Waiting, both conflicts, capture, success and skipped.
 - **Clip:** Conflict, Retry, delivered shortcut, success.
@@ -589,7 +517,7 @@ Phase 1a · Needs: [UI-109](#ui-109) · Sources: [opening](../PALETTE.md#opening
 <a name="ui-116"></a>
 
 ### UI-116: Add the menu-bar item view
-Phase 1a · Needs: [UI-003](#ui-003) · Sources: [menu contents](../ROADMAP.md#phase-1a-daily-driver-mvp), [icon rules](../../design/dwight-ui-design.md#11-app-identity--placement)
+Fixture · Needs: [UI-003](#ui-003) · Sources: [menu contents](../ROADMAP.md#integration-checks), [icon rules](../../design/dwight-ui-design.md#11-app-identity--placement)
 
 - **Scope:** Map Open, Launch at Login, Clear Ranking History and Quit to intents. Show login state and late launch failures. Use the supplied template icon.
 - **Not here:** Login registration, deleting history or app packaging.
@@ -601,102 +529,27 @@ Phase 1a · Needs: [UI-003](#ui-003) · Sources: [menu contents](../ROADMAP.md#p
 - **Perf:** `IDLE` with the menu item installed.
 - **Test:** *Functional:* choose each item; expect one intent. *Automated:* menu-state mapping; expect correct checked state. *Manual:* navigate with VoiceOver; expect names and checked state.
 
-<a name="ui-150"></a>
-
-### UI-150: Show the real macOS overlay
-Phase 1a host · Needs: [UI-008](#ui-008), [UI-010](#ui-010), [UI-110](#ui-110), [UI-112](#ui-112) · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [placement](../PALETTE.md#focus-recovery-and-accessibility), [OS ownership](../ARCHITECTURE.md#os-ownership)
-
-- **Scope:** Use a warm non-activating panel. Register the shortcut and report actual delivery. Supply pointer display, primary fallback and usable area. Handle Spaces, display removal and dismissal.
-- **Not here:** Inspecting the previous window, Paste or core search.
-- **Outcome:** `⌘Space` opens a focused palette over the current app, then returns typing to it.
-- **Done when:** Position stays fixed until dismissal or display removal. First characters are captured. Escape returns keyboard input without reading the old app's window.
-- **Review:** Open over an editor in a normal window and full-screen Space, on each display. Use fixture results.
-- **Screens:** Palette on two displays and over full screen.
-- **Clip:** Editor, shortcut, type, Escape, continue typing in the editor.
-- **Perf:** `OPEN` and `IDLE` on the named Mac; report 60 and 120 Hz separately.
-- **Test:** *Functional:* move the pointer to each display before opening. *Automated:* adapter tests with fake displays; expect primary fallback. *Manual:* repeat with a real IME and VoiceOver; expect focus to enter and return correctly.
-
-<a name="ui-151"></a>
-
-### UI-151: Connect the embedded core
-Phase 1a host · Needs: [UI-010](#ui-010), [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110) · Gate G2 · External: core session and two 1a plugins · Sources: [session API](../CORE-DATA-MODEL.md#sessions-and-snapshots), [boundary](../CORE-DATA-MODEL.md#data-boundaries)
-
-- **Scope:** Implement the port over the in-process core. Translate snapshots, selections, settlements and close effects. Keep the fixture host for tests.
-- **Not here:** Changing views, adding search logic or using the control socket.
-- **Outcome:** Real apps and calculations appear in the reviewed UI.
-- **Done when:** All 1a scripts pass through both hosts. Typing `term` and `120` causes no plugin query. The core package still contains no Rune dependency.
-- **Review:** Run `root/term` and `calc/answer` with fixture and core hosts; compare trees.
-- **Screens:** Fixture and core results side by side.
-- **Clip:** Type `term`, replace it with `120 + 18%`, then delete back to `120` using the core.
-- **Perf:** `SUBMIT` and `PRESENT` with 500 apps and warm core.
-- **Test:** *Functional:* repeat the port scripts. *Automated:* shared conformance suite; expect equal ordering and stale rejection. *Manual:* run `A11Y` with real app names; expect no private paths in announcements.
-
-<a name="ui-152"></a>
-
-### UI-152: Copy an answer and return focus on macOS
-Phase 1a host · Needs: [UI-150](#ui-150), [UI-151](#ui-151) · Sources: [copy flow](../plugins/CALCULATOR.md#copy-or-paste-the-displayed-answer), [commit rules](../CORE-DATA-MODEL.md#commit-exactly-once)
-
-- **Scope:** Implement the approved clipboard adapter and acknowledgement. Close only after success, then return input when the user has not switched apps.
-- **Not here:** Reading the clipboard, Paste or retrying.
-- **Outcome:** Copying an answer closes Dwight once and leaves the editor ready.
-- **Done when:** Clipboard text equals displayed text. Denial keeps the answer. A late acknowledgement cannot close a new session.
-- **Review:** Run success, refusal, edit-before-commit and missing acknowledgement with the recording adapter, then one real Copy.
-- **Screens:** Denied Copy and unknown outcome.
-- **Clip:** Calculate in Dwight, copy, then paste manually in the editor.
-- **Perf:** Time clipboard acknowledgement separately from `DISMISS`.
-- **Test:** *Functional:* real clipboard contains `141.6`. *Automated:* commit races; expect one write only when commit wins. *Manual:* switch apps during Copy; expect no focus theft.
-
-<a name="ui-154"></a>
-
-### UI-154: Package the signed macOS app
-Phase 1a host · Needs: [UI-115](#ui-115), [UI-116](#ui-116), [UI-150](#ui-150) · External: signing identity · Sources: [startup](../ARCHITECTURE.md#startup-and-recovery), [assets](../../design/dwight-ui-design.md#11-app-identity--placement)
-
-- **Scope:** Build `Dwight.app` with its icon, font licenses, menu-bar item, login item and single-instance reopen. Connect `dwight ui open` through native activation.
-- **Not here:** Updates, notarized distribution or the control socket.
-- **Outcome:** The user can install, reopen, start at login and quit one app.
-- **Done when:** Finder, command and login launches reach one process. Quit unregisters the shortcut. Login can be enabled and disabled.
-- **Review:** Install from a clean account, then walk Startup in the launch matrix.
-- **Screens:** Finder and Dock icons, menu and login setting.
-- **Clip:** Launch twice, open by command, quit and relaunch.
-- **Perf:** Record cold launch and idle memory; no target is set for either.
-- **Test:** *Functional:* inspect processes after each launch; expect one owner. *Automated:* verify bundle contents and signature; expect both fonts' licenses. *Manual:* log out and in with login on, then off.
-
-<a name="ui-153"></a>
-
-### UI-153: Qualify the 1a UI on macOS
-Phase 1a host · Needs: [UI-113](#ui-113), [UI-114](#ui-114), [UI-152](#ui-152), [UI-154](#ui-154) · Gate G3 · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [load cases](../PERFORMANCE.md#responsiveness-under-load)
-
-- **Scope:** Run the signed build through the full UI part of the matrix. Commit a dated report and any small test additions. File each failure against its task.
-- **Not here:** Feature fixes or Linux claims.
-- **Outcome:** The team knows what works on the tested Mac and what blocks 1a.
-- **Done when:** Every matrix row is pass, fail or untested with evidence. Stalled sources, slow launch and refresh cases are included.
-- **Review:** Repeat one successful flow and one failure case, injecting a refusal if all normal runs passed.
-- **Screens:** Environment details, VoiceOver result and any failure.
-- **Clip:** Roadmap flow: launch Terminal, reopen, calculate, copy and resume typing.
-- **Perf:** `OPEN`, `DISMISS`, `SUBMIT`, `PRESENT`, `FRAME` and `IDLE` using the full protocol.
-- **Test:** *Functional:* complete both end-to-end flows. *Automated:* run the scripted load cases; expect zero stale activations. *Manual:* test IME, VoiceOver, two displays and full-screen Spaces; list any not available.
-
-## Phase 1b: actions, Vim and settings
+## Actions, Vim and settings
 
 <a name="ui-200"></a>
 
-### UI-200: Specify settings and approval screens
-Phase 1b · Needs: [UI-114](#ui-114) · Resolves gate G4 · Sources: [settings references](../CONFIGURATION.md#settings-and-local-data), [Vim option](../PALETTE.md#vim-navigation), [identity](../../design/dwight-ui-design.md#11-app-identity--placement)
+### UI-200: Specify desktop settings and folder access
+Fixture · Needs: [UI-114](#ui-114) · Resolves gate G4 · Sources: [settings references](../CONFIGURATION.md#settings-and-local-data), [Vim option](../PALETTE.md#vim-navigation), [identity](../../design/dwight-ui-design.md#11-app-identity--placement)
 
-- **Scope:** Propose a small settings window, About view, plugin list, approval view, source setup and provider setup in the design document. Add non-working fixture scenes using existing components.
+- **Scope:** Propose settings, About, plugin enablement and searchable roots in the design document. Add fixture scenes using existing components.
 - **Not here:** Storage, permission changes or production navigation.
 - **Outcome:** Reviewers can approve one consistent design before feature teams build separate screens.
-- **Done when:** Each screen names its entry, focus order, empty and error states and narrow form. Sensitive approval text is complete. The owner records approval or changes.
+- **Done when:** Each screen names its entry, focus order, empty and error states and narrow form. Root access and exclusions are explicit. The owner records approval or changes.
 - **Review:** Walk `settings-concept/*` by keyboard at wide and narrow widths.
 - **Screens:** Every proposed screen in the standard set.
-- **Clip:** Open settings, change section, reach an approval and go back.
+- **Clip:** Open settings, change section, review a folder and go back.
 - **Perf:** `REST`; no feature claim.
 - **Test:** *Functional:* match scenes to every settings reference in the requirement map. *Automated:* tree snapshots; expect labels and valid focus order. *Manual:* `A11Y`, plus a design review recorded in the PR.
 
 <a name="ui-201"></a>
 
 ### UI-201: Open the Action Panel
-Phase 1b · Needs: [UI-108](#ui-108), [UI-111](#ui-111) · Gate G2 · Sources: [panel](../../design/dwight-ui-design.md#45-action-panel-and-confirmation), [dispatch](../PALETTE.md#keyboard-shortcuts)
+Fixture · Needs: [UI-108](#ui-108), [UI-111](#ui-111) · Gate G2 · Sources: [panel](../../design/dwight-ui-design.md#45-action-panel-and-confirmation), [dispatch](../PALETTE.md#keyboard-shortcuts)
 
 - **Scope:** Add the Actions button, `Mod+.` and the anchored 280 px panel. Show the target name and ordered supplied actions. Trap navigation there and return focus on close.
 - **Not here:** Filtering actions, confirmation or new shortcuts.
@@ -711,37 +564,22 @@ Phase 1b · Needs: [UI-108](#ui-108), [UI-111](#ui-111) · Gate G2 · Sources: [
 <a name="ui-202"></a>
 
 ### UI-202: Add secondary actions and live availability
-Phase 1b · Needs: [UI-201](#ui-201) · Sources: [secondary actions](../PALETTE.md#keyboard-shortcuts), [shortcut safety](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-201](#ui-201) · Sources: [secondary actions](../PALETTE.md#keyboard-shortcuts), [shortcut safety](../PLUGINS.md#view-model)
 
-- **Scope:** Route `Shift+Enter` to the supplied secondary slot. Show registered shortcuts, such as Reveal or Paste. Update hints when support or permission changes.
+- **Scope:** Route `Shift+Enter` to the supplied secondary slot. Show registered shortcuts, such as Reveal. Update hints when support or permission changes.
 - **Not here:** Inventing a replacement action or performing Reveal and Paste.
 - **Outcome:** Familiar shortcuts work only when their exact action is available.
-- **Done when:** An empty slot does nothing. Removing Paste never makes Copy the secondary action. Platform names are correct.
+- **Done when:** An empty slot does nothing. Removing Reveal never makes Open the secondary action. Platform names are correct.
 - **Review:** Toggle capabilities in `actions/availability` while an item is selected.
-- **Screens:** App with Reveal, answer with Paste, and each with the slot removed.
+- **Screens:** App and file with Reveal, then each with the slot removed.
 - **Clip:** Availability disappears before `Shift+Enter`; no intent is sent.
 - **Perf:** One redraw per visible change; none for an unchanged refresh.
 - **Test:** *Functional:* compare panel and footer for the same item. *Automated:* slot table; expect no promotion. *Manual:* `A11Y`; expect removed actions to disappear from navigation.
 
-<a name="ui-203"></a>
-
-### UI-203: Hold one early Enter
-Phase 1b · Needs: [UI-108](#ui-108) · Gate G5 · Sources: [pending Enter](../PALETTE.md#fast-typing-and-activation), [performance case](../PERFORMANCE.md#acceptance-tests)
-
-- **Scope:** If approved, hold one plain `Enter` for the current pending query for at most 100 ms. Use only the host's eligibility flag. Show “Press Enter to run” after expiry.
-- **Not here:** Queuing secondary, destructive, fallback, file or plugin actions.
-- **Outcome:** Fast users can launch a local match without a second press when it is still safe.
-- **Done when:** Editing, navigation, focus or mode change, dialog, dismissal, ineligible or empty results and timeout all cancel it.
-- **Review:** Replay replies at 0, 5, 10, 25, 99 and 101 ms. Repeat each cancellation.
-- **Screens:** Waiting and expired footers.
-- **Clip:** Eligible reply before expiry, then the same query after expiry.
-- **Perf:** Report activations, extra presses and wrong launches separately.
-- **Test:** *Functional:* hold `Enter`; expect repeat ignored. *Automated:* virtual-clock tests for every rule; expect at most one intent. *Manual:* `A11Y`; expect expiry announced once.
-
 <a name="ui-204"></a>
 
 ### UI-204: Add Results-only Vim navigation
-Phase 1b · Needs: [UI-104](#ui-104) · Sources: [Vim](../PALETTE.md#vim-navigation), [focus cases](../../design/dwight-ui-design.md#42-focus-and-vim-cases)
+Fixture · Needs: [UI-104](#ui-104) · Sources: [Vim](../PALETTE.md#vim-navigation), [focus cases](../../design/dwight-ui-design.md#42-focus-and-vim-cases)
 
 - **Scope:** With results focused, map `j` / `k` to down and up. Leave `h` / `l` inert in lists. Other printable text returns to search.
 - **Not here:** Modes, `gg` / `G`, grid or Miller movement.
@@ -756,7 +594,7 @@ Phase 1b · Needs: [UI-104](#ui-104) · Sources: [Vim](../PALETTE.md#vim-navigat
 <a name="ui-205"></a>
 
 ### UI-205: Add Modal Vim navigation
-Phase 1b · Needs: [UI-110](#ui-110), [UI-204](#ui-204) · Sources: [Insert and Normal](../PALETTE.md#vim-navigation), [mode label](../../design/dwight-ui-design.md#42-focus-and-vim-cases)
+Fixture · Needs: [UI-110](#ui-110), [UI-204](#ui-204) · Sources: [Insert and Normal](../PALETTE.md#vim-navigation), [mode label](../../design/dwight-ui-design.md#42-focus-and-vim-cases)
 
 - **Scope:** Derive Insert from search focus and Normal from results focus. Add saved caret, `i`, `/`, `gg`, `G`, the 500 ms `g` limit and a fixed-width footer mode label.
 - **Not here:** Grid and Miller movement.
@@ -771,7 +609,7 @@ Phase 1b · Needs: [UI-110](#ui-110), [UI-204](#ui-204) · Sources: [Insert and 
 <a name="ui-206"></a>
 
 ### UI-206: Build settings and About
-Phase 1b · Needs: [UI-200](#ui-200), [UI-205](#ui-205), [UI-008](#ui-008) · Gate G4 · Sources: [configuration](../CONFIGURATION.md#example-configuration), [Vim](../PALETTE.md#vim-navigation), [About artwork](../../design/dwight-ui-design.md#11-app-identity--placement)
+Fixture · Needs: [UI-200](#ui-200), [UI-205](#ui-205), [UI-008](#ui-008) · Gate G4 · Sources: [configuration](../CONFIGURATION.md#example-configuration), [Vim](../PALETTE.md#vim-navigation), [About artwork](../../design/dwight-ui-design.md#11-app-identity--placement)
 
 - **Scope:** Build the approved window shell, appearance settings, keyboard settings with Vim examples, and About identity. Send validated edit requests through the port.
 - **Not here:** Plugin approval, MCP policy, credentials or direct file writes.
@@ -786,7 +624,7 @@ Phase 1b · Needs: [UI-200](#ui-200), [UI-205](#ui-205), [UI-008](#ui-008) · Ga
 <a name="ui-207"></a>
 
 ### UI-207: Apply changed settings live
-Phase 1b · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [reload](../CONFIGURATION.md#settings-and-local-data), [Vim reload](../CONFIGURATION.md#vim-navigation)
+Fixture · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [reload](../CONFIGURATION.md#settings-and-local-data), [Vim reload](../CONFIGURATION.md#vim-navigation)
 
 - **Scope:** Apply new settings while open. Preserve query, focus and selection. Show a field error when the host rejects a reload.
 - **Not here:** Watching files, parsing TOML or applying policy.
@@ -798,40 +636,10 @@ Phase 1b · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [reload](../CONFIGUR
 - **Perf:** One redraw batch per accepted snapshot.
 - **Test:** *Functional:* press old and new shortcuts after reload; expect only new ones. *Automated:* atomic update test; expect no mixed state. *Manual:* `A11Y`; expect one error or success message.
 
-<a name="ui-208"></a>
-
-### UI-208: Show richer calculations
-Phase 1b · Needs: [UI-106](#ui-106) · Sources: [calculation families](../plugins/CALCULATOR.md#what-can-i-calculate), [rate failure](../plugins/CALCULATOR.md#acceptance-cases)
-
-- **Scope:** Render supplied units, radix, dates, time zones and currency provenance. Show rate time, offline age and missing-rate errors.
-- **Not here:** Conversion, clock lookup or rate refresh.
-- **Outcome:** Users can tell what an answer means and how old its rate is.
-- **Done when:** Rate age is text, not color alone. Long zones wrap without changing the copied value. A replaced answer loses its old action.
-- **Review:** Open `calc/unit`, `calc/time`, `calc/rate-old` and `calc/rate-missing`.
-- **Screens:** All four, including narrow width.
-- **Clip:** Cached answer, replacement rate, then attempted old Copy.
-- **Perf:** UI share of `PRESENT`; no frame tied to rate refresh when unchanged.
-- **Test:** *Functional:* compare displayed and bound values. *Automated:* update while selected; expect old selection rejected. *Manual:* `A11Y`; expect units, zone and age in reading order.
-
-<a name="ui-209"></a>
-
-### UI-209: Show a verified Paste handoff
-Phase 1b · Needs: [UI-110](#ui-110), [UI-202](#ui-202) · Sources: [Paste](../PALETTE.md#focus-recovery-and-accessibility), [outcomes](../plugins/CALCULATOR.md#copy-or-paste-the-displayed-answer)
-
-- **Scope:** Hide without ending the session while Paste runs. Dismiss on success. Restore on definite failure when still relevant. Show explicit Copy or “verify the destination” as supplied.
-- **Not here:** Finding windows, sending input or changing the clipboard.
-- **Outcome:** A failed Paste returns users safely to the same answer without trying another window.
-- **Done when:** A user app switch prevents restoration. Unknown outcome never retries or copies. A late reply cannot affect a new palette.
-- **Review:** Run success, refusal, target lost, unknown outcome and user-switched fixtures.
-- **Screens:** Restored failure with Copy, permission help and unknown outcome.
-- **Clip:** Hide, refusal, restore, then choose Copy explicitly.
-- **Perf:** Report hide and restore frames separately from adapter time.
-- **Test:** *Functional:* edit before commit; expect cancellation. *Automated:* handoff state table; expect one Paste intent and no automatic Copy. *Manual:* `A11Y`; expect failure and restored focus announced.
-
 <a name="ui-210"></a>
 
 ### UI-210: Confirm destructive actions
-Phase 1b · Needs: [UI-201](#ui-201) · Gate G2 · Sources: [dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation), [safety delay](../MCP.md#authorization-and-confirmation), [approval rules](../PROTOCOL.md#action-validation-and-errors)
+Fixture · Needs: [UI-201](#ui-201) · Gate G2 · Sources: [dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation), [safety delay](../MCP.md#authorization-and-confirmation), [approval rules](../PROTOCOL.md#action-validation-and-errors)
 
 - **Scope:** Add danger rows and a modal naming action, target and consequence. Focus Cancel. Label approval with the verb. Ignore keyboard approval for the first 400 ms. Handle expiry and withdrawal.
 - **Not here:** Deciding what needs approval, approving in the UI or enabling a real destructive action.
@@ -843,57 +651,12 @@ Phase 1b · Needs: [UI-201](#ui-201) · Gate G2 · Sources: [dialog](../../desig
 - **Perf:** One timer wake; `REST` while waiting.
 - **Test:** *Functional:* compare every displayed field with the request. *Automated:* virtual-time and focus tests; expect zero or one reply. *Manual:* `A11Y`; expect title, consequence and Cancel announced first.
 
-<a name="ui-250"></a>
-
-### UI-250: Qualify Paste on macOS
-Phase 1b host · Needs: [UI-209](#ui-209), [UI-152](#ui-152) · External: core policy and Accessibility grant · Sources: [target capture](../ARCHITECTURE.md#opening-the-palette), [checks](../ROADMAP.md#checks-before-enabling-later-integrations)
-
-- **Scope:** Capture a target without delaying open. Inspect it after the first frame with a 250 ms limit. Implement approved Paste, clipboard preservation and consent loss.
-- **Not here:** Paste on Linux or a fallback to the foreground window.
-- **Outcome:** Calculator Paste reaches only the original window.
-- **Done when:** An uncertain target withholds Paste. External clipboard changes survive. Revocation stops dispatch. A lost acknowledgement is never replayed.
-- **Review:** Test two same-titled editor windows, close one, stall inspection, revoke access and replace the clipboard.
-- **Screens:** Before consent, after refusal and lost target.
-- **Clip:** Calculate from a spreadsheet, Paste, then repeat after closing the original sheet.
-- **Perf:** `OPEN` with inspection stalled for two seconds; record Paste acknowledgement separately.
-- **Test:** *Functional:* verify the exact receiving window. *Automated:* fake target and clipboard races; expect no wrong-window input. *Manual:* repeat with VoiceOver active; expect permission reason before the OS prompt.
-
-<a name="ui-251"></a>
-
-### UI-251: Connect settings and live reload
-Phase 1b host · Needs: [UI-151](#ui-151), [UI-207](#ui-207) · External: host configuration store and watcher · Sources: [settings](../CONFIGURATION.md#settings-and-local-data), [Vim reload](../CONFIGURATION.md#vim-navigation)
-
-- **Scope:** Translate edits, accepted settings and validation errors through the bridge. Use an isolated development profile.
-- **Not here:** Parsing or watching files in Rune, assigning permissions or changing release settings.
-- **Outcome:** Saved changes survive restart. Invalid external edits leave the current palette usable.
-- **Done when:** Preferences apply atomically. A rejected edit leaves the last valid theme, keys, query and selection intact.
-- **Review:** Save a theme, reopen, change Vim mode externally, introduce an invalid value, then fix it.
-- **Screens:** Saved theme after restart, invalid field and recovered state.
-- **Clip:** Record the reload sequence with a query and selection visible.
-- **Perf:** Compare accepted and rejected updates with `REST`. Check that one file change causes no redraw loop.
-- **Test:** *Functional:* restart under the same profile. *Automated:* inject reordered updates; expect only the latest valid settings. *Manual:* repeat with VoiceOver and verify one error announcement.
-
-<a name="ui-252"></a>
-
-### UI-252: Reveal the selected application on macOS
-Phase 1b host · Needs: [UI-151](#ui-151), [UI-202](#ui-202) · External: host Reveal adapter · Sources: [App Launcher](../plugins/APP-LAUNCHER.md), [action slots](../PALETTE.md#keyboard-shortcuts)
-
-- **Scope:** Connect the existing secondary action and Action Panel choice to the host's bound Reveal operation.
-- **Not here:** Resolving paths from labels, launching the application or implementing Finder integration in a view.
-- **Outcome:** Users can distinguish two installations and reveal the exact one they selected.
-- **Done when:** Both entry points reveal the same installation. Withdrawal makes the old action inert. No fallback launches the app.
-- **Review:** Install two disposable Demo Editors. Select the second, press `Shift+Enter`, then repeat via Actions after replacing its bundle.
-- **Screens:** Disambiguated rows, Finder selection and stale selection error.
-- **Clip:** Reveal the second installation, then show that a stale request cannot reveal its replacement.
-- **Perf:** Record intent-to-acknowledgement separately from Finder presentation and report missed frames.
-- **Test:** *Functional:* compare the selected bundle location to the fixture. *Automated:* withdraw the binding before dispatch and expect zero reveals. *Manual:* check the denial with keyboard and VoiceOver.
-
-## Phase 2: views and lists
+## Views and lists
 
 <a name="ui-301"></a>
 
 ### UI-301: Move between nested views
-Phase 2 · Needs: [UI-108](#ui-108), [UI-110](#ui-110) · Sources: [navigation](../PROTOCOL.md#action-effects-and-navigation), [restore](../PALETTE.md#focus-recovery-and-accessibility)
+Fixture · Needs: [UI-108](#ui-108), [UI-110](#ui-110) · Sources: [navigation](../PROTOCOL.md#action-effects-and-navigation), [restore](../PALETTE.md#focus-recovery-and-accessibility)
 
 - **Scope:** Add a view stack and breadcrumb. Open directly into a view when the host requests one. Support `Mod+[`, Escape and supplied push and pop results. Restore query, caret, focus, selection, scroll and Vim mode.
 - **Not here:** Specific layouts, routing or stored navigation.
@@ -908,7 +671,7 @@ Phase 2 · Needs: [UI-108](#ui-108), [UI-110](#ui-110) · Sources: [navigation](
 <a name="ui-302"></a>
 
 ### UI-302: Add the List layout
-Phase 2 · Needs: [UI-112](#ui-112), [UI-301](#ui-301) · Sources: [List](../PALETTE.md#list), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
+Fixture · Needs: [UI-112](#ui-112), [UI-301](#ui-301) · Sources: [List](../PALETTE.md#list), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
 
 - **Scope:** Add two-line rows, optional fixed time column, ordered accessories and section headings at `760 × 520`.
 - **Not here:** Filters, collapse, sliders or calendar reading.
@@ -923,7 +686,7 @@ Phase 2 · Needs: [UI-112](#ui-112), [UI-301](#ui-301) · Sources: [List](../PAL
 <a name="ui-303"></a>
 
 ### UI-303: Collapse list sections
-Phase 2 · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#list)
+Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#list)
 
 - **Scope:** Add expandable headings for sections marked collapsible. Preserve each choice while the view remains open.
 - **Not here:** Persisting collapse or changing supplied order.
@@ -938,7 +701,7 @@ Phase 2 · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#
 <a name="ui-304"></a>
 
 ### UI-304: Cycle supported layouts
-Phase 2 · Needs: [UI-113](#ui-113), [UI-201](#ui-201), [UI-302](#ui-302) · Sources: [layout resolution](../PALETTE.md#layout-resolution), [transitions](../PALETTE.md#layouts)
+Fixture · Needs: [UI-113](#ui-113), [UI-201](#ui-201), [UI-302](#ui-302) · Sources: [layout resolution](../PALETTE.md#layout-resolution), [transitions](../PALETTE.md#layouts)
 
 - **Scope:** Resolve the initial layout locally using the documented precedence. Add `Mod+L`, a next-layout hint, animated transitions and “Save as default” in Actions.
 - **Not here:** Querying again for a presentation change. Request missing preview or hierarchy data only when those layouts land.
@@ -953,7 +716,7 @@ Phase 2 · Needs: [UI-113](#ui-113), [UI-201](#ui-201), [UI-302](#ui-302) · Sou
 <a name="ui-305"></a>
 
 ### UI-305: Show brief result messages
-Phase 2 · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-effects-and-navigation), [Hello result](../plugins/HELLO.md#from-query-to-action)
+Fixture · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-effects-and-navigation), [Hello result](../plugins/HELLO.md#from-query-to-action)
 
 - **Scope:** Show one supplied toast in the status area before an optional navigation effect. Deliver each message once.
 - **Not here:** System notifications, success prediction or action retry.
@@ -968,9 +731,9 @@ Phase 2 · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-
 <a name="ui-306"></a>
 
 ### UI-306: Explain commands and exclusive prefixes
-Phase 2 · Needs: [UI-109](#ui-109), [UI-301](#ui-301) · Sources: [routes](../SEARCH.md#routing-a-query), [scheduling](../SEARCH.md#scheduling-a-command)
+Fixture · Needs: [UI-109](#ui-109), [UI-301](#ui-301) · Sources: [routes](../SEARCH.md#routing-a-query), [scheduling](../SEARCH.md#scheduling-a-command)
 
-- **Scope:** Render command results and the supplied command name for `fs `, `: `, `> ` and `= `. Show needs-more-text, disabled, denied, timeout and no-match states.
+- **Scope:** Render command results and the supplied command name for `fs `. Show needs-more-text, disabled, denied, timeout and no-match states.
 - **Not here:** Parsing prefixes, trying another provider or showing example-prefix chips.
 - **Outcome:** Users know which command received their text and why it has no results.
 - **Done when:** `fs` can show catalog rows. `fs ` shows File Search guidance. `fs 2+2` stays with files. A blocked prefix never displays catalog results.
@@ -980,57 +743,12 @@ Phase 2 · Needs: [UI-109](#ui-109), [UI-301](#ui-301) · Sources: [routes](../S
 - **Perf:** UI share of `PRESENT`; count one query intent per committed edit.
 - **Test:** *Functional:* check scope text for each reply. *Automated:* exact fixture log; expect no second provider. *Manual:* `A11Y`; expect command name before state or count.
 
-<a name="ui-307"></a>
-
-### UI-307: Review plugins and grant approval
-Phase 2 · Needs: [UI-206](#ui-206), [UI-210](#ui-210), [UI-302](#ui-302) · Gate G4 · Sources: [trust](../PLUGINS.md#host-requirements), [trigger approval](../CONFIGURATION.md#settings-and-local-data)
-
-- **Scope:** Build the approved plugin list and detail views. Show executable, requested access, native privilege warning, trigger, changed approval, and enable or disable.
-- **Not here:** Installing, hashing, sandboxing or granting access locally in the view.
-- **Outcome:** Users can make an informed trust decision and see why approval is needed again.
-- **Done when:** Approval and query-trigger consent are separate. A manifest change invalidates the old view. Empty permissions are never described as sandboxed.
-- **Review:** Use new, changed executable, changed manifest, trigger conflict and disabled fixtures.
-- **Screens:** Each state at wide and narrow widths.
-- **Clip:** Review a plugin, decline its trigger, approve trust, then receive a changed manifest.
-- **Perf:** `REST`; scrolling the longest permission list meets `FRAME`.
-- **Test:** *Functional:* compare all approval fields with the fixture. *Automated:* stale approval tests; expect no reply for changed content. *Manual:* `A11Y`; expect warning before controls and Cancel first.
-
-<a name="ui-309"></a>
-
-### UI-309: Show Calculator history
-Phase 2 · Needs: [UI-208](#ui-208), [UI-302](#ui-302) · Gate G13 · Sources: [history](../plugins/CALCULATOR.md#review-a-calculation)
-
-- **Scope:** Render supplied expressions, original answers and times in List. Add disable collection and Clear intents, with confirmation if requested.
-- **Not here:** Recording, retention or recalculating entries.
-- **Outcome:** Users can reuse an earlier answer without changing its original value.
-- **Done when:** Old rate results keep their value and time. Empty and failed loads differ. Clearing calculator history does not mention clipboard or ranking history.
-- **Review:** Open `calc/history`, select a conversion, disable collection and clear.
-- **Screens:** Filled, empty, disabled and read failure.
-- **Clip:** Open from Actions, move to an old conversion and return with `Mod+[`.
-- **Perf:** `FRAME` with 500 supplied entries.
-- **Test:** *Functional:* compare old values after a fixture rate change. *Automated:* independent clear intent; expect exact scope. *Manual:* `A11Y`; expect expression, answer and time.
-
-<a name="ui-350"></a>
-
-### UI-350: Exercise Hello through the real host
-Phase 2 host · Needs: [UI-151](#ui-151), [UI-305](#ui-305), [UI-306](#ui-306), [UI-307](#ui-307) · External: runtime and Hello · Sources: [Hello](../plugins/HELLO.md), [Phase 2 exit](../ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation)
-
-- **Scope:** Connect list, approval, toast and failure updates to the real plugin path. Run direct and native Hello through the same scripts.
-- **Not here:** Plugin features, preview or runtime fixes.
-- **Outcome:** A native plugin looks and behaves like a linked one.
-- **Done when:** Both modes show the same rows and toast. Root typing sends Hello nothing. Restart and reapproval states are visible.
-- **Review:** Open Choose Greeting, type `HOL`, choose Hola; kill and update the child.
-- **Screens:** Direct, native, restarting and reapproval states.
-- **Clip:** Find, approve, filter and choose Hola.
-- **Perf:** Report host round trip from [Hello](../plugins/HELLO.md#performance) and UI `PRESENT` separately.
-- **Test:** *Functional:* compare trees from both modes. *Automated:* restart during query; expect one clear failure and a later recovery. *Manual:* `A11Y` on the approval and greeting flow.
-
-## Phase 3: files and previews
+## Files and previews
 
 <a name="ui-401"></a>
 
 ### UI-401: Add the Preview layout
-Phase 3 · Needs: [UI-304](#ui-304) · Sources: [Preview](../PALETTE.md#preview), [collapse](../../design/dwight-ui-design.md#52-responsive-collapse)
+Fixture · Needs: [UI-304](#ui-304) · Sources: [Preview](../PALETTE.md#preview), [collapse](../../design/dwight-ui-design.md#52-responsive-collapse)
 
 - **Scope:** Add dense results beside a supplied inline detail pane. Support validated split ratios and the documented collapse to results only.
 - **Not here:** Lazy loading, file formats or Quick Preview.
@@ -1045,7 +763,7 @@ Phase 3 · Needs: [UI-304](#ui-304) · Sources: [Preview](../PALETTE.md#preview)
 <a name="ui-402"></a>
 
 ### UI-402: Load previews without mixing items
-Phase 3 · Needs: [UI-401](#ui-401) · Sources: [lazy preview](../plugins/FILE-SEARCH.md#inspect-a-match), [rapid navigation](../PERFORMANCE.md#responsiveness-under-load)
+Fixture · Needs: [UI-401](#ui-401) · Sources: [lazy preview](../plugins/FILE-SEARCH.md#inspect-a-match), [rapid navigation](../PERFORMANCE.md#responsiveness-under-load)
 
 - **Scope:** Request lazy content after 25 ms on one item. Show loading and failure. Accept one bounded reply for the current request, item and version. Cancel on change.
 - **Not here:** Decoding formats or caching private content after close.
@@ -1060,7 +778,7 @@ Phase 3 · Needs: [UI-401](#ui-401) · Sources: [lazy preview](../plugins/FILE-S
 <a name="ui-403"></a>
 
 ### UI-403: Render code previews
-Phase 3 · Needs: [UI-402](#ui-402) · Gate G12 · Sources: [syntax tokens](../../design/dwight-ui-design.md#24-muted-code-syntax-tokens-inside-sunken-well), [renderers](../PALETTE.md#preview)
+Fixture · Needs: [UI-402](#ui-402) · Gate G12 · Sources: [syntax tokens](../../design/dwight-ui-design.md#24-muted-code-syntax-tokens-inside-sunken-well), [renderers](../PALETTE.md#preview)
 
 - **Scope:** Render bounded text with line numbers, syntax colors, content-match lines and supplied match ranges. Keep a plain-text fallback.
 - **Not here:** Reading or searching files, editing or executing code.
@@ -1075,7 +793,7 @@ Phase 3 · Needs: [UI-402](#ui-402) · Gate G12 · Sources: [syntax tokens](../.
 <a name="ui-404"></a>
 
 ### UI-404: Render Markdown, folders and metadata
-Phase 3 · Needs: [UI-402](#ui-402) · Sources: [native previews](../PALETTE.md#preview), [safe file previews](../plugins/FILE-MANAGER.md#publish-a-directory-and-inspect-a-file)
+Fixture · Needs: [UI-402](#ui-402) · Sources: [native previews](../PALETTE.md#preview), [safe file previews](../plugins/FILE-MANAGER.md#publish-a-directory-and-inspect-a-file)
 
 - **Scope:** Render bounded Markdown, metadata, directory summaries and archive listings from supplied data.
 - **Not here:** Remote images, active links, archive extraction or filesystem reads.
@@ -1090,7 +808,7 @@ Phase 3 · Needs: [UI-402](#ui-402) · Sources: [native previews](../PALETTE.md#
 <a name="ui-405"></a>
 
 ### UI-405: Render image previews
-Phase 3 · Needs: [UI-402](#ui-402) · Sources: [media limits](../plugins/FILE-SEARCH.md#inspect-a-match), [view model](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-402](#ui-402) · Sources: [media limits](../plugins/FILE-SEARCH.md#inspect-a-match), [view model](../PLUGINS.md#view-model)
 
 - **Scope:** Show supplied validated image data, fitted without upscaling. Add alternate text, metadata, loading and decode errors. Release textures on selection change.
 - **Not here:** Animation, file reads, zoom or export.
@@ -1105,7 +823,7 @@ Phase 3 · Needs: [UI-402](#ui-402) · Sources: [media limits](../plugins/FILE-S
 <a name="ui-406"></a>
 
 ### UI-406: Render PDF previews
-Phase 3 · Needs: [UI-405](#ui-405) · Gate G12 · Sources: [native renderers](../PALETTE.md#preview), [media limits](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-405](#ui-405) · Gate G12 · Sources: [native renderers](../PALETTE.md#preview), [media limits](../PLUGINS.md#view-model)
 
 - **Scope:** Render a bounded first-page preview and page count through the approved decoder. Show encrypted, corrupt and unsupported states as metadata.
 - **Not here:** Full document navigation, annotation or password storage.
@@ -1120,7 +838,7 @@ Phase 3 · Needs: [UI-405](#ui-405) · Gate G12 · Sources: [native renderers](.
 <a name="ui-407"></a>
 
 ### UI-407: Open Quick Preview when panes collapse
-Phase 3 · Needs: [UI-402](#ui-402) · Sources: [collapse](../../design/dwight-ui-design.md#52-responsive-collapse), [focus](../PALETTE.md#keyboard-shortcuts)
+Fixture · Needs: [UI-402](#ui-402) · Sources: [collapse](../../design/dwight-ui-design.md#52-responsive-collapse), [focus](../PALETTE.md#keyboard-shortcuts)
 
 - **Scope:** With results focused, `Space` opens the current preview over results. `Space` or Escape closes it. Make scrollable preview content a Tab stop.
 - **Not here:** Opening from search, changing items inside, or preview-only shortcuts.
@@ -1135,7 +853,7 @@ Phase 3 · Needs: [UI-402](#ui-402) · Sources: [collapse](../../design/dwight-u
 <a name="ui-408"></a>
 
 ### UI-408: Add reusable filters
-Phase 3 · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [filters](../../design/dwight-ui-design.md#44-badges-and-filters), [negotiated values](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [filters](../../design/dwight-ui-design.md#44-badges-and-filters), [negotiated values](../PLUGINS.md#view-model)
 
 - **Scope:** Draw up to four short options as a segment and larger sets as a menu. Support category-tab presentation, selected value, Tab order, disabled choices and narrow wrapping.
 - **Not here:** Filtering data or inventing options.
@@ -1150,7 +868,7 @@ Phase 3 · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [filters](../../desig
 <a name="ui-409"></a>
 
 ### UI-409: Page long lists and keep position
-Phase 3 · Needs: [UI-302](#ui-302) · Sources: [streaming focus](../PALETTE.md#focus-recovery-and-accessibility), [paging](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-302](#ui-302) · Sources: [streaming focus](../PALETTE.md#focus-recovery-and-accessibility), [paging](../PLUGINS.md#view-model)
 
 - **Scope:** Request the supplied next page near the end. Keep highlight, scroll anchor and caret when pages or ordered changes arrive.
 - **Not here:** Creating cursors, loading every row or paging Root Search.
@@ -1165,7 +883,7 @@ Phase 3 · Needs: [UI-302](#ui-302) · Sources: [streaming focus](../PALETTE.md#
 <a name="ui-410"></a>
 
 ### UI-410: Build File Search views
-Phase 3 · Needs: [UI-306](#ui-306), [UI-403](#ui-403), [UI-404](#ui-404), [UI-405](#ui-405), [UI-407](#ui-407), [UI-408](#ui-408), [UI-409](#ui-409) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files), [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [index state](../../design/dwight-ui-design.md#62-later-phases)
+Fixture · Needs: [UI-306](#ui-306), [UI-407](#ui-407), [UI-408](#ui-408), [UI-409](#ui-409) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files), [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [index state](../../design/dwight-ui-design.md#62-feature-states)
 
 - **Scope:** Combine filename, content and folder views. Add the six specified filters, separate content toggle, partial results, indexing and access-denied states.
 - **Not here:** Searching, file operations or directory traversal.
@@ -1173,14 +891,14 @@ Phase 3 · Needs: [UI-306](#ui-306), [UI-403](#ui-403), [UI-404](#ui-404), [UI-4
 - **Done when:** Filename misses never start content search. Losing read access keeps permitted names. Folder results contain only supplied folders. The prior index stays usable during rebuild.
 - **Review:** Open `files/names`, `files/content`, `files/folders`, `files/rebuild` and `files/denied`.
 - **Screens:** Each scene at wide and narrow widths.
-- **Clip:** Search a name, inspect code, turn on content, receive a partial result and recover.
+- **Clip:** Search a name, inspect plain text, turn on content, receive a partial result and recover.
 - **Perf:** UI share of the [filename target](../PERFORMANCE.md#latency-and-resource-targets) and `PREVIEW`.
 - **Test:** *Functional:* follow one file through all modes. *Automated:* intent log; expect no automatic content request. *Manual:* `A11Y`; expect filter, count and partial status.
 
 <a name="ui-411"></a>
 
 ### UI-411: Add Miller columns
-Phase 3 · Needs: [UI-402](#ui-402) · Sources: [Miller](../PALETTE.md#miller), [collapse](../../design/dwight-ui-design.md#52-responsive-collapse)
+Fixture · Needs: [UI-402](#ui-402) · Sources: [Miller](../PALETTE.md#miller), [collapse](../../design/dwight-ui-design.md#52-responsive-collapse)
 
 - **Scope:** Draw parent, current and preview panes at the specified ratios. Style the ancestor without a selection rail. Add breadcrumb, responsive collapse and empty root parent.
 - **Not here:** Moving between folders, tabs or file operations.
@@ -1195,7 +913,7 @@ Phase 3 · Needs: [UI-402](#ui-402) · Sources: [Miller](../PALETTE.md#miller), 
 <a name="ui-412"></a>
 
 ### UI-412: Navigate folders in Miller
-Phase 3 · Needs: [UI-205](#ui-205), [UI-409](#ui-409), [UI-411](#ui-411) · Sources: [Miller navigation](../PALETTE.md#miller), [Vim rules](../PALETTE.md#vim-navigation)
+Fixture · Needs: [UI-205](#ui-205), [UI-409](#ui-409), [UI-411](#ui-411) · Sources: [Miller navigation](../PALETTE.md#miller), [Vim rules](../PALETTE.md#vim-navigation)
 
 - **Scope:** With results focused, send ascend, enter-folder and open-leaf intents for arrows. Add Vim `h` / `l`, current-folder filtering and preserved ancestor selection.
 - **Not here:** Reading directories or opening a file.
@@ -1210,7 +928,7 @@ Phase 3 · Needs: [UI-205](#ui-205), [UI-409](#ui-409), [UI-411](#ui-411) · Sou
 <a name="ui-413"></a>
 
 ### UI-413: Rename or trash one file
-Phase 3 · Needs: [UI-210](#ui-210), [UI-410](#ui-410) · Gate G13 · Sources: [file actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [review rules](../plugins/FILE-MANAGER.md#review-and-apply-changes)
+Fixture · Needs: [UI-210](#ui-210), [UI-410](#ui-410) · Gate G13 · Sources: [file actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file), [review rules](../plugins/FILE-MANAGER.md#review-and-apply-changes)
 
 - **Scope:** Add a labeled one-name field with supplied validation. Show both names for approval. Show the exact file for Move to Trash.
 - **Not here:** Writing files, batch changes or permanent deletion.
@@ -1222,10 +940,397 @@ Phase 3 · Needs: [UI-210](#ui-210), [UI-410](#ui-410) · Gate G13 · Sources: [
 - **Perf:** `REST`; validation draws on the next update.
 - **Test:** *Functional:* compare approved source and name. *Automated:* stale plan and cancel; expect zero apply intents. *Manual:* `A11Y`; expect error beside the field and full target in the dialog.
 
+<a name="ui-419"></a>
+
+### UI-419: Choose searchable folders
+Fixture · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [index backends](../plugins/FILE-SEARCH.md#existing-os-indexes), [data access](../plugins/FILE-SEARCH.md#what-runs-where), [settings](../CONFIGURATION.md#settings-and-local-data)
+
+- **Scope:** Build approved views for searchable roots, exclusions and index backend. Before selecting a system index, explain which local service receives search terms. Show denied folders and incomplete coverage.
+- **Not here:** Requesting OS access directly, indexing or granting MCP access.
+- **Outcome:** Users choose what Dwight can search and which service sees their terms.
+- **Done when:** Nothing outside a chosen root is implied. Cancelling a backend change keeps the old one. Name and content access read as separate permissions.
+- **Review:** Add a demo root, exclude a folder, review the system backend, cancel, then remove the root.
+- **Screens:** No roots, one root, backend disclosure, denied folder and partial coverage.
+- **Clip:** The review steps, ending with no searchable folders.
+- **Perf:** `REST` after each change.
+- **Test:** *Functional:* compare each intent with the visible choice. *Automated:* cancel and failure cases; expect the previous setting kept. *Manual:* `A11Y`; expect folder, access and removal control read together.
+
+## Desktop integration
+
+<a name="ui-150"></a>
+
+### UI-150: Show the real macOS overlay
+Host · Needs: [UI-008](#ui-008), [UI-010](#ui-010), [UI-110](#ui-110), [UI-112](#ui-112) · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [placement](../PALETTE.md#focus-recovery-and-accessibility), [OS ownership](../ARCHITECTURE.md#os-ownership)
+
+- **Scope:** Use a warm non-activating panel. Register the shortcut and report actual delivery. Supply pointer display, primary fallback and usable area. Handle Spaces, display removal and dismissal.
+- **Not here:** Inspecting the previous window, Paste or core search.
+- **Outcome:** `⌘Space` opens a focused palette over the current app, then returns typing to it.
+- **Done when:** Position stays fixed until dismissal or display removal. First characters are captured. Escape returns keyboard input without reading the old app's window.
+- **Review:** Open over an editor in a normal window and full-screen Space, on each display. Use fixture results.
+- **Screens:** Palette on two displays and over full screen.
+- **Clip:** Editor, shortcut, type, Escape, continue typing in the editor.
+- **Perf:** `OPEN` and `IDLE` on the named Mac; report 60 and 120 Hz separately.
+- **Test:** *Functional:* move the pointer to each display before opening. *Automated:* adapter tests with fake displays; expect primary fallback. *Manual:* repeat with a real IME and VoiceOver; expect focus to enter and return correctly.
+
+<a name="ui-151"></a>
+
+### UI-151: Connect the embedded core
+Host · Needs: [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110), [CORE-009](engine-tasks.md#core-009), [CORE-010](engine-tasks.md#core-010) · Gate G2 · Sources: [session API](../CORE-DATA-MODEL.md#sessions-and-snapshots), [boundary](../CORE-DATA-MODEL.md#data-boundaries)
+
+- **Scope:** Implement the port over the in-process core. Translate snapshots, selections, settlements and close effects. Keep the fixture host for tests.
+- **Not here:** Changing views, adding search logic or using the control socket.
+- **Outcome:** The real core can drive the same UI using a deterministic catalog and recording adapters.
+- **Done when:** Both hosts pass the compact scripts. `term` and `search file` cause zero plugin queries. The core stays Rune-free.
+- **Review:** Compare `root/term` and `root/miss` trees from the fixture and core hosts.
+- **Screens:** Fixture and core results side by side.
+- **Clip:** Type `term`, replace it with a miss, then clear the field.
+- **Perf:** `SUBMIT` and `PRESENT` with 500 apps and warm core.
+- **Test:** *Functional:* repeat the port scripts. *Automated:* shared conformance suite; expect equal ordering and stale rejection. *Manual:* run `A11Y` with demo app names; expect no private paths in announcements.
+
+<a name="ui-154"></a>
+
+### UI-154: Package the signed macOS app
+Host · Needs: [UI-115](#ui-115), [UI-116](#ui-116), [UI-150](#ui-150) · External: signing identity · Sources: [startup](../ARCHITECTURE.md#startup-and-recovery), [assets](../../design/dwight-ui-design.md#11-app-identity--placement)
+
+- **Scope:** Build `Dwight.app` with its icon, font licenses, menu-bar item, login item and single-instance reopen. Use native bundle activation.
+- **Not here:** Updates, notarized distribution or the control socket.
+- **Outcome:** The user can install, reopen, start at login and quit one app.
+- **Done when:** Finder, menu and login launches reach one process. Quit unregisters the shortcut. Login can be enabled and disabled.
+- **Review:** Install from a clean account, then walk Startup in the launch matrix.
+- **Screens:** Finder and Dock icons, menu and login setting.
+- **Clip:** Launch twice, open from the menu, quit and relaunch.
+- **Perf:** Record cold launch and idle memory; no target is set for either.
+- **Test:** *Functional:* inspect processes after each launch; expect one owner. *Automated:* verify bundle contents and signature; expect both fonts' licenses. *Manual:* log out and in with login on, then off.
+
+<a name="ui-155"></a>
+
+### UI-155: Launch the selected app through the resident
+Host · Needs: [UI-150](#ui-150), [UI-151](#ui-151), [UI-116](#ui-116), [APP-004](engine-tasks.md#app-004), [APP-005](engine-tasks.md#app-005) · Sources: [handoff](../plugins/APP-LAUNCHER.md#launch-handoff)
+
+- **Scope:** Register the linked publisher and macOS adapters. Route submission, refusal and late failure to the originating UI or menu.
+- **Not here:** Discovery logic, ranking, Reveal or File Search.
+- **Outcome:** The user opens or focuses the selected installation once.
+- **Done when:** Submission dismisses the matching session. Refusal keeps it open. Late failure never steals focus.
+- **Review:** Install two Demo Editors. Launch the second, then replace it during refresh.
+- **Screens:** Duplicate locations, refusal and late failure notice.
+- **Clip:** Type `term`, launch, reopen and receive the previous completion.
+- **Perf:** `DISMISS` with a five-second completion delay; count zero plugin calls while typing.
+- **Test:** *Functional:* compare selected and opened URLs. *Automated:* race replacement and commit. *Manual:* verify focus across Spaces and VoiceOver.
+
+<a name="ui-153"></a>
+
+### UI-153: Qualify the macOS launcher
+Host · Needs: [UI-113](#ui-113), [UI-114](#ui-114), [UI-155](#ui-155), [CORE-012](engine-tasks.md#core-012), [UI-154](#ui-154) · Gate G3 · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [load cases](../PERFORMANCE.md#responsiveness-under-load)
+
+- **Scope:** Run the signed app through startup, shortcut, focus, catalog and launch checks. Commit a dated report and file each failure against its task.
+- **Not here:** Feature fixes, File Search load tests or Linux claims.
+- **Outcome:** The team knows which launcher capabilities work on the tested Mac.
+- **Done when:** Each applicable row has evidence or a named gap. Include stalled discovery, slow launches, history clearing and refresh.
+- **Review:** Repeat one successful flow and one failure case, injecting a refusal if all normal runs passed.
+- **Screens:** Environment details, VoiceOver result and any failure.
+- **Clip:** Launch Terminal, reopen over an editor, dismiss with Escape and resume typing.
+- **Perf:** Compare inline and worker [catalog ranking](../PERFORMANCE.md#scheduling-decisions) at 60 and 120 Hz. Report `OPEN`, `DISMISS`, `SUBMIT`, `PRESENT`, `FRAME` and `IDLE`.
+- **Test:** *Functional:* verify the exact installation. *Automated:* replay 0/5/10/25 ms Enter offsets with pending Enter off; count repeats and wrong launches. *Manual:* test IME, VoiceOver, displays and full-screen Spaces.
+
+<a name="ui-251"></a>
+
+### UI-251: Connect settings and live reload
+Host · Needs: [UI-151](#ui-151), [UI-207](#ui-207), [CORE-013](engine-tasks.md#core-013) · Sources: [settings](../CONFIGURATION.md#settings-and-local-data), [Vim reload](../CONFIGURATION.md#vim-navigation)
+
+- **Scope:** Translate edits, accepted settings and validation errors through the bridge. Use an isolated development profile.
+- **Not here:** Parsing or watching files in Rune, assigning permissions or changing release settings.
+- **Outcome:** Saved changes survive restart. Invalid external edits leave the current palette usable.
+- **Done when:** Preferences apply atomically. A rejected edit leaves the last valid theme, keys, query and selection intact.
+- **Review:** Save a theme, reopen, change Vim mode externally, introduce an invalid value, then fix it.
+- **Screens:** Saved theme after restart, invalid field and recovered state.
+- **Clip:** Record the reload sequence with a query and selection visible.
+- **Perf:** Compare accepted and rejected updates with `REST`. Check that one file change causes no redraw loop.
+- **Test:** *Functional:* restart under the same profile. *Automated:* inject reordered updates; expect only the latest valid settings. *Manual:* repeat with VoiceOver and verify one error announcement.
+
+<a name="ui-252"></a>
+
+### UI-252: Reveal the selected application on macOS
+Host · Needs: [UI-151](#ui-151), [UI-202](#ui-202), [APP-003](engine-tasks.md#app-003), [APP-006](engine-tasks.md#app-006) · Sources: [App Launcher](../plugins/APP-LAUNCHER.md), [action slots](../PALETTE.md#keyboard-shortcuts)
+
+- **Scope:** Connect the existing secondary action and Action Panel choice to the host's bound Reveal operation.
+- **Not here:** Resolving paths from labels, launching the application or implementing Finder integration in a view.
+- **Outcome:** Users can distinguish two installations and reveal the exact one they selected.
+- **Done when:** Both entry points reveal the same installation. Withdrawal makes the old action inert. No fallback launches the app.
+- **Review:** Install two disposable Demo Editors. Select the second, press `Shift+Enter`, then repeat via Actions after replacing its bundle.
+- **Screens:** Disambiguated rows, Finder selection and stale selection error.
+- **Clip:** Reveal the second installation, then show that a stale request cannot reveal its replacement.
+- **Perf:** Record intent-to-acknowledgement separately from Finder presentation and report missed frames.
+- **Test:** *Functional:* compare the selected bundle location to the fixture. *Automated:* withdraw the binding before dispatch and expect zero reveals. *Manual:* check the denial with keyboard and VoiceOver.
+
+<a name="ui-453"></a>
+
+### UI-453: Connect explicit filename search
+Host · Needs: [UI-151](#ui-151), [UI-306](#ui-306), [FS-006](engine-tasks.md#fs-006) · Sources: [routing](../SEARCH.md#routing-a-query)
+
+- **Scope:** Register File Search with the bridge. Use a disposable permitted root and the portable name snapshot.
+- **Not here:** Persistent settings, content reads, previews or file actions.
+- **Outcome:** A user can invoke filename search directly and return to app or command matches.
+- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc`. A late page cannot replace `term`.
+- **Review:** Type `abc`, pause, type `fs abc`, then change to `term` before completion.
+- **Screens:** Catalog miss, minimum input, result and timeout.
+- **Clip:** Show the sequence with backend call counts.
+- **Perf:** Measure edit to first presented filename over 100,000 paths; target P95 < 50 ms.
+- **Test:** *Functional:* inspect provider order. *Automated:* assert no reads on a miss or pause and no second provider. *Manual:* verify keyboard and VoiceOver guidance.
+
+<a name="ui-454"></a>
+
+### UI-454: Connect searchable roots and index status
+Host · Needs: [UI-453](#ui-453), [UI-419](#ui-419), [UI-251](#ui-251), [FS-004](engine-tasks.md#fs-004), [FS-005](engine-tasks.md#fs-005) · Sources: [refresh](../plugins/FILE-SEARCH.md#keep-results-current)
+
+- **Scope:** Connect root selection, exclusions, rebuild progress and revocation to the portable index.
+- **Not here:** System index qualification or file contents.
+- **Outcome:** The user controls which folders are searchable across restarts.
+- **Done when:** Removed roots disappear immediately. Indexing, empty and failed states remain distinct.
+- **Review:** Add two roots, restart, exclude a folder and remove one root during a rebuild.
+- **Screens:** Indexing, warm restart and a denied root.
+- **Clip:** Remove a root with a matching row highlighted.
+- **Perf:** Measure startup to first verified page and time to reconciliation.
+- **Test:** *Functional:* compare visible roots after restart. *Automated:* inject a late generation. *Manual:* revoke access and verify no stale names remain.
+
+<a name="ui-455"></a>
+
+### UI-455: Connect dedicated file queries
+Host · Needs: [UI-453](#ui-453), [UI-410](#ui-410), [FS-007](engine-tasks.md#fs-007), [FS-008](engine-tasks.md#fs-008) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files)
+
+- **Scope:** Connect mode changes, filters, partial results and paging to the linked plugin.
+- **Not here:** Directory traversal, preview reads or saved root settings.
+- **Outcome:** Users can narrow names or explicitly look inside files.
+- **Done when:** Each command opens the right mode. A name miss starts no content scan. A changed filter retires the cursor.
+- **Review:** Search folders, page twice, switch to content and revoke read access.
+- **Screens:** Folder matches, partial scan and denied content search.
+- **Clip:** Switch modes while the previous page is in flight.
+- **Perf:** Compare first and subsequent page times. Count content reads before opt-in.
+- **Test:** *Functional:* compare all filters to a disposable tree. *Automated:* reject late pages. *Manual:* verify keyboard recovery from a denied scan.
+
+<a name="ui-456"></a>
+
+### UI-456: Connect directory navigation, previews and handoff
+Host · Needs: [UI-453](#ui-453), [UI-412](#ui-412), [UI-407](#ui-407), [UI-202](#ui-202), [FS-009](engine-tasks.md#fs-009), [FS-010](engine-tasks.md#fs-010), [FS-011](engine-tasks.md#fs-011) · Sources: [navigation](../plugins/FILE-SEARCH.md#browse-a-directory)
+
+- **Scope:** Translate folder navigation, lazy text previews, Open and Reveal through the bridge.
+- **Not here:** Media decoders, mutations or permission decisions in the UI.
+- **Outcome:** A user can inspect and open the exact selected entry.
+- **Done when:** Changing selection retires the previous preview. Replacing an entry invalidates its actions.
+- **Review:** Descend into a directory, preview a leaf, reveal it, then return to the original query.
+- **Screens:** Miller columns, narrow Quick Preview and stale selection error.
+- **Clip:** Move from A to B while A loads and open B.
+- **Perf:** Record `PREVIEW` including dwell and time to the first directory page.
+- **Test:** *Functional:* verify the opened file. *Automated:* return stale content after moving. *Manual:* check caret and results focus after Back.
+
+<a name="ui-450"></a>
+
+### UI-450: Qualify portable File Search under load
+Host · Needs: [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-154](#ui-154) · Sources: [integration checks](../ROADMAP.md#integration-checks), [load cases](../PERFORMANCE.md#responsiveness-under-load)
+
+- **Scope:** Run the dedicated file views against the portable backend on disposable roots. Verify browsing, preview, permission loss and rescan behavior.
+- **Not here:** File Manager, mutations, optional renderers or backend fixes.
+- **Outcome:** Users can search, browse, preview and open the exact file.
+- **Done when:** All three commands work independently. Revoke a root and lose its names and previews. Deny only content access and keep name search.
+- **Review:** Search by name, inspect, browse, switch to content search and repeat during a rescan.
+- **Screens:** Rescan, denied access, partial content matches and verified preview.
+- **Clip:** Select a file, move to another, receive the old preview late, then open the current result.
+- **Perf:** Filename target, 1,000-entry folder target and `PREVIEW` with and without a 100,000-path rescan.
+- **Test:** *Functional:* check the opened target. *Automated:* deliver stale pages and preview replies. *Manual:* repeat on protected folders and verify no private names after revocation.
+
+<a name="ui-451"></a>
+
+### UI-451: Qualify macOS layouts and previews
+Host · Needs: [UI-150](#ui-150), [UI-456](#ui-456) · Sources: [resize checks](../../design/dwight-ui-design.md#8-rendering-motion-and-verification), [platform checks](../ROADMAP.md#macos-launch-matrix)
+
+- **Scope:** Measure List, Preview and Miller transitions and preview navigation on a real Mac. Check native accessibility and IME after layout changes.
+- **Not here:** New transitions, budget changes or Linux results.
+- **Outcome:** Larger layouts remain readable and responsive on tested displays.
+- **Done when:** Results cover 60 and 120 Hz where available, two scales and 200% text. Each untested case is named.
+- **Review:** Cycle all layouts while typing, resize narrow and move every 15 ms through 64 KiB files.
+- **Screens:** Each real window layout on the tested displays.
+- **Clip:** Layout cycle and rapid preview navigation at native speed.
+- **Perf:** `FRAME`, `PREVIEW`, missed frames, swapchain reallocations and peak GPU memory.
+- **Test:** *Functional:* compare focus and query after each switch. *Automated:* replay one script for every run; expect identical intent log. *Manual:* VoiceOver and a real IME during transitions; expect no lost composition.
+
+<a name="ui-452"></a>
+
+### UI-452: Connect reviewed file changes
+Host · Needs: [UI-453](#ui-453), [UI-413](#ui-413), [FS-012](engine-tasks.md#fs-012) · Gate G13 · Sources: [actions](../plugins/FILE-SEARCH.md#act-on-the-selected-file)
+
+- **Scope:** Wire the rename and trash dialogs to the reviewed single-file operation. Use disposable files only.
+- **Not here:** Batch changes, File Manager or permanent deletion.
+- **Outcome:** The user can confirm or cancel a change to the exact file on screen.
+- **Done when:** Replacement invalidates approval. A lost acknowledgement prompts verification without replay.
+- **Review:** Cancel, race replacement, then approve a fresh rename and trash request.
+- **Screens:** Review, changed target, success and unknown outcome.
+- **Clip:** Show the old and new names, confirmation and directory refresh.
+- **Perf:** Time confirmation to acknowledgement and refresh separately.
+- **Test:** *Functional:* inspect the directory and Trash. *Automated:* check zero calls after cancellation. *Manual:* verify Cancel focus and target announcement.
+
+## Deferred UI work
+
+These proposals are outside the [current objective](../ROADMAP.md#current-objective). Keep IDs for traceability. Recheck designs, contracts and dependencies before selecting any of them. Pending Enter also needs evidence and explicit approval.
+
+### Calculator and Paste
+
+<a name="ui-106"></a>
+
+### UI-106: Show Calculator guidance and answers
+Fixture · Needs: [UI-104](#ui-104) · Gate G10 · Sources: [root behavior](../plugins/CALCULATOR.md#get-an-answer-in-root-search), [compact](../PALETTE.md#compact)
+
+- **Scope:** Render supplied guidance, answer and error states in one card. Cover the variable route (`120 +`) and literal route (`= 2^8`). Use the answer as a selectable item.
+- **Not here:** Parsing, evaluating, choosing the route or formatting a number.
+- **Outcome:** An operator gives immediate help, then a complete expression gives a copyable answer in the same place.
+- **Done when:** `120 +` shows “Enter a number to add” without selection or Copy. `120 + 18%` shows `141.6` and Copy. Division by zero replaces the old answer and offers no action.
+- **Review:** Replay `120`, `120 +`, `120 + 18%`, `12 + 3 /`, `12 / 0`, then delete back to `12`.
+- **Screens:** Catalog result, guidance, answer, focused answer, error and an answer at the 128-digit limit.
+- **Clip:** The same sequence. Focus stays in search throughout.
+- **Perf:** UI share of `SUBMIT` and `PRESENT` for guidance and answer, separately.
+- **Test:** *Functional:* displayed text equals the fixture's action value exactly. *Automated:* replay late replies; expect no old answer. *Manual:* `A11Y`; expect guidance and errors announced once, without moving focus.
+
+<a name="ui-152"></a>
+
+### UI-152: Copy an answer and return focus on macOS
+Host · Needs: [UI-150](#ui-150), [UI-151](#ui-151), [UI-106](#ui-106) · External: Calculator · Sources: [copy flow](../plugins/CALCULATOR.md#copy-or-paste-the-displayed-answer), [commit rules](../CORE-DATA-MODEL.md#commit-exactly-once)
+
+- **Scope:** Implement the approved clipboard adapter and acknowledgement. Close only after success, then return input when the user has not switched apps.
+- **Not here:** Reading the clipboard, Paste or retrying.
+- **Outcome:** Copying an answer closes Dwight once and leaves the editor ready.
+- **Done when:** Clipboard text equals displayed text. Denial keeps the answer. A late acknowledgement cannot close a new session.
+- **Review:** Run success, refusal, edit-before-commit and missing acknowledgement with the recording adapter, then one real Copy.
+- **Screens:** Denied Copy and unknown outcome.
+- **Clip:** Calculate in Dwight, copy, then paste manually in the editor.
+- **Perf:** Time clipboard acknowledgement separately from `DISMISS`.
+- **Test:** *Functional:* real clipboard contains `141.6`. *Automated:* commit races; expect one write only when commit wins. *Manual:* switch apps during Copy; expect no focus theft.
+
+<a name="ui-208"></a>
+
+### UI-208: Show richer calculations
+Fixture · Needs: [UI-106](#ui-106) · Sources: [calculation families](../plugins/CALCULATOR.md#what-can-i-calculate), [rate failure](../plugins/CALCULATOR.md#acceptance-cases)
+
+- **Scope:** Render supplied units, radix, dates, time zones and currency provenance. Show rate time, offline age and missing-rate errors.
+- **Not here:** Conversion, clock lookup or rate refresh.
+- **Outcome:** Users can tell what an answer means and how old its rate is.
+- **Done when:** Rate age is text, not color alone. Long zones wrap without changing the copied value. A replaced answer loses its old action.
+- **Review:** Open `calc/unit`, `calc/time`, `calc/rate-old` and `calc/rate-missing`.
+- **Screens:** All four, including narrow width.
+- **Clip:** Cached answer, replacement rate, then attempted old Copy.
+- **Perf:** UI share of `PRESENT`; no frame tied to rate refresh when unchanged.
+- **Test:** *Functional:* compare displayed and bound values. *Automated:* update while selected; expect old selection rejected. *Manual:* `A11Y`; expect units, zone and age in reading order.
+
+<a name="ui-209"></a>
+
+### UI-209: Show a verified Paste handoff
+Fixture · Needs: [UI-110](#ui-110), [UI-202](#ui-202) · Sources: [Paste](../PALETTE.md#focus-recovery-and-accessibility), [outcomes](../plugins/CALCULATOR.md#copy-or-paste-the-displayed-answer)
+
+- **Scope:** Hide without ending the session while Paste runs. Dismiss on success. Restore on definite failure when still relevant. Show explicit Copy or “verify the destination” as supplied.
+- **Not here:** Finding windows, sending input or changing the clipboard.
+- **Outcome:** A failed Paste returns users safely to the same answer without trying another window.
+- **Done when:** A user app switch prevents restoration. Unknown outcome never retries or copies. A late reply cannot affect a new palette.
+- **Review:** Run success, refusal, target lost, unknown outcome and user-switched fixtures.
+- **Screens:** Restored failure with Copy, permission help and unknown outcome.
+- **Clip:** Hide, refusal, restore, then choose Copy explicitly.
+- **Perf:** Report hide and restore frames separately from adapter time.
+- **Test:** *Functional:* edit before commit; expect cancellation. *Automated:* handoff state table; expect one Paste intent and no automatic Copy. *Manual:* `A11Y`; expect failure and restored focus announced.
+
+<a name="ui-250"></a>
+
+### UI-250: Qualify Paste on macOS
+Host · Needs: [UI-209](#ui-209), [UI-152](#ui-152) · External: core policy and Accessibility grant · Sources: [target capture](../ARCHITECTURE.md#opening-the-palette), [checks](../ROADMAP.md#qualification-by-capability)
+
+- **Scope:** Capture a target without delaying open. Inspect it after the first frame with a 250 ms limit. Implement approved Paste, clipboard preservation and consent loss.
+- **Not here:** Paste on Linux or a fallback to the foreground window.
+- **Outcome:** Calculator Paste reaches only the original window.
+- **Done when:** An uncertain target withholds Paste. External clipboard changes survive. Revocation stops dispatch. A lost acknowledgement is never replayed.
+- **Review:** Test two same-titled editor windows, close one, stall inspection, revoke access and replace the clipboard.
+- **Screens:** Before consent, after refusal and lost target.
+- **Clip:** Calculate from a spreadsheet, Paste, then repeat after closing the original sheet.
+- **Perf:** `OPEN` with inspection stalled for two seconds; record Paste acknowledgement separately.
+- **Test:** *Functional:* verify the exact receiving window. *Automated:* fake target and clipboard races; expect no wrong-window input. *Manual:* repeat with VoiceOver active; expect permission reason before the OS prompt.
+
+<a name="ui-309"></a>
+
+### UI-309: Show Calculator history
+Fixture · Needs: [UI-208](#ui-208), [UI-302](#ui-302) · Gate G13 · Sources: [history](../plugins/CALCULATOR.md#review-a-calculation)
+
+- **Scope:** Render supplied expressions, original answers and times in List. Add disable collection and Clear intents, with confirmation if requested.
+- **Not here:** Recording, retention or recalculating entries.
+- **Outcome:** Users can reuse an earlier answer without changing its original value.
+- **Done when:** Old rate results keep their value and time. Empty and failed loads differ. Clearing calculator history does not mention clipboard or ranking history.
+- **Review:** Open `calc/history`, select a conversion, disable collection and clear.
+- **Screens:** Filled, empty, disabled and read failure.
+- **Clip:** Open from Actions, move to an old conversion and return with `Mod+[`.
+- **Perf:** `FRAME` with 500 supplied entries.
+- **Test:** *Functional:* compare old values after a fixture rate change. *Automated:* independent clear intent; expect exact scope. *Manual:* `A11Y`; expect expression, answer and time.
+
+<a name="ui-418"></a>
+
+### UI-418: Inspect apps and calculations
+Fixture · Needs: [UI-210](#ui-210), [UI-309](#ui-309), [UI-401](#ui-401) · Sources: [app details](../plugins/APP-LAUNCHER.md#reveal-copy-or-manage-an-app), [calculation breakdown](../plugins/CALCULATOR.md#review-a-calculation)
+
+- **Scope:** Render supplied app metadata and process actions, plus Calculator breakdowns. Mark unknown running state honestly.
+- **Not here:** Reading processes, quitting apps or calculating steps.
+- **Outcome:** Users can inspect an app or answer without losing its original actions.
+- **Done when:** Hide, Quit, Force Quit and Restart appear only when supplied. Force Quit confirms the exact app. PID and memory disappear when unavailable.
+- **Review:** Open running, stopped, unknown and duplicate apps; open `540 × 0.32`.
+- **Screens:** App detail, missing metadata, Force Quit and calculation breakdown.
+- **Clip:** Inspect Terminal, cancel Force Quit and return to its row.
+- **Perf:** UI share of `PREVIEW` for lazy details.
+- **Test:** *Functional:* compare displayed fields with fixtures. *Automated:* target replacement during confirmation; expect zero approval intents. *Manual:* `A11Y`; expect unknown values described, not guessed.
+
+### Conditional activation and custom plugins
+
+<a name="ui-203"></a>
+
+### UI-203: Hold one early Enter
+Fixture · Needs: [UI-108](#ui-108) · Gate G5 · Sources: [pending Enter](../PALETTE.md#fast-typing-and-activation), [performance case](../PERFORMANCE.md#acceptance-tests)
+
+- **Scope:** If approved, hold one plain `Enter` for the current pending query for at most 100 ms. Use only the host's eligibility flag. Show “Press Enter to run” after expiry.
+- **Not here:** Queuing secondary, destructive, fallback, file or plugin actions.
+- **Outcome:** Fast users can launch a local match without a second press when it is still safe.
+- **Done when:** Editing, navigation, focus or mode change, dialog, dismissal, ineligible or empty results and timeout all cancel it.
+- **Review:** Replay replies at 0, 5, 10, 25, 99 and 101 ms. Repeat each cancellation.
+- **Screens:** Waiting and expired footers.
+- **Clip:** Eligible reply before expiry, then the same query after expiry.
+- **Perf:** Report activations, extra presses and wrong launches separately.
+- **Test:** *Functional:* hold `Enter`; expect repeat ignored. *Automated:* virtual-clock tests for every rule; expect at most one intent. *Manual:* `A11Y`; expect expiry announced once.
+
+<a name="ui-307"></a>
+
+### UI-307: Review plugins and grant approval
+Fixture · Needs: [UI-206](#ui-206), [UI-210](#ui-210), [UI-302](#ui-302) · Gate G4 · Sources: [trust](../PLUGINS.md#host-requirements), [trigger approval](../CONFIGURATION.md#settings-and-local-data)
+
+- **Scope:** Build the approved plugin list and detail views. Show executable, requested access, native privilege warning, trigger, changed approval, and enable or disable.
+- **Not here:** Installing, hashing, sandboxing or granting access locally in the view.
+- **Outcome:** Users can make an informed trust decision and see why approval is needed again.
+- **Done when:** Approval and query-trigger consent are separate. A manifest change invalidates the old view. Empty permissions are never described as sandboxed.
+- **Review:** Use new, changed executable, changed manifest, trigger conflict and disabled fixtures.
+- **Screens:** Each state at wide and narrow widths.
+- **Clip:** Review a plugin, decline its trigger, approve trust, then receive a changed manifest.
+- **Perf:** `REST`; scrolling the longest permission list meets `FRAME`.
+- **Test:** *Functional:* compare all approval fields with the fixture. *Automated:* stale approval tests; expect no reply for changed content. *Manual:* `A11Y`; expect warning before controls and Cancel first.
+
+<a name="ui-350"></a>
+
+### UI-350: Exercise Hello through the real host
+Host · Needs: [UI-151](#ui-151), [UI-305](#ui-305), [UI-306](#ui-306), [UI-307](#ui-307) · External: runtime and Hello · Sources: [Hello](../plugins/HELLO.md), [qualification](../ROADMAP.md#qualification-by-capability)
+
+- **Scope:** Connect list, approval, toast and failure updates to the real plugin path. Run direct and native Hello through the same scripts.
+- **Not here:** Plugin features, preview or runtime fixes.
+- **Outcome:** A native plugin looks and behaves like a linked one.
+- **Done when:** Both modes show the same rows and toast. Root typing sends Hello nothing. Restart and reapproval states are visible.
+- **Review:** Open Choose Greeting, type `HOL`, choose Hola; kill and update the child.
+- **Screens:** Direct, native, restarting and reapproval states.
+- **Clip:** Find, approve, filter and choose Hola.
+- **Perf:** Report host round trip from [Hello](../plugins/HELLO.md#performance) and UI `PRESENT` separately.
+- **Test:** *Functional:* compare trees from both modes. *Automated:* restart during query; expect one clear failure and a later recovery. *Manual:* `A11Y` on the approval and greeting flow.
+
+### File Manager
+
 <a name="ui-414"></a>
 
 ### UI-414: Add File Manager tabs and marks
-Phase 3 · Needs: [UI-408](#ui-408), [UI-412](#ui-412) · Sources: [navigation](../plugins/FILE-MANAGER.md#navigate-and-filter), [marks and tabs](../plugins/FILE-MANAGER.md#mark-files-and-work-across-tabs)
+Fixture · Needs: [UI-408](#ui-408), [UI-412](#ui-412) · Sources: [navigation](../plugins/FILE-MANAGER.md#navigate-and-filter), [marks and tabs](../plugins/FILE-MANAGER.md#mark-files-and-work-across-tabs)
 
 - **Scope:** Add eight-tab and 256-mark limits, tab shortcuts, hidden-mark count, Show Hidden and separate state per tab. Support Miller and List.
 - **Not here:** Staging, file writes or restored tabs after close.
@@ -1240,7 +1345,7 @@ Phase 3 · Needs: [UI-408](#ui-408), [UI-412](#ui-412) · Sources: [navigation](
 <a name="ui-415"></a>
 
 ### UI-415: Review a staged file change
-Phase 3 · Needs: [UI-413](#ui-413), [UI-414](#ui-414) · Sources: [staging](../plugins/FILE-MANAGER.md#mark-files-and-work-across-tabs), [plan review](../plugins/FILE-MANAGER.md#review-and-apply-changes)
+Fixture · Needs: [UI-413](#ui-413), [UI-414](#ui-414) · Sources: [staging](../plugins/FILE-MANAGER.md#mark-files-and-work-across-tabs), [plan review](../plugins/FILE-MANAGER.md#review-and-apply-changes)
 
 - **Scope:** Show the staged operation and source. Render destination plan, skips, conflicts and name corrections. Enable Copy Here or Move Here for an empty folder.
 - **Not here:** Writing, overwriting, merging or cross-device copying.
@@ -1255,7 +1360,7 @@ Phase 3 · Needs: [UI-413](#ui-413), [UI-414](#ui-414) · Sources: [staging](../
 <a name="ui-416"></a>
 
 ### UI-416: Report file progress honestly
-Phase 3 · Needs: [UI-415](#ui-415) · Sources: [commit and report](../plugins/FILE-MANAGER.md#review-and-apply-changes), [recovery](../plugins/FILE-MANAGER.md#recover-from-external-changes)
+Fixture · Needs: [UI-415](#ui-415) · Sources: [commit and report](../plugins/FILE-MANAGER.md#review-and-apply-changes), [recovery](../plugins/FILE-MANAGER.md#recover-from-external-changes)
 
 - **Scope:** Show progress and applied, skipped, failed, unstarted and unknown entries. Add cancellation and review of known failures.
 - **Not here:** Retrying completed or unknown work, rollback claims or writing files.
@@ -1270,7 +1375,7 @@ Phase 3 · Needs: [UI-415](#ui-415) · Sources: [commit and report](../plugins/F
 <a name="ui-417"></a>
 
 ### UI-417: Enter and recover File Manager
-Phase 3 · Needs: [UI-412](#ui-412), [UI-410](#ui-410) · Sources: [starting points](../plugins/FILE-MANAGER.md#start-here-or-from-file-search), [external changes](../plugins/FILE-MANAGER.md#recover-from-external-changes)
+Fixture · Needs: [UI-412](#ui-412), [UI-410](#ui-410) · Sources: [starting points](../plugins/FILE-MANAGER.md#start-here-or-from-file-search), [external changes](../plugins/FILE-MANAGER.md#recover-from-external-changes)
 
 - **Scope:** Add root chooser, no-root state, handoff from search, missing folder, denied root, stale coverage and nearest-parent recovery.
 - **Not here:** Granting roots, watching files or crossing root boundaries.
@@ -1282,72 +1387,12 @@ Phase 3 · Needs: [UI-412](#ui-412), [UI-410](#ui-410) · Sources: [starting poi
 - **Perf:** UI share from handoff reply to visible anchor; report host listing separately.
 - **Test:** *Functional:* compare source search before and after. *Automated:* revoke an inactive tab; expect all private names gone. *Manual:* `A11Y`; expect root names and recovery choices.
 
-<a name="ui-418"></a>
-
-### UI-418: Inspect apps and calculations
-Phase 3 · Needs: [UI-210](#ui-210), [UI-309](#ui-309), [UI-401](#ui-401) · Sources: [app details](../plugins/APP-LAUNCHER.md#reveal-copy-or-manage-an-app), [calculation breakdown](../plugins/CALCULATOR.md#review-a-calculation)
-
-- **Scope:** Render supplied app metadata and process actions, plus Calculator breakdowns. Mark unknown running state honestly.
-- **Not here:** Reading processes, quitting apps or calculating steps.
-- **Outcome:** Users can inspect an app or answer without losing its original actions.
-- **Done when:** Hide, Quit, Force Quit and Restart appear only when supplied. Force Quit confirms the exact app. PID and memory disappear when unavailable.
-- **Review:** Open running, stopped, unknown and duplicate apps; open `540 × 0.32`.
-- **Screens:** App detail, missing metadata, Force Quit and calculation breakdown.
-- **Clip:** Inspect Terminal, cancel Force Quit and return to its row.
-- **Perf:** UI share of `PREVIEW` for lazy details.
-- **Test:** *Functional:* compare displayed fields with fixtures. *Automated:* target replacement during confirmation; expect zero approval intents. *Manual:* `A11Y`; expect unknown values described, not guessed.
-
-<a name="ui-419"></a>
-
-### UI-419: Choose searchable folders
-Phase 3 · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [index backends](../plugins/FILE-SEARCH.md#existing-os-indexes), [data access](../plugins/FILE-SEARCH.md#what-runs-where), [settings](../CONFIGURATION.md#settings-and-local-data)
-
-- **Scope:** Build approved views for searchable roots, exclusions and index backend. Before selecting a system index, explain which local service receives search terms. Show denied folders and incomplete coverage.
-- **Not here:** Requesting OS access directly, indexing or granting MCP access.
-- **Outcome:** Users choose what Dwight can search and which service sees their terms.
-- **Done when:** Nothing outside a chosen root is implied. Cancelling a backend change keeps the old one. Name and content access read as separate permissions.
-- **Review:** Add a demo root, exclude a folder, review the system backend, cancel, then remove the root.
-- **Screens:** No roots, one root, backend disclosure, denied folder and partial coverage.
-- **Clip:** The review steps, ending with no searchable folders.
-- **Perf:** `REST` after each change.
-- **Test:** *Functional:* compare each intent with the visible choice. *Automated:* cancel and failure cases; expect the previous setting kept. *Manual:* `A11Y`; expect folder, access and removal control read together.
-
-<a name="ui-450"></a>
-
-### UI-450: Connect file services and check load
-Phase 3 host · Needs: [UI-151](#ui-151), [UI-416](#ui-416), [UI-417](#ui-417), [UI-419](#ui-419) · External: File Search, File Manager and core file services · Sources: [Phase 3 exit](../ROADMAP.md#phase-3-file-navigation-and-previews), [load cases](../PERFORMANCE.md#responsiveness-under-load)
-
-- **Scope:** Connect snapshots, pages, previews, plans and reports. Run rescan, permission loss and late-reply checks using disposable files.
-- **Not here:** New views, backend fixes or sharing one permission between plugins.
-- **Outcome:** Users can find, browse and change test files through the finished UI.
-- **Done when:** Fixture scripts also pass with real services. Permission loss removes names and previews. Partial operations report each actual outcome.
-- **Review:** Search by name, inspect, browse, stage two files, resolve a conflict and repeat during a rescan.
-- **Screens:** Rescan, denied access and final file report.
-- **Clip:** End-to-end screenshot move in a disposable folder.
-- **Perf:** Filename target, 1,000-entry folder target and `PREVIEW` with and without a 100,000-path rescan.
-- **Test:** *Functional:* inspect both folders after each outcome. *Automated:* late pages and preview replies; expect no content from another file. *Manual:* repeat on protected folders; expect no private name after revocation.
-
-<a name="ui-451"></a>
-
-### UI-451: Qualify macOS layouts and previews
-Phase 3 host · Needs: [UI-150](#ui-150), [UI-405](#ui-405), [UI-407](#ui-407), [UI-412](#ui-412) · Sources: [resize checks](../../design/dwight-ui-design.md#8-rendering-motion-and-verification), [later checks](../ROADMAP.md#checks-before-enabling-later-integrations)
-
-- **Scope:** Measure List, Preview and Miller transitions and preview navigation on a real Mac. Check native accessibility and IME after layout changes.
-- **Not here:** New transitions, budget changes or Linux results.
-- **Outcome:** Larger layouts remain readable and responsive on tested displays.
-- **Done when:** Results cover 60 and 120 Hz where available, two scales and 200% text. Each untested case is named.
-- **Review:** Cycle all layouts while typing, resize narrow and move every 15 ms through 64 KiB files.
-- **Screens:** Each real window layout on the tested displays.
-- **Clip:** Layout cycle and rapid preview navigation at native speed.
-- **Perf:** `FRAME`, `PREVIEW`, missed frames, swapchain reallocations and peak GPU memory.
-- **Test:** *Functional:* compare focus and query after each switch. *Automated:* replay one script for every run; expect identical intent log. *Manual:* VoiceOver and a real IME during transitions; expect no lost composition.
-
-## Phase 4: system controls and external requests
+### System controls and external requests
 
 <a name="ui-501"></a>
 
 ### UI-501: Preview a system setting
-Phase 4 · Needs: [UI-202](#ui-202), [UI-306](#ui-306) · Sources: [commands](../plugins/SYSTEM-COMMANDS.md#find-and-apply-a-command), [groups](../UTILITIES.md#system-commands)
+Fixture · Needs: [UI-202](#ui-202), [UI-306](#ui-306) · Sources: [commands](../plugins/SYSTEM-COMMANDS.md#find-and-apply-a-command), [groups](../UTILITIES.md#system-commands)
 
 - **Scope:** Render proposed values, toggles, ranges and exact targets for audio, media, display, network and storage commands. Show unavailable, changed-device and failed states.
 - **Not here:** Reading or changing a system setting.
@@ -1362,7 +1407,7 @@ Phase 4 · Needs: [UI-202](#ui-202), [UI-306](#ui-306) · Sources: [commands](..
 <a name="ui-502"></a>
 
 ### UI-502: Add inline sliders
-Phase 4 · Needs: [UI-302](#ui-302) · Gate G13 · Sources: [slider behavior](../../design/dwight-ui-design.md#62-later-phases), [commit and cancel](../plugins/SYSTEM-COMMANDS.md#audio-and-media)
+Fixture · Needs: [UI-302](#ui-302) · Gate G13 · Sources: [slider behavior](../../design/dwight-ui-design.md#62-feature-states), [commit and cancel](../plugins/SYSTEM-COMMANDS.md#audio-and-media)
 
 - **Scope:** Add labeled sliders with value and range. Arrow keys and pointer movement change a local draft. `Enter` or pointer release commits; Escape restores the last confirmed value.
 - **Not here:** Sending every intermediate value or changing audio.
@@ -1377,7 +1422,7 @@ Phase 4 · Needs: [UI-302](#ui-302) · Gate G13 · Sources: [slider behavior](..
 <a name="ui-503"></a>
 
 ### UI-503: Build mixer and device lists
-Phase 4 · Needs: [UI-501](#ui-501), [UI-502](#ui-502) · Sources: [audio and devices](../plugins/SYSTEM-COMMANDS.md#audio-and-media), [connectivity](../plugins/SYSTEM-COMMANDS.md#display-connectivity-and-storage)
+Fixture · Needs: [UI-501](#ui-501), [UI-502](#ui-502) · Sources: [audio and devices](../plugins/SYSTEM-COMMANDS.md#audio-and-media), [connectivity](../plugins/SYSTEM-COMMANDS.md#display-connectivity-and-storage)
 
 - **Scope:** Build Audio Mixer, input and output choice, Bluetooth Devices and ejectable volume lists. Keep app and device identity stable across updates.
 - **Not here:** Discovering devices, pairing or choosing a fallback device.
@@ -1392,7 +1437,7 @@ Phase 4 · Needs: [UI-501](#ui-501), [UI-502](#ui-502) · Sources: [audio and de
 <a name="ui-504"></a>
 
 ### UI-504: Confirm power and Empty Trash
-Phase 4 · Needs: [UI-210](#ui-210), [UI-501](#ui-501) · Sources: [power](../plugins/SYSTEM-COMMANDS.md#power-and-confirmation), [storage](../plugins/SYSTEM-COMMANDS.md#display-connectivity-and-storage)
+Fixture · Needs: [UI-210](#ui-210), [UI-501](#ui-501) · Sources: [power](../plugins/SYSTEM-COMMANDS.md#power-and-confirmation), [storage](../plugins/SYSTEM-COMMANDS.md#display-connectivity-and-storage)
 
 - **Scope:** Add Power Menu and Empty Trash views. Show exact operation, affected scope, confirmation, cancellation and unknown outcome.
 - **Not here:** Real power operations or permanent deletion fallback.
@@ -1407,7 +1452,7 @@ Phase 4 · Needs: [UI-210](#ui-210), [UI-501](#ui-501) · Sources: [power](../pl
 <a name="ui-505"></a>
 
 ### UI-505: Choose a window placement
-Phase 4 · Needs: [UI-202](#ui-202) · Sources: [placement](../plugins/WINDOW-MANAGEMENT.md#find-the-window-and-choose-a-placement), [restore](../plugins/WINDOW-MANAGEMENT.md#restore-after-moving-or-unplugging-a-display)
+Fixture · Needs: [UI-202](#ui-202) · Sources: [placement](../plugins/WINDOW-MANAGEMENT.md#find-the-window-and-choose-a-placement), [restore](../plugins/WINDOW-MANAGEMENT.md#restore-after-moving-or-unplugging-a-display)
 
 - **Scope:** Render placement rows with delayed app, window and display details. Show next display, Restore, minimum-size, permission and lost-target states.
 - **Not here:** Inspecting or moving windows, or choosing another target.
@@ -1422,7 +1467,7 @@ Phase 4 · Needs: [UI-202](#ui-202) · Sources: [placement](../plugins/WINDOW-MA
 <a name="ui-506"></a>
 
 ### UI-506: Queue external confirmation requests
-Phase 4 · Needs: [UI-210](#ui-210) · External: requester details in the port · Sources: [external approval](../MCP.md#authorization-and-confirmation), [limits](../PROTOCOL.md#action-validation-and-errors), [queue case](../PERFORMANCE.md#acceptance-tests)
+Fixture · Needs: [UI-210](#ui-210) · External: requester details in the port · Sources: [external approval](../MCP.md#authorization-and-confirmation), [limits](../PROTOCOL.md#action-validation-and-errors), [queue case](../PERFORMANCE.md#acceptance-tests)
 
 - **Scope:** Show one request at a time with requester, exact arguments, target, consequence and expiry. Support three waiting requests and queue withdrawal.
 - **Not here:** Verifying requesters, granting tools or letting agents answer.
@@ -1437,7 +1482,7 @@ Phase 4 · Needs: [UI-210](#ui-210) · External: requester details in the port �
 <a name="ui-507"></a>
 
 ### UI-507: Build external access settings
-Phase 4 · Needs: [UI-206](#ui-206), [UI-506](#ui-506) · Gate G4 · Sources: [access](../MCP.md#default-access), [headless consent](../CONFIGURATION.md#headless-consent)
+Fixture · Needs: [UI-206](#ui-206), [UI-506](#ui-506) · Gate G4 · Sources: [access](../MCP.md#default-access), [headless consent](../CONFIGURATION.md#headless-consent)
 
 - **Scope:** Build approved views for tool, resource, action, calendar and file-root grants. Show separate CLI and MCP consent for protected files and calendar data.
 - **Not here:** Editing policy files directly or granting OS access.
@@ -1452,7 +1497,7 @@ Phase 4 · Needs: [UI-206](#ui-206), [UI-506](#ui-506) · Gate G4 · Sources: [a
 <a name="ui-508"></a>
 
 ### UI-508: Assign command shortcuts
-Phase 4 · Needs: [UI-115](#ui-115), [UI-206](#ui-206), [UI-505](#ui-505) · Gate G4, G13 · Sources: [placement shortcuts](../plugins/WINDOW-MANAGEMENT.md#use-a-shortcut), [binding rules](../PALETTE.md#opening-the-palette)
+Fixture · Needs: [UI-115](#ui-115), [UI-206](#ui-206), [UI-505](#ui-505) · Gate G4, G13 · Sources: [placement shortcuts](../plugins/WINDOW-MANAGEMENT.md#use-a-shortcut), [binding rules](../PALETTE.md#opening-the-palette)
 
 - **Scope:** Let users assign, change and remove shortcuts for commands and window placements. Show the granted binding, conflicts and failed target capture.
 - **Not here:** Registering keys, running a command or skipping its permission checks.
@@ -1467,7 +1512,7 @@ Phase 4 · Needs: [UI-115](#ui-115), [UI-206](#ui-206), [UI-505](#ui-505) · Gat
 <a name="ui-550"></a>
 
 ### UI-550: Connect system and window controls
-Phase 4 host · Needs: [UI-250](#ui-250), [UI-503](#ui-503), [UI-504](#ui-504), [UI-505](#ui-505), [UI-506](#ui-506) · External: system and window services · Sources: [system acceptance](../plugins/SYSTEM-COMMANDS.md#acceptance-cases), [window acceptance](../plugins/WINDOW-MANAGEMENT.md#acceptance-cases)
+Host · Needs: [UI-250](#ui-250), [UI-503](#ui-503), [UI-504](#ui-504), [UI-505](#ui-505), [UI-506](#ui-506) · External: system and window services · Sources: [system acceptance](../plugins/SYSTEM-COMMANDS.md#acceptance-cases), [window acceptance](../plugins/WINDOW-MANAGEMENT.md#acceptance-cases)
 
 - **Scope:** Connect supported local adapters and exact availability. Test harmless audio and window changes on macOS. Use recording adapters for power and trash.
 - **Not here:** Policy, silent consent requests or real destructive tests.
@@ -1479,14 +1524,12 @@ Phase 4 host · Needs: [UI-250](#ui-250), [UI-503](#ui-503), [UI-504](#ui-504), 
 - **Perf:** UI shares from [System Commands](../plugins/SYSTEM-COMMANDS.md#performance) and [Window Management](../plugins/WINDOW-MANAGEMENT.md#performance); separate OS time.
 - **Test:** *Functional:* read the real setting and window after each action. *Automated:* recording power adapter; expect zero calls after Cancel. *Manual:* `A11Y` plus display and consent changes.
 
-## Phase 5: utilities
-
-Each utility can ship alone. Fixture views do not grant real calendar, clipboard, network or provider access.
+### Utilities
 
 <a name="ui-601"></a>
 
 ### UI-601: Add labeled form fields
-Phase 5 · Needs: [UI-301](#ui-301) · Gate G13 · Sources: [form behavior](../PLUGINS.md#view-model), [field states](../../design/dwight-ui-design.md#62-later-phases)
+Fixture · Needs: [UI-301](#ui-301) · Gate G13 · Sources: [form behavior](../PLUGINS.md#view-model), [field states](../../design/dwight-ui-design.md#62-feature-states)
 
 - **Scope:** Add single-line and multiline fields, labels, help, inline errors, Save and Cancel. Keep drafts local and separate from search.
 - **Not here:** Template expansion, storage or provider-specific rules.
@@ -1501,7 +1544,7 @@ Phase 5 · Needs: [UI-301](#ui-301) · Gate G13 · Sources: [form behavior](../P
 <a name="ui-602"></a>
 
 ### UI-602: Create and fill snippets
-Phase 5 · Needs: [UI-209](#ui-209), [UI-306](#ui-306), [UI-601](#ui-601) · Gate G13 · Sources: [definitions](../plugins/SNIPPETS.md#create-and-maintain-definitions), [fill flow](../plugins/SNIPPETS.md#find-and-fill-a-reply)
+Fixture · Needs: [UI-209](#ui-209), [UI-306](#ui-306), [UI-601](#ui-601) · Gate G13 · Sources: [definitions](../plugins/SNIPPETS.md#create-and-maintain-definitions), [fill flow](../plugins/SNIPPETS.md#find-and-fill-a-reply)
 
 - **Scope:** Build list, create, edit, duplicate, delete and fill views. Render the supplied template preview and explicit Copy or Paste actions.
 - **Not here:** Body search, code evaluation, storage or automatic expansion in other apps.
@@ -1516,7 +1559,7 @@ Phase 5 · Needs: [UI-209](#ui-209), [UI-306](#ui-306), [UI-601](#ui-601) · Gat
 <a name="ui-603"></a>
 
 ### UI-603: Create and review Quicklinks
-Phase 5 · Needs: [UI-306](#ui-306), [UI-601](#ui-601) · Gate G13 · Sources: [template rules](../plugins/QUICKLINKS.md#template-rules), [review](../plugins/QUICKLINKS.md#find-fill-and-review)
+Fixture · Needs: [UI-306](#ui-306), [UI-601](#ui-601) · Gate G13 · Sources: [template rules](../plugins/QUICKLINKS.md#template-rules), [review](../plugins/QUICKLINKS.md#find-fill-and-review)
 
 - **Scope:** Build list, create, edit, fill and full-URL review. Keep Open disabled while required fields are empty. Show fixed host separately.
 - **Not here:** URL validation, encoding, network previews or browser launch.
@@ -1531,7 +1574,7 @@ Phase 5 · Needs: [UI-306](#ui-306), [UI-601](#ui-601) · Gate G13 · Sources: [
 <a name="ui-604"></a>
 
 ### UI-604: Show My Schedule
-Phase 5 · Needs: [UI-402](#ui-402), [UI-408](#ui-408), [UI-409](#ui-409) · Gate G13 · Sources: [agenda](../plugins/CALENDAR.md#browse-my-schedule), [join and copy](../plugins/CALENDAR.md#join-or-copy-from-the-agenda)
+Fixture · Needs: [UI-402](#ui-402), [UI-408](#ui-408), [UI-409](#ui-409) · Gate G13 · Sources: [agenda](../plugins/CALENDAR.md#browse-my-schedule), [join and copy](../plugins/CALENDAR.md#join-or-copy-from-the-agenda)
 
 - **Scope:** Render Today, Tomorrow and Upcoming in List, event detail in Preview, calendar and date filters, source failures and link choices.
 - **Not here:** Reading calendars, parsing links or choosing between meetings.
@@ -1546,7 +1589,7 @@ Phase 5 · Needs: [UI-402](#ui-402), [UI-408](#ui-408), [UI-409](#ui-409) · Gat
 <a name="ui-605"></a>
 
 ### UI-605: Show the next meeting at root
-Phase 5 · Needs: [UI-604](#ui-604) · Gate G8, G13 · Sources: [widget](../plugins/CALENDAR.md#join-from-root-search), [timing](../plugins/CALENDAR.md#performance)
+Fixture · Needs: [UI-604](#ui-604) · Gate G8, G13 · Sources: [widget](../plugins/CALENDAR.md#join-from-root-search), [timing](../plugins/CALENDAR.md#performance)
 
 - **Scope:** After a fresh first frame, show the supplied next event on empty Root Search. Add countdown and Join or a labeled My Schedule fallback.
 - **Not here:** Calendar reads, old cached events on the first frame or queued Enter.
@@ -1561,7 +1604,7 @@ Phase 5 · Needs: [UI-604](#ui-604) · Gate G8, G13 · Sources: [widget](../plug
 <a name="ui-606"></a>
 
 ### UI-606: Add the Grid layout
-Phase 5 · Needs: [UI-205](#ui-205), [UI-304](#ui-304), [UI-409](#ui-409) · Sources: [Grid](../PALETTE.md#grid), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
+Fixture · Needs: [UI-205](#ui-205), [UI-304](#ui-304), [UI-409](#ui-409) · Sources: [Grid](../PALETTE.md#grid), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
 
 - **Scope:** Add responsive tiles, one-line inspection strip, bottom selection rail, two-dimensional arrows and Vim movement. Keep selection across layout and text-size changes.
 - **Not here:** Emoji data, media playback or category rules.
@@ -1576,7 +1619,7 @@ Phase 5 · Needs: [UI-205](#ui-205), [UI-304](#ui-304), [UI-409](#ui-409) · Sou
 <a name="ui-607"></a>
 
 ### UI-607: Build the Emoji Picker
-Phase 5 · Needs: [UI-209](#ui-209), [UI-408](#ui-408), [UI-606](#ui-606) · Gate G13 · Sources: [browse](../plugins/EMOJI-PICKER.md#browse-and-inspect), [actions](../plugins/EMOJI-PICKER.md#paste-or-copy)
+Fixture · Needs: [UI-209](#ui-209), [UI-408](#ui-408), [UI-606](#ui-606) · Gate G13 · Sources: [browse](../plugins/EMOJI-PICKER.md#browse-and-inspect), [actions](../plugins/EMOJI-PICKER.md#paste-or-copy)
 
 - **Scope:** Add category tabs, enlarged inspection, supplied variants, pins and explicit Paste, Copy, shortcode and code point actions.
 - **Not here:** Searching names, learning frequency or changing clipboard data.
@@ -1591,7 +1634,7 @@ Phase 5 · Needs: [UI-209](#ui-209), [UI-408](#ui-408), [UI-606](#ui-606) · Gat
 <a name="ui-608"></a>
 
 ### UI-608: Build the local GIF Picker
-Phase 5 · Needs: [UI-209](#ui-209), [UI-405](#ui-405), [UI-407](#ui-407), [UI-408](#ui-408), [UI-606](#ui-606) · Gate G13 · Sources: [local workflow](../plugins/GIF-PICKER.md#find-and-keep-a-gif), [playback](../plugins/GIF-PICKER.md#decode-and-play-safely)
+Fixture · Needs: [UI-209](#ui-209), [UI-405](#ui-405), [UI-407](#ui-407), [UI-408](#ui-408), [UI-606](#ui-606) · Gate G13 · Sources: [local workflow](../plugins/GIF-PICKER.md#find-and-keep-a-gif), [playback](../plugins/GIF-PICKER.md#decode-and-play-safely)
 
 - **Scope:** Add Local and Favorites, still tiles, labels, inspection, favorites and one bounded Quick Preview player. Support original GIF Copy and verified Paste.
 - **Not here:** Decoding files, online search or copying a link as a GIF.
@@ -1606,7 +1649,7 @@ Phase 5 · Needs: [UI-209](#ui-209), [UI-405](#ui-405), [UI-407](#ui-407), [UI-4
 <a name="ui-609"></a>
 
 ### UI-609: Search GIFs online deliberately
-Phase 5 · Needs: [UI-608](#ui-608), [UI-615](#ui-615) · Gate G4, G14 · Sources: [online rules](../plugins/GIF-PICKER.md#search-online-deliberately)
+Fixture · Needs: [UI-608](#ui-608), [UI-615](#ui-615) · Gate G4, G14 · Sources: [online rules](../plugins/GIF-PICKER.md#search-online-deliberately)
 
 - **Scope:** Add approved provider setup and disclosure, Online source, explicit Search Online, attribution, paging, quota, offline and revoked states.
 - **Not here:** Selecting a provider, sending on typing or bypassing provider limits.
@@ -1621,7 +1664,7 @@ Phase 5 · Needs: [UI-608](#ui-608), [UI-615](#ui-615) · Gate G4, G14 · Source
 <a name="ui-610"></a>
 
 ### UI-610: Browse clipboard entries
-Phase 5 · Needs: [UI-210](#ui-210), [UI-209](#ui-209), [UI-402](#ui-402) · Gate G13 · Sources: [find](../plugins/CLIPBOARD-HISTORY.md#find-and-inspect-an-entry), [manage](../plugins/CLIPBOARD-HISTORY.md#manage-the-list)
+Fixture · Needs: [UI-210](#ui-210), [UI-209](#ui-209), [UI-402](#ui-402) · Gate G13 · Sources: [find](../plugins/CLIPBOARD-HISTORY.md#find-and-inspect-an-entry), [manage](../plugins/CLIPBOARD-HISTORY.md#manage-the-list)
 
 - **Scope:** Render supplied entries in Preview, with pin, unpin, delete, clear, pause and explicit Copy or Paste actions.
 - **Not here:** Reading the clipboard, storing entries or adding them to Root Search.
@@ -1636,7 +1679,7 @@ Phase 5 · Needs: [UI-210](#ui-210), [UI-209](#ui-209), [UI-402](#ui-402) · Gat
 <a name="ui-611"></a>
 
 ### UI-611: Set up clipboard capture
-Phase 5 · Needs: [UI-206](#ui-206), [UI-610](#ui-610) · Gate G4, G13 · Sources: [capture controls](../plugins/CLIPBOARD-HISTORY.md#start-pause-and-stop-capture)
+Fixture · Needs: [UI-206](#ui-206), [UI-610](#ui-610) · Gate G4, G13 · Sources: [capture controls](../plugins/CLIPBOARD-HISTORY.md#start-pause-and-stop-capture)
 
 - **Scope:** Add consent, app exclusions, pause, resume, revoke and unavailable-protection states using the approved settings design.
 - **Not here:** Observing the clipboard or promising that apps mark every secret.
@@ -1651,7 +1694,7 @@ Phase 5 · Needs: [UI-206](#ui-206), [UI-610](#ui-610) · Gate G4, G13 · Source
 <a name="ui-612"></a>
 
 ### UI-612: Compose an AI chat
-Phase 5 · Needs: [UI-302](#ui-302), [UI-601](#ui-601) · Gate G13 · Sources: [compose](../plugins/AI-CHAT.md#set-up-and-compose), [states](../../design/dwight-ui-design.md#62-later-phases)
+Fixture · Needs: [UI-302](#ui-302), [UI-601](#ui-601) · Gate G13 · Sources: [compose](../plugins/AI-CHAT.md#set-up-and-compose), [states](../../design/dwight-ui-design.md#62-feature-states)
 
 - **Scope:** Build conversation list, provider and model label, multiline composer, Send and New Chat. Render replies as plain supplied text.
 - **Not here:** Credentials, provider calls, tool execution or streaming.
@@ -1666,7 +1709,7 @@ Phase 5 · Needs: [UI-302](#ui-302), [UI-601](#ui-601) · Gate G13 · Sources: [
 <a name="ui-613"></a>
 
 ### UI-613: Stream and recover a reply
-Phase 5 · Needs: [UI-612](#ui-612) · Gate G13 · Sources: [stream](../plugins/AI-CHAT.md#send-and-read-a-reply), [stop and retry](../plugins/AI-CHAT.md#stop-retry-copy-or-start-over)
+Fixture · Needs: [UI-612](#ui-612) · Gate G13 · Sources: [stream](../plugins/AI-CHAT.md#send-and-read-a-reply), [stop and retry](../plugins/AI-CHAT.md#stop-retry-copy-or-start-over)
 
 - **Scope:** Append supplied ordered text, keep scroll and selection, and add Stop, partial, Retry, Copy Response and uncertain-delivery states.
 - **Not here:** Automatic Retry or provider cancellation.
@@ -1681,7 +1724,7 @@ Phase 5 · Needs: [UI-612](#ui-612) · Gate G13 · Sources: [stream](../plugins/
 <a name="ui-614"></a>
 
 ### UI-614: Explain AI provider access
-Phase 5 · Needs: [UI-206](#ui-206), [UI-210](#ui-210), [UI-612](#ui-612) · Gate G4, G13 · Sources: [first remote send](../plugins/AI-CHAT.md#first-remote-send), [provider change](../plugins/AI-CHAT.md#stop-retry-copy-or-start-over)
+Fixture · Needs: [UI-206](#ui-206), [UI-210](#ui-210), [UI-612](#ui-612) · Gate G4, G13 · Sources: [first remote send](../plugins/AI-CHAT.md#first-remote-send), [provider change](../plugins/AI-CHAT.md#stop-retry-copy-or-start-over)
 
 - **Scope:** Add approved provider and credential entry views. Before the first remote send, show provider, model, message and prior-turn disclosure with Continue and Cancel.
 - **Not here:** Credential storage, network calls or a default provider choice.
@@ -1696,7 +1739,7 @@ Phase 5 · Needs: [UI-206](#ui-206), [UI-210](#ui-210), [UI-612](#ui-612) · Gat
 <a name="ui-615"></a>
 
 ### UI-615: Choose calendar and GIF sources
-Phase 5 · Needs: [UI-206](#ui-206) · Gate G4, G13 · Sources: [calendar access](../plugins/CALENDAR.md#choose-what-dwight-can-read), [GIF folder](../plugins/GIF-PICKER.md#find-and-keep-a-gif)
+Fixture · Needs: [UI-206](#ui-206) · Gate G4, G13 · Sources: [calendar access](../plugins/CALENDAR.md#choose-what-dwight-can-read), [GIF folder](../plugins/GIF-PICKER.md#find-and-keep-a-gif)
 
 - **Scope:** Build approved setup for native calendars, local ICS files, remote feeds and a local GIF folder. Show each source's own permission, failure and removal.
 - **Not here:** Reading sources, storing feed credentials or choosing an online GIF provider.
@@ -1711,7 +1754,7 @@ Phase 5 · Needs: [UI-206](#ui-206) · Gate G4, G13 · Sources: [calendar access
 <a name="ui-650"></a>
 
 ### UI-650: Connect forms to saved snippets and links
-Phase 5 host · Needs: [UI-250](#ui-250), [UI-602](#ui-602), [UI-603](#ui-603) · Gate G13 · External: Snippets, Quicklinks and plugin storage · Sources: [snippet acceptance](../plugins/SNIPPETS.md#acceptance-cases), [link acceptance](../plugins/QUICKLINKS.md#acceptance-cases)
+Host · Needs: [UI-250](#ui-250), [UI-602](#ui-602), [UI-603](#ui-603) · Gate G13 · External: Snippets, Quicklinks and plugin storage · Sources: [snippet acceptance](../plugins/SNIPPETS.md#acceptance-cases), [link acceptance](../plugins/QUICKLINKS.md#acceptance-cases)
 
 - **Scope:** Connect saved definitions, metadata, validation, Copy, Paste and Open results. Keep drafts only in the active view.
 - **Not here:** Storage design or new form controls.
@@ -1726,7 +1769,7 @@ Phase 5 host · Needs: [UI-250](#ui-250), [UI-602](#ui-602), [UI-603](#ui-603) �
 <a name="ui-651"></a>
 
 ### UI-651: Connect the agenda and meeting widget
-Phase 5 host · Needs: [UI-151](#ui-151), [UI-605](#ui-605), [UI-615](#ui-615) · Gate G13 · External: Calendar service and consent · Sources: [calendar failures](../plugins/CALENDAR.md#failure-and-recovery), [acceptance](../plugins/CALENDAR.md#acceptance-cases)
+Host · Needs: [UI-151](#ui-151), [UI-605](#ui-605), [UI-615](#ui-615) · Gate G13 · External: Calendar service and consent · Sources: [calendar failures](../plugins/CALENDAR.md#failure-and-recovery), [acceptance](../plugins/CALENDAR.md#acceptance-cases)
 
 - **Scope:** Connect agenda, detail, widget, source failures and Join or Copy results. Verify macOS permission transitions.
 - **Not here:** Calendar writes, feed implementation or automatic consent prompts.
@@ -1741,7 +1784,7 @@ Phase 5 host · Needs: [UI-151](#ui-151), [UI-605](#ui-605), [UI-615](#ui-615) �
 <a name="ui-652"></a>
 
 ### UI-652: Connect clipboard capture
-Phase 5 host · Needs: [UI-250](#ui-250), [UI-611](#ui-611) · Gate G13 · External: clipboard observer, plugin and policy · Sources: [acceptance](../plugins/CLIPBOARD-HISTORY.md#acceptance-cases), [monitoring checks](../plugins/CLIPBOARD-HISTORY.md#performance)
+Host · Needs: [UI-250](#ui-250), [UI-611](#ui-611) · Gate G13 · External: clipboard observer, plugin and policy · Sources: [acceptance](../plugins/CLIPBOARD-HISTORY.md#acceptance-cases), [monitoring checks](../plugins/CLIPBOARD-HISTORY.md#performance)
 
 - **Scope:** Connect entries and capture state. Exercise ordinary, excluded, confidential, paused and temporary Dwight writes on supported macOS versions.
 - **Not here:** Claiming support where exclusions cannot be enforced, or Linux monitoring.
@@ -1756,7 +1799,7 @@ Phase 5 host · Needs: [UI-250](#ui-250), [UI-611](#ui-611) · Gate G13 · Exter
 <a name="ui-653"></a>
 
 ### UI-653: Connect emoji and GIF output
-Phase 5 host · Needs: [UI-250](#ui-250), [UI-607](#ui-607), [UI-608](#ui-608), [UI-615](#ui-615) · Gate G13 · External: both plugins and media services · Sources: [emoji acceptance](../plugins/EMOJI-PICKER.md#acceptance-cases), [GIF acceptance](../plugins/GIF-PICKER.md#acceptance-cases)
+Host · Needs: [UI-250](#ui-250), [UI-607](#ui-607), [UI-608](#ui-608), [UI-615](#ui-615) · Gate G13 · External: both plugins and media services · Sources: [emoji acceptance](../plugins/EMOJI-PICKER.md#acceptance-cases), [GIF acceptance](../plugins/GIF-PICKER.md#acceptance-cases)
 
 - **Scope:** Connect local catalog, pins, media handles and exact output operations. Verify text and original GIF bytes separately.
 - **Not here:** Online providers, link substitution or unsupported clipboard formats.
@@ -1771,7 +1814,7 @@ Phase 5 host · Needs: [UI-250](#ui-250), [UI-607](#ui-607), [UI-608](#ui-608), 
 <a name="ui-654"></a>
 
 ### UI-654: Connect AI chat
-Phase 5 host · Needs: [UI-151](#ui-151), [UI-613](#ui-613), [UI-614](#ui-614) · Gate G13 · External: chat service and credential store · Sources: [chat acceptance](../plugins/AI-CHAT.md#acceptance-cases), [performance](../plugins/AI-CHAT.md#performance)
+Host · Needs: [UI-151](#ui-151), [UI-613](#ui-613), [UI-614](#ui-614) · Gate G13 · External: chat service and credential store · Sources: [chat acceptance](../plugins/AI-CHAT.md#acceptance-cases), [performance](../plugins/AI-CHAT.md#performance)
 
 - **Scope:** Connect send, stream, stop, retry, copy, provider and permission updates. Use a local recording provider for required tests.
 - **Not here:** Choosing a provider, paid live tests or executing model text.
@@ -1783,9 +1826,7 @@ Phase 5 host · Needs: [UI-151](#ui-151), [UI-613](#ui-613), [UI-614](#ui-614) �
 - **Perf:** [Chat presentation and Stop targets](../plugins/AI-CHAT.md#performance), with provider time separate.
 - **Test:** *Functional:* compare submitted turns with the request. *Automated:* skipped delta and late first token; expect one complete snapshot and no late text. *Manual:* `A11Y`; inspect logs for demo message text and expect none.
 
-## Linux desktops
-
-These tasks follow macOS launcher work. Wayland and X11 need separate implementation and evidence. Shared fixture tests already run on Linux from [UI-001](#ui-001).
+### Linux desktops
 
 <a name="ui-701"></a>
 
@@ -1820,7 +1861,7 @@ Linux · Needs: [UI-151](#ui-151), [UI-115](#ui-115), [UI-701](#ui-701) · Sourc
 <a name="ui-703"></a>
 
 ### UI-703: Open Dwight on X11
-Linux · Needs: [UI-151](#ui-151), [UI-115](#ui-115), [UI-701](#ui-701) · Sources: [X11](../ARCHITECTURE.md#desktop-integrations), [Linux qualification](../ROADMAP.md#checks-before-enabling-later-integrations)
+Linux · Needs: [UI-151](#ui-151), [UI-115](#ui-115), [UI-701](#ui-701) · Sources: [X11](../ARCHITECTURE.md#desktop-integrations), [Linux qualification](../ROADMAP.md#qualification-by-capability)
 
 - **Scope:** Register the shortcut on the active display, report conflicts, release it on exit and request activation through the window manager. Use a normal window when needed.
 - **Not here:** Wayland support, Paste or bypassing the window manager.
@@ -1880,7 +1921,7 @@ Linux · Needs: [UI-209](#ui-209), [UI-703](#ui-703) · External: core policy ·
 <a name="ui-707"></a>
 
 ### UI-707: Qualify GNOME Wayland
-Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#checks-before-enabling-later-integrations)
+Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#qualification-by-capability)
 
 - **Scope:** Record compact UI support on one named GNOME Wayland environment. Include portal, tray, IME, accessibility, display and normal-window results.
 - **Not here:** KDE, X11, unfinished layouts or feature fixes.
@@ -1895,7 +1936,7 @@ Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sourc
 <a name="ui-708"></a>
 
 ### UI-708: Qualify KDE Plasma Wayland
-Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#checks-before-enabling-later-integrations)
+Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#qualification-by-capability)
 
 - **Scope:** Repeat the common desktop script on one named KDE Plasma Wayland environment. Test portal remapping, panel icon and compositor focus separately from GNOME.
 - **Not here:** Reusing GNOME results or adding desktop-specific fixes.
@@ -1910,7 +1951,7 @@ Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-705](#ui-705) · Sourc
 <a name="ui-709"></a>
 
 ### UI-709: Qualify an X11 session
-Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-706](#ui-706) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#checks-before-enabling-later-integrations)
+Linux · Needs: [UI-114](#ui-114), [UI-704](#ui-704), [UI-706](#ui-706) · Sources: [qualification](../PERFORMANCE.md#platform-qualification), [platform gate](../ROADMAP.md#qualification-by-capability)
 
 - **Scope:** Test one named X11 desktop and window manager, including shortcut release, clipboard lifetime, focus, IME, tray and accessibility.
 - **Not here:** XWayland as evidence, Wayland claims or feature fixes.
@@ -1928,8 +1969,9 @@ Use this table to find the work for a requirement. A review should fail if a spe
 
 | Requirement | Source | Tasks |
 |---|---|---|
-| Signed prototype and scheduler evidence | [Phase 0](../ROADMAP.md#macos-launch-matrix) | [UI-009](#ui-009), [UI-010](#ui-010) |
+| Signed prototype and scheduler evidence | [Mac checks](../ROADMAP.md#macos-launch-matrix) | [UI-009](#ui-009), [UI-010](#ui-010), [UI-153](#ui-153) |
 | Real settings and secondary actions | [Settings](../CONFIGURATION.md#settings-and-local-data), [Reveal](../plugins/APP-LAUNCHER.md) | [UI-251](#ui-251), [UI-252](#ui-252) |
+| Exact app launch and history | [Launch handoff](../plugins/APP-LAUNCHER.md#launch-handoff) | [UI-155](#ui-155), [UI-153](#ui-153) |
 | Rune stays in `dwight-ui`; deterministic test host | [Client boundary](../PALETTE.md#native-desktop-client), [adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) | [UI-001](#ui-001), [UI-002](#ui-002), [UI-003](#ui-003), [UI-151](#ui-151) |
 | Color, contrast, type and text scale | [Tokens](../../design/dwight-ui-design.md#2-semantic-color-tokens), [type](../../design/dwight-ui-design.md#3-typography-and-text-scale) | [UI-004](#ui-004), [UI-005](#ui-005), [UI-008](#ui-008) |
 | Matched characters, hover and smooth scrolling | [Gold text](../../design/dwight-ui-design.md#22-ink-accents--semantic-status), [hover](../../design/dwight-ui-design.md#41-highlight-and-focus) | [UI-105](#ui-105), [UI-111](#ui-111) |
@@ -1943,7 +1985,7 @@ Use this table to find the work for a requirement. A review should fail if a spe
 | Literal and variable routes | [Routing](../SEARCH.md#routing-a-query) | [UI-106](#ui-106), [UI-306](#ui-306), [UI-410](#ui-410), [UI-501](#ui-501), [UI-607](#ui-607) |
 | Early Calculator guidance and exact answer | [Root behavior](../plugins/CALCULATOR.md#get-an-answer-in-root-search) | [UI-106](#ui-106), [UI-152](#ui-152), [UI-208](#ui-208) |
 | Fresh Enter, stale result safety and optional pending Enter | [Activation](../PALETTE.md#fast-typing-and-activation) | [UI-107](#ui-107), [UI-108](#ui-108), [UI-203](#ui-203) |
-| Loading, empty, timeout, denial and retry | [States](../../design/dwight-ui-design.md#61-phase-1) | [UI-109](#ui-109), [UI-306](#ui-306), [UI-410](#ui-410) |
+| Loading, empty, timeout, denial and retry | [States](../../design/dwight-ui-design.md#61-palette-states) | [UI-109](#ui-109), [UI-306](#ui-306), [UI-410](#ui-410) |
 | Shortcut conflict and manual opening | [Opening](../PALETTE.md#opening-the-palette) | [UI-115](#ui-115), [UI-150](#ui-150), [UI-154](#ui-154), [UI-702](#ui-702), [UI-703](#ui-703) |
 | Action Panel, secondary actions and live grants | [Actions](../../design/dwight-ui-design.md#45-action-panel-and-confirmation) | [UI-201](#ui-201), [UI-202](#ui-202) |
 | Cancel-first confirmation, delay, queue and expiry | [Confirmation](../PROTOCOL.md#action-validation-and-errors), [MCP](../MCP.md#authorization-and-confirmation) | [UI-210](#ui-210), [UI-504](#ui-504), [UI-506](#ui-506) |
@@ -1958,8 +2000,8 @@ Use this table to find the work for a requirement. A review should fail if a spe
 | Command rows, plugin trust and Hello | [Host requirements](../PLUGINS.md#host-requirements), [Hello](../plugins/HELLO.md) | [UI-306](#ui-306), [UI-307](#ui-307), [UI-350](#ui-350) |
 | Filters, sections, accessories and paging | [View model](../PLUGINS.md#view-model) | [UI-302](#ui-302), [UI-303](#ui-303), [UI-408](#ui-408), [UI-409](#ui-409) |
 | Lazy previews, code, media, Markdown and metadata | [Preview](../PALETTE.md#preview), [files](../plugins/FILE-SEARCH.md#inspect-a-match) | [UI-402](#ui-402), [UI-403](#ui-403), [UI-404](#ui-404), [UI-405](#ui-405), [UI-406](#ui-406) |
-| File Search and index states | [File Search](../plugins/FILE-SEARCH.md) | [UI-410](#ui-410), [UI-413](#ui-413), [UI-419](#ui-419), [UI-450](#ui-450) |
-| File Manager tabs, marks, plans and reports | [File Manager](../plugins/FILE-MANAGER.md) | [UI-412](#ui-412), [UI-414](#ui-414), [UI-415](#ui-415), [UI-416](#ui-416), [UI-417](#ui-417), [UI-450](#ui-450) |
+| File Search and index states | [File Search](../plugins/FILE-SEARCH.md) | [UI-410](#ui-410), [UI-413](#ui-413), [UI-419](#ui-419), [UI-453](#ui-453), [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-450](#ui-450), [UI-452](#ui-452) |
+| File Manager tabs, marks, plans and reports | [File Manager](../plugins/FILE-MANAGER.md) | [UI-412](#ui-412), [UI-414](#ui-414), [UI-415](#ui-415), [UI-416](#ui-416), [UI-417](#ui-417) |
 | App detail, duplicate apps and process actions | [App Launcher](../plugins/APP-LAUNCHER.md) | [UI-102](#ui-102), [UI-202](#ui-202), [UI-418](#ui-418) |
 | Calculator history and breakdown | [Review](../plugins/CALCULATOR.md#review-a-calculation) | [UI-309](#ui-309), [UI-418](#ui-418) |
 | System settings, sliders, devices and power | [System Commands](../plugins/SYSTEM-COMMANDS.md) | [UI-501](#ui-501), [UI-502](#ui-502), [UI-503](#ui-503), [UI-504](#ui-504), [UI-550](#ui-550) |

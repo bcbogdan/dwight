@@ -6,7 +6,7 @@ Move `menu.png` and `panel.png` from `Downloads` to `Design` without leaving Dwi
 
 ## What runs where
 
-Ship **File Manager** (`@builtin/file-manager:manage-files`) in [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews) after File Search can browse directories. Start on macOS, qualify Linux next. Borrow [Yazi's](https://yazi-rs.github.io/) parent/current/preview navigation and independent tabs. Use Dwight's own bindings, file services and confirmation flow. No external file manager is required.
+Ship **File Manager** (`@builtin/file-manager:manage-files`) after File Search can browse directories. Start on macOS, qualify Linux next. Borrow [Yazi's](https://yazi-rs.github.io/) parent/current/preview navigation and independent tabs. Use Dwight's own bindings, file services and confirmation flow. No external file manager is required.
 
 - **`plugins/file-manager`** is a linked Rust built-in. It owns tab directories and filters, watches, marks, staged sources and plans. Implement the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) `query` and `preview` for reads and `run` for manager operations such as applying a reviewed plan.
 - **`dwight-core`** owns the Rust session, authorization and immutable action bindings. It injects scoped file services backed by bounded workers and [`dwight-os`](../ARCHITECTURE.md#os-ownership). Never hold a session lock across I/O.
@@ -115,7 +115,7 @@ Recheck resolved roots, [exclusions](../CONFIGURATION.md#example-configuration),
 
 ## Staged implementation
 
-1. **Phase 3 prerequisite:** Deliver File Search browsing, scoped directory pages, stable selections, preview cancellation and watcher recovery. Test the shared services against fake adapters before adding a second consumer.
+1. **Prerequisite:** Deliver File Search browsing, scoped directory pages, stable selections, preview cancellation and watcher recovery. Test the shared services against fake adapters before adding a second consumer.
 2. **Read-only manager:** Add the desktop command, handoff, Miller/list navigation, filters and per-tab restoration. Verify with the control listener disabled. Add marks and view actions for empty directories. Use supported [controls](../PLUGINS.md#view-model); withhold flows missing required controls.
 3. **File operations:** Share rename and trash planning with File Search. Add staged copy/move, conflict review, same-volume publication and per-entry reporting. Gate recursive operations separately on bounded traversal and recovery tests. Qualify protected folders and Trash on signed macOS builds.
 4. **Linux:** Run shared tests from the first stage. Qualify real desktops on [GNOME Wayland, KDE Wayland and X11](../PERFORMANCE.md#platform-qualification) with native names, watch exhaustion, volume boundaries, focus, reveal and trash failures. Keep unqualified actions disabled. Windows is a separate future target.

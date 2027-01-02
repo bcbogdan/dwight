@@ -22,7 +22,7 @@ Keep approvals, UI-saved layout preferences, indexes and history outside the dot
 
 **Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
-**Ranking history:** `history_enabled = false` stops learning and ignores saved [frecency and query affinity](SEARCH.md#learning-from-selections). From Phase 1a, choose **Clear Ranking History** in the menu bar to erase preferences from memory and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history), even when learning is disabled. Both disabling and clearing [invalidate pending updates](CORE-DATA-MODEL.md#learn-save-and-clear) immediately. Calculator and clipboard history are independent.
+**Ranking history:** `history_enabled = false` stops learning and ignores saved [frecency and query affinity](SEARCH.md#learning-from-selections). Choose **Clear Ranking History** in the menu bar to erase preferences from memory and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history), even when learning is disabled. Both disabling and clearing [invalidate pending updates](CORE-DATA-MODEL.md#learn-save-and-clear) immediately. Calculator and clipboard history are independent.
 
 **Private data:** Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
 
@@ -38,9 +38,9 @@ Require mutually [verified peers](PROTOCOL.md#local-peer-identity), current OS p
 
 ## Example configuration
 
-Phase 1a reads `config.toml` at startup. Exercise live revocation through a test hook. From 1b, set `enabled = false` under `[plugins."@builtin/app-launcher"]` and save the file to reload settings and remove app results immediately.
+Read `config.toml` at startup. Test live revocation with a hook and with reload: set `enabled = false` under `[plugins."@builtin/app-launcher"]` and save. Remove app results immediately; keep File Search available.
 
-Use the menu-bar item to change Launch at Login and follow [shortcut setup](PALETTE.md#opening-the-palette) for conflicts. The example spans later phases: the Action Panel and optional Vim modes start in 1b, layout cycling needs a second supported layout, and MCP starts in Phase 4. [`Mod` resolves per platform](PALETTE.md#opening-the-palette).
+Use the menu-bar item to change Launch at Login and follow [shortcut setup](PALETTE.md#opening-the-palette) for conflicts. The example includes optional Vim modes and planned MCP settings. Layout cycling needs a second supported layout. [`Mod` resolves per platform](PALETTE.md#opening-the-palette).
 
 ```toml
 [global]

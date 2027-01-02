@@ -18,7 +18,7 @@ Root Search can find the enabled command. It never sends search text to a model.
 | `dwight-core` | Own the Rust session, private action bindings, provider authorization and desktop confirmation. Inject scoped provider and credential services. |
 | OS credential store | Keep provider credentials on the machine. Keep secrets out of the conversation, view data, logs and shared dotfile. |
 
-The [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in uses the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations).
+The built-in uses the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations).
 The palette calls the core in process. Require multiline composer support before offering chat.
 Exclude the command, turns, previews and actions from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, resources and invocation.
 
@@ -55,7 +55,7 @@ Bind Stop to the active generation, New Chat to the conversation and turn action
 | User action | What Dwight does |
 |---|---|
 | **Stop** | Invalidate the active attempt immediately and signal cancellation to the provider service. Allow cancellation during another mutation and after grant revocation. Ignore late events even if the provider takes time to acknowledge. |
-| **Read an interrupted reply** | Preserve received text and label it [“Stopped · partial reply”](../../design/dwight-ui-design.md#62-later-phases). Offer Copy Response and Retry as allowed. If no text arrived, show the interruption or error without inventing a reply. |
+| **Read an interrupted reply** | Preserve received text and label it [“Stopped · partial reply”](../../design/dwight-ui-design.md#62-feature-states). Offer Copy Response and Retry as allowed. If no text arrived, show the interruption or error without inventing a reply. |
 | **Retry** | Require a fresh explicit action and check provider access again. Start with a new request stamp even for identical input. Never automatically retry a potentially billable operation. |
 | **Copy Response** | Bind `Copy(text)` to the displayed response, excluding status labels. Use an immutable versioned reference for large replies. Recheck the turn, binding and `clipboard:write` at commit and await the [originating desktop's acknowledgement](../ARCHITECTURE.md#os-ownership). A denial leaves the text readable. |
 | **New Chat** | Cancel any active request, discard the old conversation and draft, and show an empty conversation. No old turn or late event can enter the new one. |

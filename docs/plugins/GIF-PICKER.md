@@ -1,6 +1,6 @@
 # GIF Picker
 
-[Plugin specs](README.md) · [Plugin terms](gif-picker/domain.md) · Planned · `@builtin/gif-picker` · [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) · [Desktop only](../DESKTOP.md#gif-picker)
+[Plugin specs](README.md) · [Plugin terms](gif-picker/domain.md) · Planned · `@builtin/gif-picker` · [Desktop only](../DESKTOP.md#gif-picker)
 
 **Send a reaction from your own collection.** Open **GIF Picker** from Dwight, type `wave` and move through the matching tiles. Press `Space` to inspect one, then `Enter` to copy the GIF. If Dwight can verify the original chat window, `Shift+Enter` pastes there. The receiving app decides whether to animate it.
 

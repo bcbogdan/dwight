@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Targets and planned tests
 
-Proposed budgets, unmeasured. Establish baselines in [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility). Document workloads and reasons for target changes.
+Proposed budgets, unmeasured. Establish baselines during [desktop qualification](ROADMAP.md#macos-launch-matrix). Document workloads and reasons for target changes.
 
 ## Latency and resource targets
 
@@ -10,7 +10,7 @@ Proposed budgets, unmeasured. Establish baselines in [Phase 0](ROADMAP.md#phase-
 |---|---|---|
 | Warm overlay open | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | OS shortcut event to first visible, input-ready frame with warm desktop app |
 | Launch dismissal | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | `Enter` to first presented frame without the overlay, with immediate OS submission and delayed startup |
-| External control RPC (1b) | P95 < 2 ms | Round trip on an established control connection using a benchmark-only echo with 1 KiB of JSON each way, including framing, encoding and decoding |
+| External control RPC | P95 < 2 ms | Round trip on an established control connection using a benchmark-only echo with 1 KiB of JSON each way, including framing, encoding and decoding |
 | App and command ranking | P95 < 5 ms | Submit a local query to ranked results ready for display, including queueing, policy and ranking over 500 entries |
 | Root search: submission | P95 < 12 ms | Committed input to GPU submission of the first frame containing current matches, excluding loading placeholders |
 | Root search: presentation | P95 < 35 ms at 60 Hz; < 25 ms at 120 Hz | Same input event to actual presentation of that frame, including compositor and refresh delay |
@@ -53,12 +53,12 @@ Warm each case, exclude warm-up and collect **at least 1,000 measured iterations
 
 **Trace each edit.** Measure input delay from the OS event timestamp to handler start. Trace input commit, routing, query submission, queue delay, publication, render wake, GPU submission and presentation. Distribute edits across the refresh interval, including just after vsync. Count lookups, plugin queries and child starts per `RequestStamp`, including replacements at unchanged text. Exclude query and result contents. Separate catalog and triggered latencies. Only current results count; an empty shell qualifies only for opening. Count timeouts and stale frames as failures.
 
-### Phase 0: two independent decisions
+### Scheduling decisions
 
 On a real Mac at **60 and 120 Hz**, compare inline execution with a bounded worker for each workload separately. Hold the other path, renderer, fixtures and input timings fixed. Run idle and during catalog refresh. Keep arbitrary plugin handlers, slow queries, I/O and decoding asynchronous.
 
 1. **Catalog.** Run synchronous `nucleo-matcher` over 500 apps and commands with identical policy filtering, scoring, in-memory history and tie-breaking. Compare against exhaustive ranking. Measure higher-level `nucleo` separately to isolate its scheduling costs. Include broad matches, long Unicode fields and larger catalogs.
-2. **Arithmetic.** Compare only the [shared pure bounded evaluator](plugins/CALCULATOR.md#phase-1a-arithmetic). Measure guidance (`120 +`), complete answers (`120 + 18%`) and worst-case valid and rejected expressions separately. Check exact digits, guidance and errors.
+2. **Arithmetic (when Calculator is implemented).** Compare only the [shared pure bounded evaluator](plugins/CALCULATOR.md#arithmetic). Measure guidance (`120 +`), complete answers (`120 + 18%`) and worst-case valid and rejected expressions separately. Check exact digits, guidance and errors.
 
 Replay `term` with `Enter` **0, 5, 10 and 25 ms** after the final edit event, pending activation off. Schedule input independently of handler progress. Report input delay, missed frames, required repeat presses, wrong launches and end-to-end presentation per condition. Measure uninterrupted presentation separately if activation dismisses the palette.
 
@@ -78,7 +78,7 @@ Compare each case with idle. Report P95, change from baseline, missed frames and
 |---|---|---|
 | Delayed source | Stall a source for 250 ms. Open and immediately type `term`. | `open_session` returns synchronously. Opening stays within budget. Focus, caret and IME work; all four characters arrive once. Time delayed data separately. |
 | Slow launch | Submit immediately and delay completion by five seconds. Reopen Dwight before delivering success or failure. | One dispatch, dismissal within budget, no false timeout and no change to the reopened palette. Measure OS submission and actual startup separately. |
-| Unresponsive foreground app | In 1a assert zero window inspections. From 1b stall inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste, moves the palette or redirects placement. |
+| Unresponsive foreground app | With no target-dependent features assert zero window inspections. For Paste, stall inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste, moves the palette or redirects placement. |
 | Busy adapter | Saturate preview delivery and compute workers, then cancel a read and issue a permitted Copy using a test adapter. | Input and cancellation progress. Record adapter queue delay and action completion independently. Withhold the Copy acknowledgement: at the default 2 s deadline return `outcome_unknown` without replay. |
 | Many registered commands | Register 1, 10 and 100 private search commands. Type `term` with 40 ms between edits, then pause for one second. Repeat with a miss. | One local lookup per committed edit. Zero plugin queries, backend reads or child starts, even after the pause. Record P95 for each registry size. |
 | Full rescan | File Search rebuilds 100,000 paths while querying its previous generation. Inject creates, deletes and renames before handoff. | Filename search stays within budget and the core catalog gains zero path entries. Compare the replacement with a clean walk after writes stop. Record peak RSS while both generations exist and settled RSS after readers finish. |
@@ -90,6 +90,8 @@ Use [test adapters](ARCHITECTURE.md#shared-code-and-native-adapters) for correct
 
 ## Acceptance tests
 
+Select cases for the [current objective](ROADMAP.md#integration-checks). Tests for other plugins and clients apply when those consumers are implemented.
+
 Pin fonts, locale, scale, fixture data and animation clock for headless tree and image comparisons. On real desktops, verify shortcut registration, focus restoration, IME input, screen-reader announcements and reduced motion. Include these cases in automated acceptance tests:
 
 | Scenario | Expected result |
@@ -99,11 +101,11 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Compare optimized and exhaustive ranking with a fixed clock, catalog and history | Result order and tie-breaks match, including Unicode queries. `dwight explain` accounts for the order without changing it. |
 | Train `ter` affinity, then disable or clear history with launches and SQLite writes outstanding | Only eligible matches change. Both invalidate outstanding learning via `HistoryEpoch`. Disable restores unpersonalized order; clear survives queued writes and restart. CLI never trains; MCP neither reads nor trains. |
 | Revoke a root during a rescan or overflow the watcher queue | No revoked rows or previews survive. Never publish an incomplete generation. Unaffected searches continue. |
-| Press `Enter` before current results appear | Require a fresh press in 1a. Review repeat counts in 1b; never queue activation. |
+| Press `Enter` before current results appear | Require a fresh press. Review repeat counts; never queue activation. |
 | Activate Terminal twice before submission; lose focus on launch | Suppress repeats; concurrent activation returns `busy`. Dismiss on submission. Track settlement by `OperationId` after dismissal. Only eligible desktop `Opened` trains, once. Late callbacks cannot close a new view. |
 | Race edit, dismissal, withdrawal, replacement, revocation or expiry against [commit](CORE-DATA-MODEL.md#commit-exactly-once) | Serialize invalidation with final binding, target, grant, desktop and deadline checks and consumption of one `CommitPermit`. Invalidation first prevents mutation. Commit first permits one dispatch. Expiry before commit gives `timeout`; uncertain execution gives `outcome_unknown`. Never replay. |
-| Press `Shift+Enter` on an app or calculation in 1a | No activation, clipboard write or misleading hint. In 1b verify Reveal selects the installed bundle and Paste requires a verified target. |
-| Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) in 1a and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. |
+| Press `Shift+Enter` with and without a secondary action | An empty slot shows no hint and does nothing. Reveal selects the installed bundle. Paste requires a verified target. |
+| Run the [arithmetic vectors](plugins/CALCULATOR.md#arithmetic) in the palette and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. |
 | Change a Copy target, withdraw and restore an identical app, or update only its badge | Reject changed and withdrawn bindings. A restored installation needs a fresh search. A badge in a whole snapshot preserves the binding. |
 | Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |
@@ -119,13 +121,13 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Cancel a requester or revoke a grant, then deliver approval | Zero handler invocations and zero OS changes. A fresh request needs its own approval. |
 | Try a CLI challenge on a different connection, with changed arguments or after consumption | No dispatch. An unchanged, live challenge on its original connection authorizes exactly one invocation. |
 | Fail a qualified peer check on either end; separately revoke headless consent mid-lookup | Reject failed checks without downgrade. Protected results and counts require verified peers, caller and OS grants and current consent, including cache hits. |
-| Disable App Launcher during refresh, re-enable and deliver the old batch | Use a 1a test hook or 1b reload. Reject retired registrations and stale source snapshots independently. Calculator stays usable. Only fresh publication restores apps. |
+| Disable App Launcher during refresh, re-enable and deliver the old batch | Use a test hook or configuration reload. Reject retired registrations and stale source snapshots independently. File Search stays usable. Only fresh publication restores apps. |
 | Request a palette session, activation of a selection or arbitrary command over the control socket | Reject methods outside the fixed controls. No external caller can impersonate the UI. |
 | Request a desktop-only command through `ui.open` or attach an action to an activation request | Reject the request before showing the view or dispatching work. Apply the same checks to CLI startup arguments. |
 | Stop Dwight and request MCP calculation, CLI arithmetic and CLI currency conversion | Only CLI arithmetic succeeds. The other requests return `service_unavailable`. With Dwight running but no cached rates, conversion returns `rates_unavailable`. |
 | Lose the UI during confirmation or the connection after a mutation | Fail closed before approval; report an unknown outcome after uncertain execution. Never replay a mutation. |
 | Run the CLI without a display, session bus or running app | Pure calculation succeeds. Indexed file search returns `service_unavailable`; `dwight ui open` returns `ui_unavailable`. No implicit launch. |
-| From 1b hide the palette, search and launch via CLI, quit Dwight and repeat | The hidden app serves the warm catalog and submits exactly one authorized launch. After quit both requests fail with `service_unavailable`. Only one owner writes history after relaunch. |
+| Hide the palette, search and launch via CLI, quit Dwight and repeat | The hidden app serves the warm catalog and submits exactly one authorized launch. After quit both requests fail with `service_unavailable`. Only one owner writes history after relaunch. |
 | Disable the control listener in a test build, then type `term` and copy a calculation | Both interactive flows work. No edit, preview, confirmation or clipboard request needs a control connection. |
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |
 | Lose paste support while a result is highlighted | Withdraw Paste. Authorized Copy still requires explicit selection. |
@@ -139,4 +141,4 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 
 ## Platform qualification
 
-Run shared Rust and SDK tests on macOS and Linux from Phase 0. Exercise the same host-operation contracts with fake adapters for success, missing support, revoked consent and service loss. Before declaring Linux desktop support, test GNOME Wayland, KDE Plasma Wayland and an X11 session separately. Record distribution, architecture, desktop/compositor and portal versions. Publish each capability as supported, limited, unsupported or untested, including manual alternatives. A successful headless build alone does not qualify a desktop.
+Run shared Rust and SDK tests on macOS and Linux. Exercise the same host-operation contracts with fake adapters for success, missing support, revoked consent and service loss. Before declaring Linux desktop support, test GNOME Wayland, KDE Plasma Wayland and an X11 session separately. Record distribution, architecture, desktop/compositor and portal versions. Publish each capability as supported, limited, unsupported or untested, including manual alternatives. A successful headless build alone does not qualify a desktop.

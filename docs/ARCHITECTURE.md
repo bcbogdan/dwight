@@ -22,7 +22,7 @@ One resident `dwight-ui` per user embeds `dwight-core`. The [palette](PALETTE.md
 
 Linked built-ins and supervised native executables use one [Rust SDK](PLUGINS.md#commands-views-and-host-operations). Plugins own feature state, watchers and private indexes. Prefer a [per-plugin directory](CONFIGURATION.md#settings-and-local-data) until shared storage needs atomic operations.
 
-| Exchange | Linked built-in | Native plugin (Phase 2) |
+| Exchange | Linked built-in | Native plugin |
 |---|---|---|
 | [Register commands](PLUGINS.md#root-search-strategies) | The app supplies declarations, sources and handlers at startup. | The host reads `plugin.toml` without starting the executable. |
 | Update the [search catalog](SEARCH.md#how-the-core-index-works) | Approved sources such as [App Launcher](plugins/APP-LAUNCHER.md) publish atomic replacements independently of typing. | Only static command metadata enters the catalog. |
@@ -32,12 +32,12 @@ Published and queried rows carry declared actions. For `Copy("172.8")`, the [cor
 
 ## Startup and recovery
 
-- **Start (1a):** Launch manually or enable hidden launch at graphical login. Acquire the per-user instance lock and register the shortcut. A second launch or `dwight ui open` uses the OS reopen event to show Root Search on the same desktop. Only this CLI command may start Dwight. Without an eligible desktop return `ui_unavailable`; never switch desktops or start a second owner.
-- **Control (1b):** The lock holder serves fixed, validated methods over `dwight/control.sock`. A missing or unreachable resident returns `service_unavailable`. MCP requires this endpoint from Phase 4. Defer generic invocation and schemas until an independently declared command needs them, and negotiation until feature sets differ.
+- **Start:** Launch manually or enable hidden launch at graphical login. Acquire the per-user instance lock and register the shortcut. A second launch or `dwight ui open` uses the OS reopen event to show Root Search on the same desktop. Only this CLI command may start Dwight. Without an eligible desktop return `ui_unavailable`; never switch desktops or start a second owner.
+- **Planned control API:** The lock holder serves fixed, validated methods over `dwight/control.sock`. A missing or unreachable resident returns `service_unavailable`. MCP requires this endpoint. Defer generic invocation and schemas until an independently declared command needs them, and negotiation until feature sets differ.
 - **Hide or quit:** Dismissing the palette ends its session. The menu-bar app, catalog and any active control endpoint stay available. Quit stops workers and children, unregisters the shortcut and closes the endpoint.
-- **Calculate:** Even over SSH, the CLI always evaluates pure inputs directly without a socket, display, plugins, stored state or network. From Phase 1b, conversions requiring cached rates go to the resident; a reachable app without the required rates returns `rates_unavailable`.
+- **Calculate:** Even over SSH, the CLI always evaluates pure inputs directly without a socket, display, plugins, stored state or network. Conversions requiring cached rates go to the resident; a reachable app without the required rates returns `rates_unavailable`.
 - **Recover:** Only the lock holder may remove a stale control socket after checking the [runtime directory](PROTOCOL.md#connection-and-initialization) and confirming no listener is active. On the next launch discard pending focus, paste and confirmation work. Never replay mutations. Intentional quit clears the run marker. Three abnormal exits in a minute trigger safe mode (status only; no shortcut, indexing or plugins) until explicit retry.
-- **Qualify:** Verify signed single-instance startup in [Phase 0](ROADMAP.md#macos-launch-matrix). Qualify peer identity with the control socket and OS permissions [before enabling each protected operation](ROADMAP.md#checks-before-enabling-later-integrations).
+- **Qualify:** Verify signed single-instance startup with the [launch matrix](ROADMAP.md#macos-launch-matrix). Qualify peer identity with the control socket and OS permissions [before enabling each protected operation](ROADMAP.md#qualification-by-capability).
 
 ### When to extract a service
 
@@ -47,15 +47,15 @@ Revisit a separate owner if indexed SSH or MCP work must survive graphical logou
 
 Press `Cmd+Space` and immediately type `term`. The palette must accept all four characters even if a source stalls.
 
-1. **Open synchronously.** Keep the hidden Rune window, fonts and layout ready. `core.open_session()` constructs a fresh Rust [Session](CORE-DATA-MODEL.md#sessions-and-snapshots) over ready memory. Show a focused, empty field on the pointer's display or primary display where supported. Keep that position unless the display disappears. Never wait for disk, plugins or another app. In 1a use a non-activating macOS panel and verify dismissal returns keyboard input without inspecting the previous window.
+1. **Open synchronously.** Keep the hidden Rune window, fonts and layout ready. `core.open_session()` constructs a fresh Rust [Session](CORE-DATA-MODEL.md#sessions-and-snapshots) over ready memory. Show a focused, empty field on the pointer's display or primary display where supported. Keep that position unless the display disappears. Never wait for disk, plugins or another app. Use a non-activating macOS panel and verify dismissal returns keyboard input without inspecting the previous window.
 2. **Handle input locally.** Rune owns text, IME, caret, focus, selection, navigation and [layout](PALETTE.md#layout-resolution). Call `session.query(text)` on each committed edit. Navigate immediately and load destination data asynchronously. Call `session.activate(selection)` with the displayed selection. Early `Enter` requires a fresh press.
 3. **Refresh in the background.** After the first frame, refresh stale indicators and enabled widgets. Publish [whole snapshots](PROTOCOL.md#session-state-and-streaming) including badges. Preserve the caret and any still-valid pin. Skip unchanged redraws; deliver every action settlement.
 
-**Target-dependent features (1b onward):** Before taking focus, record the app and window identity only if available without calling into the previous app. After the first frame inspect title, bounds, target display and paste eligibility off the input thread with a 250 ms deadline per inspection. Never reposition the palette from this information. Discard late replies and results for a different opening or target. Withhold actions if identity is uncertain; never substitute the new foreground window.
+**Target-dependent features:** Before taking focus, record the app and window identity only if available without calling into the previous app. After the first frame inspect title, bounds, target display and paste eligibility off the input thread with a 250 ms deadline per inspection. Never reposition the palette from this information. Discard late replies and results for a different opening or target. Withhold actions if identity is uncertain; never substitute the new foreground window.
 
 ### Keeping work off the input path
 
-[Phase 0 benchmarks](PERFORMANCE.md#benchmark-protocol) compare inline and bounded-worker execution independently for synchronous `nucleo-matcher` over 500 rows and the shared, pure [bounded arithmetic evaluator](plugins/CALCULATOR.md#phase-1a-arithmetic). Measure higher-level `nucleo` scheduling separately. Prefer inline per workload only if it improves responsiveness, preserves results and [meets targets](PERFORMANCE.md#latency-and-resource-targets) without delaying input or missing frames under stress. Move expensive cases to workers without truncating input or skipping candidates.
+[Scheduling benchmarks](PERFORMANCE.md#benchmark-protocol) compare inline and bounded-worker execution independently for synchronous `nucleo-matcher` over 500 rows and, when Calculator is implemented, the shared, pure [bounded arithmetic evaluator](plugins/CALCULATOR.md#arithmetic). Measure higher-level `nucleo` scheduling separately. Prefer inline per workload only if it improves responsiveness, preserves results and [meets targets](PERFORMANCE.md#latency-and-resource-targets) without delaying input or missing frames under stress. Move expensive cases to workers without truncating input or skipping candidates.
 
 Reserve capacity for input, cancellation and actions. Bound [command queries](SEARCH.md#scheduling-a-command), external requests, previews and [index rebuilds](SEARCH.md#rebuilding-an-index). Keep arbitrary handlers, slow queries, I/O, decoding and blocking [adapter work](PROTOCOL.md#desktop-adapters) asynchronous. Discard stale replies; count stuck handlers against capacity and mark a plugin at its limit `plugin_unavailable`. While hidden, stop frames and wake for events or deadlines.
 
@@ -70,13 +70,13 @@ Reserve capacity for input, cancellation and actions. Bound [command queries](SE
 | App discovery and launch, files, remote calendar feeds, GIF sources and decoding, system controls | Bounded workers and local adapters | Check grants and desktop availability. Report launch submission separately from [observed focus](#desktop-integrations). |
 | Confirmation | `dwight-ui` or interactive CLI | Confirm desktop and MCP actions in the app. Bind each interactive CLI [challenge](PROTOCOL.md#action-validation-and-errors) to one connection and unchanged arguments. |
 
-The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-operations) and calls [desktop adapters](PROTOCOL.md#desktop-adapters) in process. Apply the [commit rules](CORE-DATA-MODEL.md#commit-exactly-once) immediately before mutation. Phase 1a has a static allowlist and no confirmable actions.
+The core checks each operation in one [policy dispatcher](PLUGINS.md#typed-host-operations) and calls [desktop adapters](PROTOCOL.md#desktop-adapters) in process. Apply the [commit rules](CORE-DATA-MODEL.md#commit-exactly-once) immediately before mutation. Confirm destructive operations against the exact target before dispatch.
 
 **OS-consent authority:** Only the app holding the grant performs the covered operation. Apply the strongest qualified [mutual peer checks](PROTOCOL.md#local-peer-identity) without downgrade. External access relying on the app's OS grant, including cached results, requires verified peers and [headless consent](CONFIGURATION.md#headless-consent) for the context and data class, off by default. Capability and tool grants still apply.
 
 ## Cargo workspace
 
-Proposed layout through Phase 1a. Pin Rune in the [Phase 0 workspace](ROADMAP.md#phase-0-rune-and-platform-feasibility). Only `dwight-ui` links it.
+Proposed layout for the [current objective](ROADMAP.md#workspace). Only `dwight-ui` links it.
 
 ```text
 dwight/
@@ -86,14 +86,13 @@ dwight/
 │   ├── dwight-core/                  # Registry, Root Search, ranking, sessions and policy
 │   └── dwight-os/                    # Platform-specific native adapters
 ├── apps/
-│   ├── dwight-ui/                    # Resident Rune app and embedded core
-│   └── dwight-cli/                   # `dwight` binary
+│   └── dwight-ui/                    # Resident Rune app and embedded core
 └── plugins/
     ├── app-launcher/                 # Installation discovery and publication
-    └── calculator/                   # Shared evaluator and linked query
+    └── file-search/                  # Private filename index, browsing and previews
 ```
 
-Keep shared types in `dwight-sdk` until a consumer needs a lighter dependency. Add `dwight-runtime` for child supervision with [Hello](plugins/HELLO.md) in Phase 2 and the MCP adapter in Phase 4. Share CLI packaging only if MCP identity and policy remain distinguishable. Add [other plugins](plugins/README.md) as they ship.
+Keep shared types in `dwight-sdk` until a consumer needs a lighter dependency. Add `dwight-runtime` for child supervision with [Hello](plugins/HELLO.md) when hosting custom plugins. Add CLI and MCP crates with their respective clients. Share CLI packaging only if MCP identity and policy remain distinguishable. Add [other plugins](plugins/README.md) as they ship.
 
 ## Platform support
 

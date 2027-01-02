@@ -8,7 +8,7 @@ While writing a release announcement, open Dwight and type `: rocket`. Check tha
 
 The picker answers two separate questions: which character did you select, and where should it go? Browsing needs no clipboard access. Only the desktop that opened the palette can verify the paste destination.
 
-- **`plugins/emoji-picker`** is a planned Rust `Plugin` registered with `dwight-core` for [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion). It matches character metadata and returns ordered `Rows` with stable keys and declared actions. A single row may represent several Unicode code points.
+- **`plugins/emoji-picker`** is a planned Rust `Plugin` registered with `dwight-core`. It matches character metadata and returns ordered `Rows` with stable keys and declared actions. A single row may represent several Unicode code points.
 - **`dwight-core`** owns the committed query, private bindings, policy and execution. It calls the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) directly, supplying current grants, available operations, deadline and cancellation token.
 - **`dwight-ui`** owns the layout, draft, IME composition, focus, highlight, scrolling, rendering and saved destination. It calls the [embedded session](../PROTOCOL.md#session-state-and-streaming) directly.
 

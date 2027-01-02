@@ -12,14 +12,14 @@ Start with [command registration](#root-search-strategies), follow [Hello](plugi
 
 `dwight-ui` registers linked plugins and injects services. `dwight-core` owns one command registry and its local search catalog. It calls linked handlers directly. The resident supervises approved native executables over [stdio](#native-transport-and-example). The [control API](PROTOCOL.md) is separate.
 
-### SDK scope by phase
+### SDK consumers
 
-| Phase | First consumers |
+| Consumer | Required capabilities |
 |---|---|
-| 1a | Linked [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [Calculator](plugins/CALCULATOR.md) answers queries. The host launches and copies. |
-| 1b | Secondary actions, Paste and fixed resident methods for the CLI. |
-| 2 | Static command discovery, native supervision and linked/native Hello parity. |
-| 3+ | Files drive hierarchy, filters, previews and paging. Add further features with their consumers. |
+| [App Launcher](plugins/APP-LAUNCHER.md) | Publish stable rows; bind launch and Reveal to the selected installation. |
+| [File Search](plugins/FILE-SEARCH.md) | Register discoverable commands, query explicitly and supply filters, hierarchy, pages and previews. |
+| [Calculator](plugins/CALCULATOR.md) (deferred) | Supply guidance or an answer with Copy. |
+| [Hello](plugins/HELLO.md) (deferred) | Compare linked handlers with supervised native execution. |
 
 <a name="root-search-strategies"></a>
 
@@ -82,7 +82,7 @@ The host supplies a request-local `Context` with command, deadline, cancellation
 |---|---|---|
 | `query(ctx, query)` | Routed text or a dedicated view, with a result limit and any required data options | One read-only [snapshot](#view-model) |
 | `run(ctx, action)` | Plugin logic, e.g. composing Hello's greeting or applying a reviewed file plan | Typed outcome or error for the exact bound action, item or view and validated inputs |
-| `preview(ctx, token)` | Lazy preview from Phase 3 | Bounded read for the selected item and version |
+| `preview(ctx, token)` | Lazy preview | Bounded read for the selected item and version |
 
 Simple effects need no `run`. The core resolves the private binding and calls the authorized adapter directly. [Fixed control methods](PROTOCOL.md#connection-and-initialization) validate their own inputs and outputs. Registration alone never exposes a command to [MCP](MCP.md#authorization-and-confirmation). Defer generic invocation, schemas and a headless dispatcher until an independently declared command needs them.
 
@@ -112,20 +112,22 @@ All work Dwight performs passes through core policy. Bind services to a live ope
 |---|---|
 | `Copy(text)` | `clipboard:write`; wait for clipboard acknowledgement. |
 | `Open(target)` | `os:open` plus grants for the resolved, scoped target. Recheck it at use. |
-| Paste (1b) | `os:paste` and necessary clipboard grants; verify the original destination. |
+| Paste | `os:paste` and necessary clipboard grants; verify the original destination. |
 | Internal `ListApps`, `WatchApps` | `os:apps:read`; scoped records and cancellable change notifications. |
 | Internal `PublishCatalog` | Registered linked source and current read grants; atomically replace [that source's rows](CORE-DATA-MODEL.md#app-catalog) under host visibility and size limits. |
 | Internal `LaunchApp(app_id, version)` | `os:apps:launch`; verify the exact installation on disk. Acknowledge [OS submission](plugins/APP-LAUNCHER.md#launch-handoff) separately from completion and focus. |
-| Internal `RevealApp` (1b) | `os:open` plus grants for the verified installation; file manager accepts the selection. |
+| Internal `RevealApp` | `os:open` plus grants for the verified installation; file manager accepts the selection. |
 
-In 1a allow only App Launcher's scoped discovery, publication and launch, and Calculator's Copy. Native plugins may offer public effects; they cannot access internal services or publish catalogs. Never index arbitrary replies, previews or entered text. For Snippets and Quicklinks restrict `PublishCatalog` to desktop-only, opted-in IDs, titles and keywords. Withdraw immediately on opt-out. Keep templates, bodies and field values private.
+Scope app discovery, publication, launch, Reveal and each file operation separately. Native plugins may offer public effects; they cannot access internal services or publish catalogs. Never index arbitrary replies, previews or entered text. For Snippets and Quicklinks restrict `PublishCatalog` to desktop-only, opted-in IDs, titles and keywords. Withdraw immediately on opt-out. Keep templates, bodies and field values private.
 
 Add narrowly scoped services with their consumers, including [file selection and reviewed mutations](plugins/FILE-MANAGER.md#shared-file-services), [window placement](plugins/WINDOW-MANAGEMENT.md) and [desktop utilities](DESKTOP.md). Define argument checks, capabilities and results before exposing an operation.
 
-### Phase 1 acceptance examples
+### Acceptance examples
 
-1. `dwight calc "32% of 540" --json` calls the shared pure evaluator directly, even over SSH. Expect `{"value":172.8}` with no clipboard access. In the palette, `Enter` selects the answer's existing `Copy("172.8")` binding. Dismiss only after acknowledgement. Denial leaves the answer visible. Test the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic).
-2. `term` matches App Launcher's published Terminal row locally. `Enter` uses its exact ID and version. Refusal keeps the palette open. From 1b, CLI launch resolves its own installation and uses the same checks. Test [refresh and launch races](plugins/APP-LAUNCHER.md#acceptance-cases).
+For File Search, `search file` matches command titles locally. `fs a` shows guidance. Only `fs abc` invokes the filename handler in this sequence. Check [cancellation, revocation and stale pages](plugins/FILE-SEARCH.md#acceptance-cases).
+
+1. `dwight calc "32% of 540" --json` calls the shared pure evaluator directly, even over SSH. Expect `{"value":172.8}` with no clipboard access. In the palette, `Enter` selects the answer's existing `Copy("172.8")` binding. Dismiss only after acknowledgement. Denial leaves the answer visible. Test the [arithmetic vectors](plugins/CALCULATOR.md#arithmetic).
+2. `term` matches App Launcher's published Terminal row locally. `Enter` uses its exact ID and version. Refusal keeps the palette open. CLI launch resolves its own installation and uses the same checks. Test [refresh and launch races](plugins/APP-LAUNCHER.md#acceptance-cases).
 
 ## Native transport and example
 
@@ -147,7 +149,7 @@ A native query returns a row with a declared `Copy(text)` action. The resident k
 ## Host requirements
 
 - **Discovery:** Load `plugin.toml` from the [local plugin directory](CONFIGURATION.md#settings-and-local-data). Select a compatible `[targets]` build by Rust target triple, including Linux libc ABI. Keep command IDs and protocol consistent across builds. Missing builds affect only that plugin.
-- **Trust:** Native code runs unsandboxed with the user's OS privileges and may exercise the app's OS consent. Warn on approval. Keep hosting disabled until [Phase 2](ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) qualifies attribution and launch integrity. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval except executable rebuilds in explicit local development mode. Manifest changes always require approval. On expiry stop the process and revoke grants.
+- **Trust:** Native code runs unsandboxed with the user's OS privileges and may exercise the app's OS consent. Warn on approval. Keep hosting disabled until [attribution and launch integrity](ROADMAP.md#qualification-by-capability) are qualified. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval except executable rebuilds in explicit local development mode. Manifest changes always require approval. On expiry stop the process and revoke grants.
 - **Launch:** Only the resident's supervisor starts children. Execute the exact approved bytes with the reviewed manifest; fail closed if either can be substituted. Use a minimal environment, `data/<plugin-id>/` as working directory and only protocol and diagnostic descriptors. Never inherit a control connection or app credentials. Independent connections face the same [peer checks and limits](PROTOCOL.md#local-peer-identity). Development builds use separate development data.
 - **Isolation:** Bound restarts, deadlines and idle lifetime. A failed child leaves other providers available. Linked handlers cooperate with cancellation on [bounded workers](ARCHITECTURE.md#keeping-work-off-the-input-path). Only measured, bounded local matching and pure arithmetic are candidates for inline evaluation.
 - **Development:** `dwight plugins new <name>` scaffolds Cargo and a manifest. `dwight plugins dev` rebuilds and restarts the selected binary while the palette stays open.

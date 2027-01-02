@@ -14,13 +14,13 @@ Calculation is a local read. Copy and Paste require separate choices.
 - **`dwight-core`** routes the request, checks policy, publishes the result with private action bindings and dispatches approved effects.
 - **`dwight-ui`** owns input, layout, focus and the previous window. Its adapter performs approved clipboard and paste work.
 
-[Phase 1a](../ROADMAP.md#phase-1a-daily-driver-mvp) covers arithmetic, percentages, the `compact` answer card, Copy and CLI. Phase 1b adds other calculations and Paste on qualified desktops. Later phases add `list` (2), `preview` (3) and MCP (4).
+Calculator is outside the [current objective](../ROADMAP.md#current-objective). Its proposed desktop layouts are `compact`, `list` and `preview`. Qualify Paste separately from Copy.
 
-### Phase 1a arithmetic
+### Arithmetic
 
 Use one bounded evaluator and formatter for the displayed answer, copied text, plain CLI output and JSON `value`.
 
-- **Syntax:** Accept decimal literals using `.`, parentheses, unary signs, `+`, `-`, `*`, `/` and integer powers `^`. Powers associate right and bind before unary signs. Multiplication and division precede addition and subtraction. `p% of x` means `(p / 100) * x`. `x + p%` and `x - p%` apply the percentage to `x`. Reserve natural-language ratios, scientific notation and unit conversions for 1b.
+- **Syntax:** Accept decimal literals using `.`, parentheses, unary signs, `+`, `-`, `*`, `/` and integer powers `^`. Powers associate right and bind before unary signs. Multiplication and division precede addition and subtraction. `p% of x` means `(p / 100) * x`. `x + p%` and `x - p%` apply the percentage to `x`. Reserve natural-language ratios, scientific notation and unit conversions for separate handlers.
 - **Bounds:** Limit input to 1,024 UTF-8 bytes, 128 tokens and 32 nested parentheses. Reject exponents outside `-63…63` before exponentiation. Parse decimal literals as exact fractions. Reduce after each operation; limit numerator and denominator to 128 decimal digits each. Use checked, bounded intermediate arithmetic, including during repeated multiplication. Exceeding any limit returns `numeric_limit`.
 - **Formatting:** Round once at output to at most 12 fractional digits, ties to even. Use ASCII digits, optional leading minus, `.` as decimal point, no grouping or exponent, no trailing fractional zeros and `0` for negative zero. Show the same text in the hero, Copy and plain CLI. Emit those digits as a JSON number without conversion through binary floating point. Test the serialized digits directly; clients using binary64 may lose precision.
 - **Errors:** A valid start that needs more input produces interactive guidance. Invalid expressions and incomplete headless submissions return `invalid_expression`; a zero divisor or zero raised to a negative exponent returns `division_by_zero`. Reject `0^0` as `invalid_expression`. No failed evaluation produces a selectable answer, clipboard write or CLI stdout.
@@ -51,7 +51,7 @@ Publish one [whole snapshot](../PROTOCOL.md#session-state-and-streaming): an `An
 
 ### How expression recognition works
 
-The [command registration](../PLUGINS.md#example-manifest) sets `prefix = "= "` and `min_chars = 1`. The resident adds the variable prefix. [Search defines routing](../SEARCH.md#routing-a-query); Calculator parses only the routed expression under the host deadline and [arithmetic limits](#phase-1a-arithmetic).
+The [command registration](../PLUGINS.md#example-manifest) sets `prefix = "= "` and `min_chars = 1`. The resident adds the variable prefix. [Search defines routing](../SEARCH.md#routing-a-query); Calculator parses only the routed expression under the host deadline and [arithmetic limits](#arithmetic).
 
 Use `= 2048`, `= (2 + 3) * 4` or `= 2^8` for expressions that need an explicit shortcut. `12 + apples` reaches Calculator for a diagnostic. `2026-01` means subtraction; use `fs 2026-01` to search for that filename.
 
@@ -71,7 +71,7 @@ These examples show Calculator input. In Root Search, use `= ` when an expressio
 
 ## Copy or paste the displayed answer
 
-`activate` identifies the displayed answer and action. The host resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) without recalculating or consulting rates or the clock. [Early Enter](../PALETTE.md#fast-typing-and-activation) requires a fresh press on the answer. Phase 1b reviews repeat-press evidence only.
+`activate` identifies the displayed answer and action. The host resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) without recalculating or consulting rates or the clock. [Early Enter](../PALETTE.md#fast-typing-and-activation) requires a fresh press on the answer.
 
 1. **Copy Result (`Enter`).** `@builtin/calculator:calculate:copy` binds `Copy("141.6")` in the budget example. Require `clipboard:write`. On clipboard acknowledgement dismiss only the current palette and restore prior focus unless the user switched apps. Denial or failure keeps the answer visible.
 2. **Copy Full Expression or Copy Raw Value (later).** Open `Mod+.` and choose the expression with its answer or the canonical numeric text. Bind each representation separately to `Copy(text)`. Define nonnumeric formats before enabling them.
@@ -91,12 +91,12 @@ Copy and Paste follow the [core commit rules](../CORE-DATA-MODEL.md#commit-exact
 ## Terminal and MCP
 
 - **CLI:** `dwight calc "32% of 540" --json` validates the expression and prints `{"value":172.8}`. Plain output is `172.8`. [Errors](../CLI.md#arguments-output-and-confirmation) go to stderr with nonzero exit. Pure arithmetic always runs in the CLI, including over SSH, without a socket, saved state, host calls or graphical login.
-- **Resident:** Cached conversions (1b) use a fixed [control method](../PROTOCOL.md#connection-and-initialization) with [peer verification](../PROTOCOL.md#local-peer-identity). Enforce caller scope on cache reads and delivery. A missing resident gives `service_unavailable`; missing rates give `rates_unavailable`. Define and validate richer outputs for units, radix text, dates, zones and rate provenance before exposing them.
+- **Resident:** Cached conversions use a fixed [control method](../PROTOCOL.md#connection-and-initialization) with [peer verification](../PROTOCOL.md#local-peer-identity). Enforce caller scope on cache reads and delivery. A missing resident gives `service_unavailable`; missing rates give `rates_unavailable`. Define and validate richer outputs for units, radix text, dates, zones and rate provenance before exposing them.
 - **MCP:** `dwight_calculate` always requires the resident, including for arithmetic. [Default access](../MCP.md#default-access) covers local evaluation and cached rates only. `dwight_search` only searches the catalog. Neither headless path accesses calculator history, opens a window, copies, pastes or refreshes rates.
 
 ## Performance
 
-Use the [Phase 0 arithmetic benchmark](../PERFORMANCE.md#phase-0-two-independent-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets). The proposed evaluation budget is separate from the host deadline.
+Use the [arithmetic benchmark](../PERFORMANCE.md#scheduling-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets). The proposed evaluation budget is separate from the host deadline.
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|

@@ -6,9 +6,9 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 
 ## What owns the app list?
 
-- **`plugins/app-launcher`**, a linked Rust [plugin](../PLUGINS.md#commands-views-and-host-operations), owns discovery, the watch subscription, installation records, duplicate labels and running state. In [1a](../ROADMAP.md#phase-1a-daily-driver-mvp) `@builtin/app-launcher:open` only publishes rows. It needs no query or action handler.
+- **`plugins/app-launcher`**, a linked Rust [plugin](../PLUGINS.md#commands-views-and-host-operations), owns discovery, the watch subscription, installation records, duplicate labels and running state. `@builtin/app-launcher:open` only publishes rows. It needs no query or action handler.
 - **`dwight-core`** indexes those rows in the shared catalog, ranks permitted matches and authorizes the bound launch. **`dwight-os`** keeps native locators private and verifies the installation at use.
-- **`dwight-ui`** owns input, selection, layout and focus. Start with `compact` Root Search on macOS. Phase 1b adds the Action Panel, Reveal and CLI access; later phases add `list` (2), `preview` (3) and MCP (4).
+- **`dwight-ui`** owns input, selection, layout and focus. Start with `compact` Root Search on macOS. Expose Reveal through the Action Panel and `Shift+Enter` when supported.
 
 ## Catalog publication
 
@@ -20,7 +20,7 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 ## Find an app
 
 1. **Type `term`.** `open_session` constructs a Rust `Session` synchronously over ready memory. The UI calls `query` once per committed edit. [Root Search](../SEARCH.md#routing-a-query) matches permitted catalog fields locally, with zero plugin calls. Each attempt, including a replacement at the same edit, gets a fresh `RequestStamp`.
-2. **Choose a match.** The UI receives a [whole `Rows` snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots) with badges. From Phase 2, static commands can appear; an explicit alias outranks learned preferences. Move locally with `Ctrl+J` / `Ctrl+K`. A running dot can change without moving the highlight, caret or rows. New matches wait until the next search.
+2. **Choose a match.** The UI receives a [whole `Rows` snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots) with badges. Static commands can appear; an explicit alias outranks learned preferences. Move locally with `Ctrl+J` / `Ctrl+K`. A running dot can change without moving the highlight, caret or rows. New matches wait until the next search.
 3. **Inspect an app later.** Add `query` when a dedicated view needs data. `Mod+L` switches supported [layouts](../PALETTE.md#layout-resolution) locally, preserving text and selection. Fetch missing details after a 25 ms dwell using a scoped preview token. Cancel on movement and discard obsolete replies. Show bundle ID and version where available; show PID or memory only with verified association and permission.
 
 ## Open or focus
@@ -39,7 +39,7 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 
 Expiry before commit gives `timeout`. Uncertain submission, including a lost reply after dispatch, gives `outcome_unknown`; verify before trying again. A slow completion after known submission does not change the original result.
 
-**[Fast typing](../PALETTE.md#fast-typing-and-activation):** If `Enter` precedes a current match, press again once it appears. Phase 1b reviews repeat-press measurements only.
+**[Fast typing](../PALETTE.md#fast-typing-and-activation):** If `Enter` precedes a current match, press again once it appears.
 
 **Learning:** Only confirmed `Opened` for an eligible desktop selection can update [ranking history](../domain.md#ranking-history), at most once. Submission and focus alone never train. See [history controls](../CONFIGURATION.md#settings-and-local-data) and [how the core saves and clears history](../CORE-DATA-MODEL.md#learn-save-and-clear).
 
@@ -55,7 +55,7 @@ Open `Mod+.` on the selected row. The plugin supplies registered action referenc
 | Force Quit | Treat as destructive. The [confirmation dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation) names the app and warns of lost work. Focus Cancel first. Provide no default shortcut. Cancel or a changed target stops dispatch. |
 | Restart | Proposed behavior: request a normal quit, wait for verified exit, then revalidate and launch once. If quit fails, stop. If reopening fails, report that the app exited and remains closed. |
 
-In 1b, `RevealApp` revalidates the same ID and version before asking Finder to select the bundle. Hide Reveal if unsupported. Never substitute `Open(target)` or select a different copy.
+`RevealApp` revalidates the same ID and version before asking Finder to select the bundle. Hide Reveal if unsupported. Never substitute `Open(target)` or select a different copy.
 
 **Open contracts:** Process controls need typed operations, target identity checks, results and confirmation rules under `os:process:manage`; relaunch also requires `os:apps:launch`. Define any additional runtime metadata reads before exposing them. A displayed PID alone cannot authorize an operation.
 
@@ -66,7 +66,7 @@ In 1b, `RevealApp` revalidates the same ID and version before asking Finder to s
 1. **Scan known roots** on a worker: `/Applications`, `/System/Applications` and `~/Applications`, including subdirectories such as Utilities. Stop at application bundles. Exclude nested helpers and background-only bundles. Include Finder at `/System/Library/CoreServices/Finder.app`. Check Safari and Finder explicitly using public `NSWorkspace` bundle lookup where needed. Discovery must work without Spotlight indexing or private LaunchServices enumeration.
 2. **Identify installations.** Deduplicate paths resolving to the same bundle. Derive a stable opaque `app_id` from the bundle identifier and canonical installation URL. Keep paths out of ranking history and external IDs. Two copies at different URLs get different IDs; a move creates a new ID. Show location subtitles for duplicate names. Bind the row version to the observed file identity and bundle version so replacement at the same path invalidates pending activation.
 3. **Refresh.** Watch roots for additions, removals and changes. Reconcile a missed event or watcher overflow with a [rescan](../SEARCH.md#rebuilding-an-index). Recheck the bound identity before submission, even if a watcher event is still queued.
-4. **Launch by URL.** Use public `NSWorkspace` APIs for the selected bundle URL. Activate a running instance only when its installation matches. If macOS cannot distinguish copies, refuse an ambiguous request. Verify the actual launched URL across full-screen Spaces in Phase 0.
+4. **Launch by URL.** Use public `NSWorkspace` APIs for the selected bundle URL. Activate a running instance only when its installation matches. If macOS cannot distinguish copies, refuse an ambiguous request. Verify the actual launched URL across full-screen Spaces during signed Mac qualification.
 
 **Proposed ID format:** `dwight-os` derives `AppId` as `mac-` plus the first 32 lowercase hex digits of SHA-256 over the bundle ID and canonical installation URL, in that order. Prefix each UTF-8 string with its byte length as a big-endian `u32`. Fix canonicalization and test vectors before release to preserve ranking history. Updating in place preserves `AppId` and changes `InstallVersion`.
 
@@ -79,8 +79,8 @@ In 1b, `RevealApp` revalidates the same ID and version before asking Finder to s
 
 Use fixed [resident controls](../PROTOCOL.md#connection-and-initialization) subject to [peer verification](../PROTOCOL.md#local-peer-identity). Require [headless consent](../CONFIGURATION.md#headless-consent) only for access that relies on Dwight’s OS consent, such as protected files or calendar data. Ordinary permitted app launches need no headless consent. No resident gives `service_unavailable`; launch without an eligible desktop gives `ui_unavailable`.
 
-- **Find or explain (1b):** `dwight search "visual studio" --json` and `dwight explain ter --json` use the same permitted scoring pass. [Explain](../CLI.md#explain-a-search-result) includes the catalog generation and score contributions. CLI may read personalized order; it never trains.
-- **Launch (1b):** `dwight run app-launcher:open "Ghostty"` sends `{"name":"Ghostty"}`. Accept exactly one nonempty string field, `name` or `app_id`. Resolve one exact permitted match or return `app_not_found` or `ambiguous_app` without dispatch. Bind the resolved installation and use the same launch checks. If confirmation is required, use a [single-use interactive CLI challenge](../CLI.md#arguments-output-and-confirmation) on the same connection with unchanged arguments and target. Default to Cancel; fail unattended. On submission return only `{"status":"submitted","app_id":"…"}`.
+- **Find or explain:** `dwight search "visual studio" --json` and `dwight explain ter --json` use the same permitted scoring pass. [Explain](../CLI.md#explain-a-search-result) includes the catalog generation and score contributions. CLI may read personalized order; it never trains.
+- **Launch:** `dwight run app-launcher:open "Ghostty"` sends `{"name":"Ghostty"}`. Accept exactly one nonempty string field, `name` or `app_id`. Resolve one exact permitted match or return `app_not_found` or `ambiguous_app` without dispatch. Bind the resolved installation and use the same launch checks. If confirmation is required, use a [single-use interactive CLI challenge](../CLI.md#arguments-output-and-confirmation) on the same connection with unchanged arguments and target. Default to Cancel; fail unattended. On submission return only `{"status":"submitted","app_id":"…"}`.
 - **List by agent:** [MCP defaults](../MCP.md#default-access) allow `dwight_apps_list` to return installed names and IDs only. Apply that scope to `dwight_search` too. `dwight://apps/running` needs separate resource and underlying read grants. MCP neither uses nor changes ranking history.
 - **Launch by agent:** `dwight_app_launch` starts off. Require publication eligibility, explicit tool and `@builtin/app-launcher:open:launch` grants and underlying authorization. Use the same exact resolution and launch checks. Protected actions require fresh desktop confirmation.
 
@@ -92,7 +92,7 @@ Cancel superseded reads. A new source snapshot preserves unchanged bindings. Wit
 
 ## Performance
 
-Use the [Phase 0 catalog benchmark](../PERFORMANCE.md#phase-0-two-independent-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets). Dispatch is an additional proposal.
+Use the [catalog benchmark](../PERFORMANCE.md#scheduling-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets). Dispatch is an additional proposal.
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
@@ -107,12 +107,12 @@ Use the [Phase 0 catalog benchmark](../PERFORMANCE.md#phase-0-two-independent-de
 
 ## Acceptance cases
 
-Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) and a revocation hook in 1a. Repeat with user configuration reload in 1b. Verify real focus on each desktop.
+Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) and a revocation hook. Repeat with user configuration reload. Verify real focus on each desktop.
 
 | Scenario | Expected result |
 |---|---|
 | Stall discovery 250 ms; open and type `term` immediately | All four characters arrive once. Typing causes no plugin, scan or watch calls. |
-| Disable App Launcher mid-scan, then re-enable and deliver the old batch | Withdraw app rows and prevent pending launches. Only the new registration can publish. Calculator still answers. |
+| Disable App Launcher mid-scan, then re-enable and deliver the old batch | Withdraw app rows and prevent pending launches. Only the new registration can publish. File Search stays available. |
 | Change an installation during a scan; then overflow the watcher | Only a complete clean rescan can replace the permitted snapshot. |
 | Press `Enter` before Terminal appears; deliver a superseded attempt last | Only the current result appears. Launch requires a fresh press. |
 | Update only the running dot, double-press `Enter` and reopen before the launch reply | One launch of the original installation. No duplicate learning or dismissal of the new session. |

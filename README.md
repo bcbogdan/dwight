@@ -27,7 +27,7 @@ One resident desktop app keeps the catalog warm. Opening the palette creates a l
 | Rust plugins | Own feature data. App Launcher publishes installations, Calculator evaluates expressions and File Search maintains its own index. |
 | CLI and MCP | Request permitted operations from the resident app. Pure CLI arithmetic also works offline over SSH with Dwight stopped. |
 
-The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
+The [current objective](docs/ROADMAP.md#current-objective) is the macOS UI, core logic, App Launcher and File Search. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
 ## Plugin design
 

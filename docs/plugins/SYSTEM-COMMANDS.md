@@ -12,7 +12,7 @@ The OS owns the current volume, devices, appearance and power state. A result de
 - **`dwight-core`** owns the catalog, session, action bindings and policy. It uses [injected adapters](../ARCHITECTURE.md#os-ownership) for OS and desktop operations, keeping the core independent of platform code.
 - **`plugins/system-commands`** is a linked plugin that interprets input and builds read-only views. It uses injected services for device and setting access. The core checks the live request, exact arguments, target, grants and confirmation before dispatch.
 
-This [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) built-in uses the [shared command and action model](../PLUGINS.md#commands-views-and-host-operations) in process. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization).
+This built-in uses the [shared command and action model](../PLUGINS.md#commands-views-and-host-operations) in process. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization).
 
 **Open contract:** Define the [internal operations](../PLUGINS.md#typed-host-operations) for system reads and changes, including target identity, value ranges, capability mapping and acknowledgement types. The grant groupings below are proposed where the summary lists only plugin-wide capabilities. A missing operation or grant leaves that control unavailable. Never run search text as a shell command.
 

@@ -17,7 +17,7 @@ Only the definition and its search preference survive dismissal.
 | `dwight-core` | Own the desktop session, visible catalog, private action bindings and access to host operations. |
 | `dwight-ui` | Render the list, fields and destination. Keep drafts, IME composition, focus and selection local. Perform approved clipboard writes on this desktop. |
 
-This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [`Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
+This built-in implements the proposed [`Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
 Check support for text fields and live previews when opening the view.
 Without field support, omit editing and parameterized links; a fixed link can still work if the full destination can be shown.
 
@@ -47,7 +47,7 @@ Use the same validated serialization for review, Open and Copy URL. Never pass a
 1. **Search for `issues`.** In the dedicated view, `Session::query` filters saved links. In [Root Search](../SEARCH.md#root-search), match only opted-in titles and keywords. The keyword selects the link; it does not turn the rest of a search into a parameter. Require a [fresh press](../PALETTE.md#fast-typing-and-activation) once the match appears.
 2. **Select the row.** Resolve the definition by stable key. A fixed URL goes straight to review without a field prompt. For a template, show the saved host and labeled fields. Keep Open disabled while any required field is empty.
 3. **Fill the fields.** The [focused control](../PALETTE.md#keyboard-shortcuts) owns typing, including plain Vim keys. The IME handles composition first. Resolve committed values locally, outside search. Never send the values to search providers or ranking history.
-4. **Check the destination.** Show the host and [full, untruncated URL](../../design/dwight-ui-design.md#62-later-phases) before enabling Open or Copy URL. Changing an input invalidates the old result immediately. Discard a late resolution for an earlier submission.
+4. **Check the destination.** Show the host and [full, untruncated URL](../../design/dwight-ui-design.md#62-feature-states) before enabling Open or Copy URL. Changing an input invalidates the old result immediately. Discard a late resolution for an earlier submission.
 5. **Cancel.** `Escape` closes the innermost prompt and restores prior focus. Drop the temporary values and destination on cancellation or dismissal. Saving, typing, reviewing and cancelling make no request to the destination, including for an icon or page title.
 
 **Preview:** Use the same [labeled fields and local previews](../PLUGINS.md#view-model) as Snippets to show the resolved URL on every field edit.

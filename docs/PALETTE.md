@@ -10,7 +10,7 @@ Open the palette, type `term` and press `Enter` to launch a matching app. For a 
 
 The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU rendering, text, spring animations at the display’s refresh rate, headless rendering and tree inspection. See the [UI design document](../design/dwight-ui-design.md) for colors, type, states and an [interactive preview](../design/dwight-ui-preview.html).
 
-- **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks in Phase 0. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
+- **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks during platform qualification. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
 - **Headless Verification Mode:** Drive scripted input against the embedded core with real or test adapters, inspect the Rune element tree, and compare PNGs under fixed rendering conditions. Test OS shortcuts, accessibility and focus separately on real desktops.
 - **Rendering and input:** Render each [whole snapshot](PLUGINS.md#view-model) as ordered `Rows`, one `Answer` or a non-actionable `Message`. Published and queried items share `Row`. Badges travel with the snapshot. Coalesce redraws only; deliver every action settlement. Only `dwight-ui` depends on Rune.
 
@@ -24,7 +24,7 @@ The global shortcut is configurable and can be disabled. Windows and Linux retai
 
 ## Keyboard shortcuts
 
-Phase 1a shows only `Enter` for Open or Copy. `Shift+Enter` has no assigned action and must never fall back to `Enter`. The Action Panel and secondary actions (Reveal for an app, Paste for a calculation) start in 1b. Show only supported actions for the active view and grants. The tables and layout examples below cover the full planned feature set.
+Show only supported actions for the active view and grants. `Shift+Enter` uses the declared secondary action, such as Reveal for an app. An empty slot does nothing and must never fall back to `Enter`. The tables and layout examples below cover the full planned feature set.
 
 **Default navigation:** `Ctrl+K` moves the highlight up and `Ctrl+J` moves it down, just like `↑` and `↓`. Use Control on every platform, including macOS. These shortcuts work in search and results under every Vim navigation setting, including Off. They preserve focus, query text and caret position.
 
@@ -69,7 +69,7 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 
 ### Fast typing and activation
 
-**Press `Enter` on a displayed, current selection.** In 1a an early press does nothing. Press again when the result appears. In 1b review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
+**Press `Enter` on a displayed, current selection.** An early press does nothing. Press again when the result appears. Review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
 
 ![Type term and press Enter before results arrive: nothing launches. When Terminal is highlighted, press Enter again to request launch.](images/pending-enter.svg)
 
@@ -81,7 +81,7 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 ## Focus, recovery and accessibility
 
 - **Open:** Open fresh Root Search unless an explicit command was requested. Focus search in `compact`, `list` and `preview`; focus the active column in `miller` and tiles in `grid` so arrows work immediately. Printable input routes to search per the table above. Restore focus and selection on pop where possible.
-- **Placement:** Where supported, choose the pointer display, falling back to the primary display. Clamp to its [usable area](#responsive-sizing). Keep the palette there until dismissal or display removal. Otherwise accept compositor placement. Phase 1a needs no previous-window inspection. From 1b, [defer inspection](ARCHITECTURE.md#opening-the-palette) for target-dependent actions and withhold them if the target is unresolved.
+- **Placement:** Where supported, choose the pointer display, falling back to the primary display. Clamp to its [usable area](#responsive-sizing). Keep the palette there until dismissal or display removal. Otherwise accept compositor placement. Opening needs no previous-window inspection. [Defer inspection](ARCHITECTURE.md#opening-the-palette) for target-dependent actions and withhold them if the target is unresolved.
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Temporarily hide the overlay during focus handoff without ending the session. Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. Dismiss on success. On definite failure, restore the same view and offer authorized Copy only if the session is current and the user has not switched apps or dismissed it. If delivery is uncertain, report `outcome_unknown`. Never paste elsewhere or retry automatically.
 - **Updates:** Remove revoked data immediately. In dedicated views, preserve selection, scroll anchor and caret across snapshots. If a highlighted item disappears, close its preview and follow that view’s selection rules.
@@ -102,7 +102,7 @@ When space is limited or text is enlarged, Miller drops its parent column first.
 
 ### Compact
 
-Use single-line rows for quick scanning. The examples show Phase 1b with secondary actions available.
+Use single-line rows for quick scanning. The examples show secondary actions available.
 
 When `120` becomes `120 +`, replace catalog matches with Calculator's prompt, “Enter a number to add”. Keep focus in the field. The prompt has no highlight, Copy or Paste hint. Show the completed answer in the same space:
 

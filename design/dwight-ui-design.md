@@ -146,7 +146,7 @@ Apply these when the OS requests increased contrast. Keep other tokens unchanged
 
 ## 3. Typography and Text Scale
 
-Bundle **Inter** (`400`, `500`, `600`, plus `650` match-character emphasis via its variable weight axis or a `600` static fallback) for interface text and **JetBrains Mono** (`400` for code/paths, `600` for monochrome icon initials and active Miller breadcrumbs). Both use the SIL Open Font License 1.1; ship their license files. Pin both versions for image comparisons. Do not bundle Apple's SF fonts. Render macOS modifier and return glyphs (`⌘`, `⌃`, `⌥`, `⇧`, `↵`) as custom vector paths (or from a pinned bundled symbol font) rather than relying on OS font fallback from Inter so golden PNG comparisons never drift across OS releases. Use system fallbacks for emoji and scripts missing from Inter, and check CJK, Arabic, Hebrew and combining marks in Phase 0. The HTML preview uses local fonts when available and does not embed either family.
+Bundle **Inter** (`400`, `500`, `600`, plus `650` match-character emphasis via its variable weight axis or a `600` static fallback) for interface text and **JetBrains Mono** (`400` for code/paths, `600` for monochrome icon initials and active Miller breadcrumbs). Both use the SIL Open Font License 1.1; ship their license files. Pin both versions for image comparisons. Do not bundle Apple's SF fonts. Render macOS modifier and return glyphs (`⌘`, `⌃`, `⌥`, `⇧`, `↵`) as custom vector paths (or from a pinned bundled symbol font) rather than relying on OS font fallback from Inter so golden PNG comparisons never drift across OS releases. Use system fallbacks for emoji and scripts missing from Inter, and check CJK, Arabic, Hebrew and combining marks during font qualification. The HTML preview uses local fonts when available and does not embed either family.
 
 | Style | Size / line | Weight | Use |
 | :--- | :---: | :---: | :--- |
@@ -200,7 +200,7 @@ Render the mode as plain `label` text in `text`, first in the footer. Never colo
 
 ### 4.3 Footer hints and the ivory rule
 
-- **Derive hints from the current context.** For `120 +`, display Calculator's input guidance without a highlight or action hint. In Phase 1a show only `↵ Copy` for `120 + 18%` or `↵ Open` for an app. From 1b include the Action Panel and, when available, `⇧↵ Paste` or `⇧↵ Reveal` respectively.
+- **Derive hints from the current context.** Show `↵ Open` for an app, `⇧↵ Reveal` when supported and the Action Panel when available. For `fs a`, display guidance without a highlight or action hint. Calculator follows the same rule for `120 +`; a complete answer offers Copy and, where supported, Paste.
 - **Match focus.** Show `← Parent` and `→ Enter` or `→ Open` in Miller only while results have focus. In search those keys move the caret. `↵` remains the primary action.
 - **Use one ivory key.** It belongs to the footer's `↵`. When the Action Panel opens, the footer changes to obsidian `Esc Close` and the highlighted action gets the ivory `↵`. Dialogs use focused buttons and no ivory key.
 - **Never promise a blocked action.** With loading rows, empty results or confirmation pending, remove the ivory key.
@@ -274,7 +274,7 @@ Choose columns from `effective width = width / text scale`:
 
 Keep search editable in every state unless a dialog has focus. Put routine progress in the footer. Put problems the user can fix beside the affected content. Announce changes once and leave focus in place.
 
-### 6.1 Phase 1
+### 6.1 Palette states
 
 | State | Appearance and copy | `Enter` |
 | :--- | :--- | :--- |
@@ -287,7 +287,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 | Confirmation | Modal dialog described in §4.5 | Activates the focused button, initially Cancel |
 | Modal Normal, no matches | Footer `NORMAL`; ring around empty results | Nothing |
 
-### 6.2 Later phases
+### 6.2 Feature states
 
 | Surface | Required behavior |
 | :--- | :--- |
@@ -321,9 +321,9 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 ## 8. Rendering, Motion and Verification
 
-- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Check the compact panel in [Phase 0](../docs/ROADMAP.md#phase-0-rune-and-platform-feasibility). Measure missed frames and swapchain reallocations at 120 Hz as additional layouts ship in Phases 2 and 3.
+- **Continuous squircle SDFs & resize:** Use the radii in §5.1. Check the compact panel on a [signed Mac build](../docs/ROADMAP.md#macos-launch-matrix). Measure missed frames and swapchain reallocations at 120 Hz for each supported layout.
 - **Analytic springs:** `quick` (`ω₀=36, ζ=1.0`) for hover, `press` (`ω₀=28.6, ζ=0.60`) for keycap depression and `standard` (`ω₀=24.0, ζ=0.96`) for layout changes. Clamp the underdamped `press` spring (~9.5% overshoot) to `0 ≤ travel ≤ front` so the keycap face never clips past the bottom bevel. Render at the display's refresh rate.
 - **Immediate feedback:** Selection, focus, typing and error states update in the next frame. Never animate the highlight between rows.
 - **Reduced motion:** Apply final geometry and scroll position immediately. Keep the caret steady and show pressed keys through color without travel.
 - **Contrast test:** Port `macnkeys`'s `ThemeContrastTests.swift` as `cargo test -p dwight-ui wcag_aa_contrast`. Check every pair in [§2.5](#25-contrast-pairs) in Obsidian, Paper and both high-contrast themes against its own threshold. Composite translucent colors before measuring.
-- **Image comparisons:** Cover every layout in both themes, search and results focus, a selected hero, the Action Panel, each Phase 1 state, 200% text and each collapse range. Test native accessibility output and real window placement separately.
+- **Image comparisons:** Cover every layout in both themes, search and results focus, a selected hero, the Action Panel, each palette state, 200% text and each collapse range. Test native accessibility output and real window placement separately.

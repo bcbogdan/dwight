@@ -56,4 +56,4 @@ Built-ins can be disabled individually. Custom plugins share the [view model](PL
 - [Core data model](CORE-DATA-MODEL.md): trace a selection through [commit](CORE-DATA-MODEL.md#commit-exactly-once) and ranking history.
 - [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.
 - [Performance and verification](PERFORMANCE.md): check latency targets, test scenarios and platform qualification.
-- [Roadmap](ROADMAP.md): review the six phases and their planning PRs.
+- [Current objective](ROADMAP.md): pick a [UI task](implementation/ui-tasks.md) or a [core, App Launcher or File Search task](implementation/engine-tasks.md).

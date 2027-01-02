@@ -21,7 +21,7 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 | `12 + 3` | Calculator | `15`, ready to copy |
 | `= 32% of 540` | Calculator receives `32% of 540` | `172.8` |
 
-[Phase 1a](CORE-DATA-MODEL.md#sessions-and-snapshots) covers apps and calculations. Static commands arrive in Phase 2, File Search in Phase 3.
+The [current objective](ROADMAP.md#current-objective) includes app rows and all three File Search commands. Calculator examples describe routing when that plugin is registered. A disabled registration keeps its reservation.
 
 ### How the core index works
 
@@ -38,7 +38,7 @@ Check caller scope before discovery, matching, dispatch and delivery, including 
 For each nonempty committed Root Search edit, take the first matching route below. Ignore unfinished IME composition. Empty input clears the search; optional widgets can run only while it stays empty.
 
 1. **Literal prefix.** Match a [registered token](PLUGINS.md#root-search-strategies) case-sensitively at the start, followed by one ASCII space: `fs `, `= `, `: ` or `> `, for example. Strip that prefix once. Preserve the rest verbatim, including extra spaces. Never route the argument again. `fs` and `fsharp` are catalog text; `fs ` and `fs a` select File Search but need more input.
-2. **Variable prefix.** The resident’s [Calculator rule](plugins/CALCULATOR.md#how-expression-recognition-works) matches a leading decimal number (optional sign, ASCII digits, optional `.` and fractional digits), zero or more ASCII spaces and one of `+`, `-`, `*`, `/`. Stop at the operator without evaluating anything. Send the **whole input**, even `12 +`. A leading sign belongs to the number: `-42` stays local.
+2. **Variable prefix.** When registered, the resident’s [Calculator rule](plugins/CALCULATOR.md#how-expression-recognition-works) matches a leading decimal number (optional sign, ASCII digits, optional `.` and fractional digits), zero or more ASCII spaces and one of `+`, `-`, `*`, `/`. Stop at the operator without evaluating anything. Send the **whole input**, even `12 +`. A leading sign belongs to the number: `-42` stays local.
 3. **Local catalog.** Match permitted command metadata and published items only. Even after a pause or miss, no plugin receives the text. Selecting a command opens its view or prompts for inputs. Start its filter empty unless the user explicitly passes an argument.
 
 A reserved prefix stays exclusive on disable, denial, incomplete input, failure, timeout or zero results. Show that state without trying another route.
@@ -57,7 +57,7 @@ When the catalog has no strong match, the core may offer a local **Search Files 
 
 ### Matching a large catalog
 
-Use the [Phase 0 benchmarks](PERFORMANCE.md#phase-0-two-independent-decisions) to choose where to run `nucleo-matcher`.
+Use the [scheduling benchmarks](PERFORMANCE.md#scheduling-decisions) to choose where to run `nucleo-matcher`.
 
 For larger catalogs and 100,000 indexed paths in File Search, score candidates once, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
 
@@ -67,7 +67,7 @@ For example, someone who regularly chooses Terminal for `ter` may prefer it over
 
 Learn at most once per eligible, explicit desktop selection. For installed apps, wait for confirmed `Opened`. When non-sensitive static commands become eligible, require equivalent confirmation that the command opened. Submission alone never trains the ranker.
 
-From 1b, store affinity as the matched field ID and normalized prefix length per item. Forget it on field change. Skip unrepresentable fuzzy input. Never retain raw queries, paths, arguments or private content. Rank in memory and persist to SQLite off the input path.
+Store affinity as the matched field ID and normalized prefix length per item. Forget it on field change. Skip unrepresentable fuzzy input. Never retain raw queries, paths, arguments or private content. Rank in memory and persist to SQLite off the input path.
 
 The local CLI receives personalized results for permitted entries but never trains. MCP neither reads nor trains. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes both signals from ranking. Disabling or clearing history [invalidates pending learning](CORE-DATA-MODEL.md#learn-save-and-clear) via `HistoryEpoch`. Clearing also erases persisted data and prevents queued writes from restoring it.
 
@@ -87,7 +87,7 @@ Press `Enter` to open the selected app or switch to it.
 - **Index:** App Launcher discovers installations through `dwight-os` at startup and on changes. Each [replacement snapshot](#rebuilding-an-index) binds the internal `LaunchApp(app_id, version)` to an exact installation. Recheck it on disk before launch.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
-- **Actions:** Open/Focus (`Enter`) in 1a, Reveal in file manager (`Shift+Enter`) from 1b. Later actions include Quit, Force Quit, Hide, Restart, Copy Path and Copy Bundle/App ID. Offer only operations available for that app and desktop.
+- **Actions:** Open/Focus (`Enter`), Reveal in file manager (`Shift+Enter`). Later actions include Quit, Force Quit, Hide, Restart, Copy Path and Copy Bundle/App ID. Offer only operations available for that app and desktop.
 - **CLI / MCP:** `dwight run app-launcher:open "Ghostty"` · `dwight_apps_list` / `dwight_app_launch`.
 
 ## File Search
@@ -118,13 +118,13 @@ Recheck registration and scope at atomic handoff. Drop late results and stale cu
 
 ### Switching files during a lazy preview
 
-Moving from A to B retires A’s [preview request](PROTOCOL.md#session-state-and-streaming) immediately. Cancel the read and discard late results even if B is still loading. After 25 ms on B, request one bounded preview. In Phase 3 deliver it whole, checking the current request, selection, file version and grants even on cache hits. Defer chunks until media size or measured cost requires them.
+Moving from A to B retires A’s [preview request](PROTOCOL.md#session-state-and-streaming) immediately. Cancel the read and discard late results even if B is still loading. After 25 ms on B, request one bounded preview. Deliver it whole, checking the current request, selection, file version and grants even on cache hits. Defer chunks until media size or measured cost requires them.
 
 ![Selecting B cancels preview 41 for A. After 25 ms, request 42 starts. A’s late preview is discarded and only B appears.](images/preview-selection.svg)
 
 ## Calculator
 
-Type `12 +` for guidance, then `3` and press `Enter` to copy `15`. Deleting the operator back to `12` returns to the catalog. For expressions that start differently, use `= `, as in `= 32% of 540`. The examples below show the expression received by Calculator. Phase 1a supports [arithmetic and percentages](plugins/CALCULATOR.md#phase-1a-arithmetic). From 1b, `Shift+Enter` can [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility) when the target is verified.
+Type `12 +` for guidance, then `3` and press `Enter` to copy `15`. Deleting the operator back to `12` returns to the catalog. For expressions that start differently, use `= `, as in `= 32% of 540`. The examples below show the expression received by Calculator. See [arithmetic and percentages](plugins/CALCULATOR.md#arithmetic). `Shift+Enter` can [paste into the previous app](PALETTE.md#focus-recovery-and-accessibility) when the target is verified.
 
 `plugins/calculator` — `@builtin/calculator` · [Plugin spec](plugins/CALCULATOR.md)
 

@@ -4,9 +4,9 @@
 
 Type `term`, select Terminal and press `Enter`. A background scan might replace that installation or find a second copy. **The key identifies the item. The binding fixes what can run.** Only the selected installation may open.
 
-[Boundaries](#data-boundaries) · [Identities](#identities) · [Ownership](#ownership-and-lifetimes) · [Registry](#command-registration) · [Catalog](#app-catalog) · [Sessions](#sessions-and-snapshots) · [Actions](#actions) · [History](#ranking-history) · [Tests](#invariants-to-test) · [Later](#what-comes-later)
+[Boundaries](#data-boundaries) · [Identities](#identities) · [Ownership](#ownership-and-lifetimes) · [Registry](#command-registration) · [Catalog](#app-catalog) · [Sessions](#sessions-and-snapshots) · [Actions](#actions) · [History](#ranking-history) · [Tests](#invariants-to-test) · [Consumers](#consumer-requirements)
 
-This proposed model starts in [Phase 1a](ROADMAP.md#phase-1a-daily-driver-mvp) with App Launcher, Calculator, one `compact` Root Search view per opening and primary actions only. [Later phases](#what-comes-later) add static command discovery and explicit searches of plugin-owned indexes.
+The [current objective](ROADMAP.md#current-objective) uses App Launcher publications and explicit File Search queries. Root Search opens in `compact`. Dedicated file views support filtering, paging and lazy previews. Calculator examples illustrate the planned `Answer` variant.
 
 ## Data boundaries
 
@@ -14,14 +14,14 @@ This proposed model starts in [Phase 1a](ROADMAP.md#phase-1a-daily-driver-mvp) w
 
 | Boundary | What crosses it |
 |---|---|
-| [Linked plugins](PLUGINS.md#sdk-scope-by-phase), 1a | Command registrations, shared rows and declared actions. Plugins keep feature state, watchers and private indexes. |
-| [Internal services](PLUGINS.md#typed-host-operations), 1a | Scoped catalog publication and typed OS requests and results. Native locators, window handles and Rune objects stay with their adapters. |
-| [Local data](CONFIGURATION.md#settings-and-local-data), 1a | Validated startup settings and [ranking rows](#ranking-history). Sessions, indexes of published items and executable bindings stay in memory. |
-| [Control API](PROTOCOL.md#connection-and-initialization), 1b | Fixed methods with validated arguments and bounded results. External callers cannot supply a session, selection or binding. |
+| [Linked plugins](PLUGINS.md#sdk-consumers) | Command registrations, shared rows and declared actions. Plugins keep feature state, watchers and private indexes. |
+| [Internal services](PLUGINS.md#typed-host-operations) | Scoped catalog publication and typed OS requests and results. Native locators, window handles and Rune objects stay with their adapters. |
+| [Local data](CONFIGURATION.md#settings-and-local-data) | Validated startup settings and [ranking rows](#ranking-history). Sessions, indexes of published items and executable bindings stay in memory. |
+| [Control API](PROTOCOL.md#connection-and-initialization) (planned) | Fixed methods with validated arguments and bounded results. External callers cannot supply a session, selection or binding. |
 
 ### Relationships
 
-In Phase 1a, an `Item` is a [shared `Row` or an `Answer`](PLUGINS.md#view-model). Only rows enter the catalog. A session holds at most one current search attempt.
+An `Item` is a [shared `Row` or an `Answer`](PLUGINS.md#view-model). Only rows enter the catalog. A session holds at most one current search attempt.
 
 ```mermaid
 erDiagram
@@ -75,7 +75,7 @@ Grants can change independently. Recheck live policy even for cached results.
 | Linked App Launcher | Installations, watchers, running status and rescans | While enabled and authorized |
 | Core `Session` | Current request, snapshot, private bindings and one action slot | `open_session` until close or drop |
 | Core operation tracker | Accepted operations and late launch completions | Until settled and any completion observed, or quit |
-| History owner | Frecency map, epoch, pending writes | Resident app |
+| History owner | Frecency and affinity, epoch, pending writes | Resident app |
 | `dwight-ui` | Navigation, layout, draft, IME, caret, highlight, scroll and focus | [Defined by the palette](PALETTE.md) |
 
 Owners publish immutable snapshots (`Arc`). Old snapshots live until their last reader exits; retaining one confers no right to publish or execute. Hold no lock across an `await`, plugin call, scan or SQLite write.
@@ -84,12 +84,14 @@ Owners publish immutable snapshots (`Arc`). Old snapshots live until their last 
 
 One registry maps each `CommandId` to its owner, discovery fields, prefixes, actions, permissions and any source or handlers. Apply the [SDK registration rules](PLUGINS.md#root-search-strategies) before exposure. Declarations confer no grants.
 
-| Phase 1a command | Contribution | Primary action |
+| Linked command | Contribution | Primary action |
 |---|---|---|
 | `@builtin/app-launcher:open` | Published installation rows; no query handler needed | `launch` → internal `LaunchApp(app_id, version)` |
-| `@builtin/calculator:calculate` | Prefix selects a read-only query | `copy` → `Copy(text)` on a complete answer only |
+| `@builtin/file-search:search-files` | `fs ` or explicit view, scoped filename index | Open the bound result |
+| `@builtin/file-search:search-folders` | Explicit folder-only search | Open or browse the selected directory |
+| `@builtin/file-search:search-file-contents` | Explicit scoped content search | Open the bound match |
 
-Disable retires the registration. Stop producers, cancel reads, withdraw discovery entries and results, invalidate bindings and cancel uncommitted actions. Keep prefixes reserved even on denial. Reject retired publications and replies; track committed operations to completion. Exercise revocation through a test hook with startup-only settings in 1a, then through reload in 1b.
+Disable retires the registration. Stop producers, cancel reads, withdraw discovery entries and results, invalidate bindings and cancel uncommitted actions. Keep prefixes reserved even on denial. Reject retired publications and replies; track committed operations to completion. Exercise revocation through a test hook and configuration reload.
 
 ## App catalog
 
@@ -145,7 +147,7 @@ The core privately binds the action to the registration and exact payload: displ
 ### Dispatch
 
 1. **Accept.** Suppress repeats and reject overlap with `busy` before queueing. Require the current stamp and live binding, including continued presence in the source for published rows. Reject stale selections with `stale_view`.
-2. **Authorize.** Check declaration, caller scope, [support, grants and availability](ARCHITECTURE.md#operation-availability) before offering an action and again on use. The 1a allowlist permits App Launcher discovery and publication (`os:apps:read`), launch (`os:apps:launch`) and Calculator Copy (`clipboard:write`). Queries are read-only.
+2. **Authorize.** Check declaration, caller scope, [support, grants and availability](ARCHITECTURE.md#operation-availability) before offering an action and again on use. Check `os:apps:read` for discovery and publication, `os:apps:launch` for launch, and [target-specific grants](README.md#permissions) for file operations and Reveal. Queries are read-only.
 3. **Dispatch.** Serialize acceptance and authorization with invalidation. In that same step reserve the session slot and record the `OperationId`, binding, deadline and optional [history ticket](#learn-save-and-clear). Resolve required [confirmation](PROTOCOL.md#action-validation-and-errors) for the exact operation before dispatch. Send declared effects directly to the typed adapter. Only custom actions call `run`.
 4. **Settle.** Release the slot and deliver one result per accepted `OperationId` with its originating stamp. Report host errors directly. Dismiss once on clipboard acknowledgement or [OS launch submission](plugins/APP-LAUNCHER.md#launch-handoff) only if the UI still shows that request. A later edit suppresses dismissal without undoing completed work.
 
@@ -193,7 +195,7 @@ The answer to `= 32% of 540` binds `Copy("172.8")`. Press `Enter`, then type `0`
 
 ## Ranking history
 
-Phase 1a stores [frecency](SEARCH.md#learning-from-selections) only: one decaying number per item, with no list of past launches.
+Store [frecency](SEARCH.md#learning-from-selections) as one decaying number per item, with no list of past launches.
 
 ```text
 weight(now) = weight × 0.5 ^ (max(0, now − updated_at) / 14 days)
@@ -205,6 +207,8 @@ sort by       matcher score + bonus, descending; then ItemKey, ascending
 The 14-day half-life and both bonus constants are *proposed*. An unseen item gets zero, one launch just now adds 8, and the bonus is capped at 31. Add it in a widened integer type. Keep the score and tie-break key for [`dwight explain`](SEARCH.md#explaining-a-ranking).
 
 ### Schema
+
+The table below stores frecency. Store [affinity](SEARCH.md#learning-from-selections) separately by item, matched field ID and normalized prefix length. Clear both stores together.
 
 ```sql
 -- history.sqlite3
@@ -243,23 +247,23 @@ Use fake adapters, paused Tokio time and an injected wall clock. No test needs a
 | 5 | Timeouts are honest | Expire while queued: `timeout`, then release the adapter and see zero calls. Expire after commit: `outcome_unknown`, no replay. |
 | 6 | Late work stays in its session | Close after submission, reopen, then deliver success or failure. The new session receives nothing. |
 | 7 | Catalog publication is all or nothing | Install, move and delete during a scan. Fail a rescan, then retry. Readers see the old or the complete new snapshot. |
-| 8 | Copied text equals displayed text | Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) through answer, binding and fake clipboard. |
+| 8 | File access stays scoped | Search `fs readme`, revoke the root and deliver a delayed page and preview. No revoked names, counts, actions or contents appear. |
 | 9 | Learning happens once, after confirmed success | Deliver `Opened` once, after a clear and after `outcome_unknown`. Only the first changes a weight. |
 | 10 | Clear survives failure and restart | Clear with a launch and a write in flight, fail the first deletion, retry and reopen the file. No rows return. |
 | 11 | Ranking is reproducible | Repeat with the same catalog, history and time. Order matches, including ties. |
 | 12 | The core stays portable | On Linux CI, `cargo tree -p dwight-core` contains no Rune or `dwight-os`. Run core tests without a display server. |
 | 13 | Item keys include the owner | Publish identical item IDs from two commands. Match both without calling either plugin. Activate only the selected binding, then disable its owner. The other result survives. |
 | 14 | Replacement gets a fresh stamp | Replace an unfinished search for unchanged text. Deliver the original success and timeout. Neither changes the current result. |
-| 15 | Retired work stays retired | Disable during a scan, re-enable, then publish through the old handle. No old rows return. |
-| 16 | Prefix ownership survives disable or denial | Disable Calculator, then try assigning `= ` to another command. Reject the conflict. Submit `= 2+2` and `2+`: no handler runs and no catalog search starts. Repeat with Calculator denied. |
+| 16 | Prefix ownership survives disable or denial | Disable File Search and try assigning `fs ` to another command. Reject the conflict. Submit `fs abc`: no handler or catalog search runs. Repeat with access denied. |
+| 17 | Guidance cannot activate an earlier or future result | Edit `fs ab` to `fs a` and press Enter. The message has no binding. Type `b`; the new result requires a fresh press. |
 | 17 | Guidance cannot activate an earlier or future answer | Edit `2+3` to `2+` and press Enter. The message has no binding. Type `4`; the new answer requires a fresh press. |
 | 18 | Only redraws coalesce | Delay rendering across badge updates and two successive settlements. Observe each settlement once. A stale one cannot dismiss the palette. |
 
-## What comes later
+## Consumer requirements
 
-Add these with their first consumer. Do not reserve fields or variants for them in 1a.
+Add these with their first consumer. Do not reserve fields or variants for unused features.
 
-### Phase 1b: policy, activation and history
+### Policy, activation and history
 
 - **Caller scope.** Check declaration, grants, consent and limits before discovery, matching, dispatch and delivery, including caches. On reload retire affected work, results and bindings immediately.
 - **CLI.** Fixed control methods resolve their own targets and return data, never palette effects. CLI search may read history; no CLI operation trains it.
@@ -267,7 +271,7 @@ Add these with their first consumer. Do not reserve fields or variants for them 
 - **Affinity.** Key a second table by item, matched field ID and normalized prefix length. Invalidate on field change. Clear both stores together.
 - **[Explain](SEARCH.md#explaining-a-ranking).** Use the actual scoring pass without querying plugins. The catalog generation labels the permitted snapshot for diagnostics only. It grants no authority.
 
-### Phase 2: discovery and search contributions
+### Discovery and search contributions
 
 Index enabled command titles, aliases and keywords locally, including native manifest metadata without starting a child. Keep `CommandId` distinct from `ItemKey` even in history. Only eligible apps and non-sensitive static commands can train ranking. Never index query replies, previews or entered text.
 
@@ -279,11 +283,11 @@ Bind a selected command to its live registration. Open its dedicated view or col
 
 ### Further boundaries
 
-| Phase | Addition |
+| Consumer | Boundary |
 |---|---|
-| 2 | [Native plugins](PLUGINS.md#host-requirements) follow the same validation after trust approval. Require local approval for each third-party command and prefix before routing private text. |
-| 3 | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns its private index, watchers, ranking and paging. Keep a bounded page and scoped cursor. Bind each preview attempt to the selection and source version. Retire affected reads, bindings, previews and cursors on invalidation. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
-| 4 | [MCP](MCP.md#default-access) neither reads nor trains ranking history. Restrict default app matching and output to names and IDs. Enforce peer and headless consent checks for protected data. |
-| 5 | Restrict `PublishCatalog` for Snippets and Quicklinks to desktop-only, opted-in IDs, titles and keywords. Enforce this in the host and withdraw on opt-out. Keep bodies, templates and [GIF media handles](plugins/GIF-PICKER.md#media-and-session-contract) private. |
+| Native hosting | [Native plugins](PLUGINS.md#host-requirements) follow the same validation after trust approval. Require local approval for each third-party command and prefix before routing private text. |
+| Files | [File Search](plugins/FILE-SEARCH.md#persistent-filename-index) owns its private index, watchers, ranking and paging. Keep a bounded page and scoped cursor. Bind each preview attempt to the selection and source version. Retire affected reads, bindings, previews and cursors on invalidation. [File Manager](plugins/FILE-MANAGER.md#review-and-apply-changes) binds a reviewed plan and uses one permit per entry. |
+| External clients | [MCP](MCP.md#default-access) neither reads nor trains ranking history. Restrict default app matching and output to names and IDs. Enforce peer and headless consent checks for protected data. |
+| Desktop utilities | Restrict `PublishCatalog` for Snippets and Quicklinks to desktop-only, opted-in IDs, titles and keywords. Enforce this in the host and withdraw on opt-out. Keep bodies, templates and [GIF media handles](plugins/GIF-PICKER.md#media-and-session-contract) private. |
 
 Add patches, preview chunks or ordered text deltas only when measured copy costs, media size or streaming require them.

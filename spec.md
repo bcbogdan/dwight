@@ -28,7 +28,7 @@ The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps 
 
 [Opening](docs/ARCHITECTURE.md#opening-the-palette) calls `open_session` synchronously over ready memory. The Rust `Session` accepts `query` immediately. `activate` identifies the displayed selection; the core retains its immutable binding privately.
 
-The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) supports CLI arithmetic and native reopen. Phase 1b adds fixed, validated control methods. [Qualify OS grants](docs/ROADMAP.md#macos-launch-matrix) per integration.
+The [current desktop scope](docs/ROADMAP.md#current-objective) uses native reopen. The planned CLI and MCP adapter require fixed, validated control methods for resident operations. [Qualify OS grants](docs/ROADMAP.md#macos-launch-matrix) per integration.
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
 - [Core data model](docs/CORE-DATA-MODEL.md): [committing the exact selection once](docs/CORE-DATA-MODEL.md#commit-exactly-once).
@@ -69,7 +69,7 @@ The primary adapter is `dwight-mcp`. Package it with the CLI as `dwight mcp` onl
 
 ### 4.1 Invocation, Navigation & Keybindings
 
-[Set up the global shortcut](docs/PALETTE.md#opening-the-palette) and [navigate the palette](docs/PALETTE.md#keyboard-shortcuts). `Ctrl+K` moves up and `Ctrl+J` moves down. From Phase 1b, `Mod+.` opens the Action Panel.
+[Set up the global shortcut](docs/PALETTE.md#opening-the-palette) and [navigate the palette](docs/PALETTE.md#keyboard-shortcuts). `Ctrl+K` moves up and `Ctrl+J` moves down. `Mod+.` opens the Action Panel.
 
 - <a name="vim-navigation"></a>[Vim navigation](docs/PALETTE.md#vim-navigation)
 - <a name="fast-typing-and-activation"></a>[Fast typing and activation](docs/PALETTE.md#fast-typing-and-activation)
@@ -182,18 +182,6 @@ Target a warm, input-ready palette at P95 under 35 ms at 60 Hz and 25 ms at 120 
 
 [Latency targets](docs/PERFORMANCE.md#latency-and-resource-targets) · [Plugin budgets](docs/PERFORMANCE.md#plugin-budgets) · [Benchmark protocol](docs/PERFORMANCE.md#benchmark-protocol) · [Acceptance tests](docs/PERFORMANCE.md#acceptance-tests) · [Platform qualification](docs/PERFORMANCE.md#platform-qualification)
 
-## 9. Phased Implementation Roadmap
+## 9. Implementation focus
 
-The [roadmap](docs/ROADMAP.md) defines exit criteria for each phase. The linked planning PRs predate the desktop-only additions.
-
-### [Phase 0 — Rune and platform feasibility](docs/ROADMAP.md#phase-0-rune-and-platform-feasibility)
-
-### [Phase 1 — First usable launcher](docs/ROADMAP.md#phase-1-first-usable-launcher)
-
-### [Phase 2 — Native plugin hosting and SDK validation](docs/ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation)
-
-### [Phase 3 — File navigation and previews](docs/ROADMAP.md#phase-3-file-navigation-and-previews)
-
-### [Phase 4 — MCP and system integrations](docs/ROADMAP.md#phase-4-mcp-and-system-integrations)
-
-### [Phase 5 — Utilities and platform expansion](docs/ROADMAP.md#phase-5-utilities-and-platform-expansion)
+The [current objective](docs/ROADMAP.md#current-objective) covers the [UI](docs/implementation/ui-tasks.md), [core logic](docs/implementation/engine-tasks.md#core), [App Launcher](docs/implementation/engine-tasks.md#app-launcher) and [File Search](docs/implementation/engine-tasks.md#file-search). Each task names its prerequisites and acceptance checks. The remaining feature specifications describe future options.

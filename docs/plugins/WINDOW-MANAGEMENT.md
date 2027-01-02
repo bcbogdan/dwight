@@ -12,7 +12,7 @@ One invocation operates on the window active **before Dwight took focus**. Two w
 - **`dwight-core`** owns the interactive session, permitted commands, ranked rows and action bindings. It dispatches approved operations directly to the [local desktop adapter](../ARCHITECTURE.md#os-ownership).
 - **`plugins/window-management`** is a linked plugin that supplies placement choices, computes proposed bounds and keeps restore points. Its [injected window services](../PLUGINS.md#typed-host-operations) run under the request's effective grants, available operations, deadline and cancellation token.
 
-This is a [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) **desktop-only** feature. Exclude commands, targets, titles, display details and results from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, previews, resources and invocation. Opening the palette with `dwight ui open` does not give the caller a placement action.
+This is a **desktop-only** feature. Exclude commands, targets, titles, display details and results from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, previews, resources and invocation. Opening the palette with `dwight ui open` does not give the caller a placement action.
 
 ## Find the window and choose a placement
 

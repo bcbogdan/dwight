@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="664" viewBox="0 0 960 664"
      role="img" aria-labelledby="title description" text-anchor="middle">
   <title id="title">Dwight: resident desktop app and external clients</title>
-  <desc id="description">The Rune palette owns navigation and layout. It calls a Rust Session inside dwight-ui. The core searches one local catalog, keeps bindings private and authorizes effects before calling adapters. The CLI evaluates pure calculations locally. Scoped control methods serve the CLI from Phase 1b and MCP from Phase 4. Linked plugins and supervised native executables share a Rust SDK.</desc>
+  <desc id="description">The Rune palette owns navigation and layout. It calls a Rust Session inside dwight-ui. The core searches one local catalog, keeps bindings private and authorizes effects before calling adapters. The CLI evaluates pure calculations locally. Scoped control methods serve the CLI and MCP. Linked plugins and supervised native executables share a Rust SDK.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
     .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
@@ -34,7 +34,7 @@
   <rect x="57" y="215" width="238" height="42" rx="21" fill="#082923" stroke="#34d399"/>
   <text x="176" y="242" style="fill:#6ee7b7" font-weight="700">Local Rust session</text>
   <rect x="360" y="215" width="544" height="42" rx="21" fill="#142137" stroke="#445a76"/>
-  <text x="632" y="242" style="fill:#e2e8f0"><tspan font-weight="700">Control socket</tspan>  ·  Fixed, scoped methods from Phase 1b</text>
+  <text x="632" y="242" style="fill:#e2e8f0"><tspan font-weight="700">Control socket</tspan>  ·  Fixed, scoped methods</text>
 
   <g class="client" stroke-width="1.5">
     <rect x="32" y="32" width="288" height="132" rx="12" style="fill:#082923;stroke:#34d399"/>
@@ -63,7 +63,7 @@
   </g>
   <text x="176" y="105" class="code">dwight-ui</text>
   <text x="480" y="105" class="code">dwight</text>
-  <text x="784" y="105" class="code">Phase 4</text>
+  <text x="784" y="105" class="code">stdio</text>
   <text x="176" y="137">Rune, navigation and layout</text>
   <text x="480" y="137">Pure calculations run here</text>
   <text x="784" y="137">Approved tools for agents</text>
@@ -107,9 +107,9 @@
   <text class="title" x="499" y="556">Custom plugins</text>
   <text class="title" x="803" y="556">OS adapters</text>
   <text x="176" y="585" style="fill:#c4b5fd">In-process Rust modules</text>
-  <text x="480" y="585" style="fill:#c4b5fd">Supervised from Phase 2</text>
+  <text x="480" y="585" style="fill:#c4b5fd">Supervised processes</text>
   <text x="784" y="585" class="code" style="fill:#fcd38b">dwight-os</text>
-  <text x="176" y="611">App Launcher, Calculator</text>
+  <text x="176" y="611">App Launcher, File Search</text>
   <text x="480" y="611">Rust SDK over stdio</text>
   <text x="784" y="611">Apps, files and system controls</text>
 </svg>

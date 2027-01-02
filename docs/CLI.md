@@ -4,11 +4,11 @@
 
 Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running. Quitting the [resident app](ARCHITECTURE.md#startup-and-recovery) stops its control socket, workers and live index.
 
-**Delivery:** Phase 1a ships pure `dwight calc` and argument-free `dwight ui open` using native activation. Phase 1b adds the control socket, `search`, `explain`, app launch via `run` and cached rates. Additional commands and targeted views arrive with their [roadmap phases](ROADMAP.md).
+**Scope:** The CLI is outside the [current objective](ROADMAP.md#current-objective). Pure `dwight calc` and argument-free `dwight ui open` use the shared evaluator and native activation respectively. `search`, `explain`, app launch via `run` and cached rates require the control socket.
 
 | Request | Execution |
 |---|---|
-| `dwight calc "32% of 540"` | Call the [shared evaluator](plugins/CALCULATOR.md#phase-1a-arithmetic) directly, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |
+| `dwight calc "32% of 540"` | Call the [shared evaluator](plugins/CALCULATOR.md#arithmetic) directly, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |
 | Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). An absent resident returns `service_unavailable`; missing cached rates return `rates_unavailable`. Never start a second indexer or silently search an empty catalog. |
 | `dwight ui open` | Explicitly launch or signal the single desktop instance. Without an eligible graphical session return `ui_unavailable`. |
 

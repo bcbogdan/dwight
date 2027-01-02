@@ -9,7 +9,7 @@ In your next reply, find `follow`, enter `Sam`, check the preview and press `Ent
 
 A **definition** is a name, plain-text body and optional unique keyword. A **use** is one expansion of that definition. Editing the definition changes future replies. Filling in a field changes only the current reply. A keyword helps you find a snippet in Dwight; typing it in another app never triggers expansion.
 
-This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) feature initially requires the desktop client.
+This feature initially requires the desktop client.
 
 | Owner | Responsibility |
 |---|---|
@@ -42,7 +42,7 @@ Open **Snippets** on the desktop. Offer **Create** as a view-level action so it 
 
 1. **Search by name or keyword.** Enter Snippets locally. Each committed edit calls `Session::query` with the full search text. The plugin returns ordered `Rows` keyed by definition. Never match body text.
 2. **Optionally make a snippet findable from [Root Search](../SEARCH.md#root-search).** At startup and after saves, replace the plugin's contribution via `PublishCatalog`. The host accepts only opted-in IDs, titles and keywords for desktop matching. Selecting a match explicitly opens the snippet. Never include a body, field or expanded preview in the root result. Opt-out immediately withdraws the match and its bindings while keeping the definition in Snippets.
-3. **Select the definition.** Open a [breadcrumb and labeled fields](../../design/dwight-ui-design.md#62-later-phases) with a live preview. A fixed body goes straight to the finished preview. For `Hi {name}. Is {name} correct?`, show one `name` field. Substituting `Sam` updates both occurrences.
+3. **Select the definition.** Open a [breadcrumb and labeled fields](../../design/dwight-ui-design.md#62-feature-states) with a live preview. A fixed body goes straight to the finished preview. For `Hi {name}. Is {name} correct?`, show one `name` field. Substituting `Sam` updates both occurrences.
 4. **Type the values.** Edit locally, including literal `hjkl` under every Vim setting. The IME gets first use of `Enter` and `Escape`. Show errors directly below the relevant control. Field edits never issue search queries, update ranking or touch the clipboard.
 5. **Review or cancel.** Expand plain text only. Never evaluate code or treat input as another template. After composition, `Escape` cancels the prompt and restores previous focus and selection where possible. Drop the values and expanded preview on cancellation, completion or dismissal. Reopening starts with empty fields.
 

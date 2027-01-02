@@ -10,7 +10,7 @@ Press `Enter` to copy the whole number again. Pin it if you’ll need it later i
 
 Keep up to **100 plain-text entries per graphical session**, including pins, capped at **256 KiB per entry** and **4 MiB total** in UTF-8. Closing the palette releases the search and preview. Capture can continue while the palette is hidden. Pinning protects an entry from eviction until you unpin it; all pins expire with the buffer.
 
-This is a [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) desktop feature. The proposed division of work is:
+This is a desktop feature. The proposed division of work is:
 
 | Owner | Responsibility |
 |---|---|

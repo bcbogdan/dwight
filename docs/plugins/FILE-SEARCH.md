@@ -13,7 +13,7 @@ Think of the filename index as a directory of possible matches. Reading a file, 
 - **`dwight-os`** supplies scoped filesystem access, change notifications and optional OS index adapters. Share [directory, selection, preview and mutation services](FILE-MANAGER.md#shared-file-services) with File Manager. Neither plugin needs direct access to the other's state.
 - **`dwight-ui`** owns draft text, focus, selection, layout, scrolling and rendering. It calls the [Rust session](../PROTOCOL.md#session-state-and-streaming) directly. Local adapters handle approved clipboard writes and desktop dialogs.
 
-File Search is planned for [Phase 3](../ROADMAP.md#phase-3-file-navigation-and-previews). It will be the first consumer of the shared file services. File clipboard formats and the Quick Rename input control still need qualification.
+[File Search tasks](../implementation/engine-tasks.md#file-search) cover the shared file services and plugin-owned index. File clipboard formats and the Quick Rename input control still need qualification.
 
 ## Command registration
 
@@ -126,7 +126,7 @@ OS indexes can omit fuzzy matches or lag behind the filesystem. Deduplicate veri
 For roots covered by Dwight's OS consent, require mutually verified peers and [headless consent](../CONFIGURATION.md#headless-consent) for `protected_files` before exposing even cached filenames, counts or previews. A root grant alone cannot authorize this access.
 
 - **[CLI](../CLI.md#planned-commands):** `dwight files "LayoutEngine" --dir ~/projects --content --limit 20 --json` requests a scoped read. Omit `--content` for names. Index queries require the resident app, even when the terminal has no display. Return validated data on stdout or diagnostics on stderr with nonzero status. `dwight ui open --plugin @builtin/file-search --layout miller --arg ~/projects` explicitly requests a desktop view.
-- **[MCP](../MCP.md#default-access), Phase 4:** `dwight_file_search` and `dwight_file_preview` are off by default. Require separate grants and [explicit roots](../CONFIGURATION.md#granting-file-search-to-mcp); content search requires both. Apply scope to counts, paths, preview bodies and follow-up actions. `dwight_search` never queries a file backend, even with those grants. Keep queries, paths and preview bodies out of default logs.
+- **[MCP](../MCP.md#default-access):** `dwight_file_search` and `dwight_file_preview` are off by default. Require separate grants and [explicit roots](../CONFIGURATION.md#granting-file-search-to-mcp); content search requires both. Apply scope to counts, paths, preview bodies and follow-up actions. `dwight_search` never queries a file backend, even with those grants. Keep queries, paths and preview bodies out of default logs.
 - **Control API:** Keep the three palette commands interactive. Add fixed read-only resident methods for file search and preview as needed. Require explicit MCP exposure for each. Never simulate a selection or expose the palette's private preview references.
 
 Proposed inputs and outputs for those reads:

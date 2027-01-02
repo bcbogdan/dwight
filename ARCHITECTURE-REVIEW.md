@@ -28,7 +28,7 @@ Use a plugin-defined `run` only for actual plugin work, such as applying a revie
 Both reviews prefer inline work if safe. The [current benchmark](docs/PERFORMANCE.md#benchmark-protocol) starts with workers and excludes inline Calculator work. Extend it with two independent comparisons:
 
 - Run synchronous `nucleo-matcher` inline and on a bounded worker with identical filtering, scoring, history and tie-breaking over 500 rows. Higher-level `nucleo` includes scheduling; measure that separately to isolate queueing.
-- Compare only the shared, pure [bounded arithmetic evaluator](docs/plugins/CALCULATOR.md#phase-1a-arithmetic) inline versus on a worker. Include guidance, complete answers and worst-case valid and rejected expressions. Keep arbitrary plugin handlers, slow queries, I/O and decoding asynchronous.
+- Compare only the shared, pure [bounded arithmetic evaluator](docs/plugins/CALCULATOR.md#arithmetic) inline versus on a worker. Include guidance, complete answers and worst-case valid and rejected expressions. Keep arbitrary plugin handlers, slow queries, I/O and decoding asynchronous.
 
 On a real Mac at 60 and 120 Hz, replay `term` then Enter at 0/5/10/25 ms with pending activation off, idle and during refresh. Include long Unicode fields, broad matches and larger catalogs. Follow the warm-up and sampling protocol. Record input delay, missed frames, repeat presses, wrong launches and end-to-end presentation.
 
@@ -38,7 +38,7 @@ Prefer inline per workload only if it improves responsiveness without delaying i
 
 Make [opening](docs/ARCHITECTURE.md#opening-the-palette) synchronous and limited to constructing a concrete Rust session over ready memory. Navigate immediately to local state; load data asynchronously. Keep IME, caret and focus responsive even if a source stalls. This removes the need for [remote-style session messages](docs/PROTOCOL.md#session-state-and-streaming), draft replay and [navigation buffering](docs/PROTOCOL.md#action-effects-and-navigation).
 
-Publish whole immutable snapshots with bindings in one step. Include cosmetic badges without a separate channel or binding change. Coalesce redraws only; deliver every action settlement. Introduce patches, preview chunks or text deltas when measured copy cost, media size or streaming requires them. Keep 1a’s fresh press for early Enter. Revisit [pending Enter](docs/PALETTE.md#fast-typing-and-activation) and `local_complete` only if repeated presses remain a measured problem; deferral changes the 1b plan.
+Publish whole immutable snapshots with bindings in one step. Include cosmetic badges without a separate channel or binding change. Coalesce redraws only; deliver every action settlement. Introduce patches, preview chunks or text deltas when measured copy cost, media size or streaming requires them. Keep the fresh press for early Enter. Revisit [pending Enter](docs/PALETTE.md#fast-typing-and-activation) and `local_complete` only if repeated presses remain a measured problem.
 
 ### 4. Simplify identity without changing what Enter means
 
@@ -78,14 +78,10 @@ Keep feature state, watchers and indexes in plugins. Inject narrow [typed OS ser
 |---|---|
 | [Changed bindings are invalidated](docs/CORE-DATA-MODEL.md#running-a-query), but the [launch example](docs/CORE-DATA-MODEL.md#example-launch-during-a-refresh) gives the replacement a new generation. | Invalidate immediately. Keep the replacement unselectable until a fresh search; never transfer the pin. |
 | [Desktop metadata](docs/SEARCH.md#how-the-core-index-works) duplicates catalog publication. | Fold `PublishMetadata` into `PublishCatalog` with host-enforced desktop-only visibility, opted-in IDs, titles and keywords only, and immediate withdrawal on opt-out. |
-| [View commands require `query`](docs/PLUGINS.md#commands-views-and-host-operations), yet [App Launcher](docs/plugins/APP-LAUNCHER.md#catalog-publication) only publishes in 1a. | Require a query handler only for an actual query route or dedicated view. |
-| [Startup-only configuration](docs/CONFIGURATION.md#example-configuration) leaves [live disable tests](docs/plugins/APP-LAUNCHER.md#acceptance-cases) without a clear 1a entry point. | Exercise revocation through a test hook in 1a; specify a user-facing path with 1b reload. |
+| [View commands require `query`](docs/PLUGINS.md#commands-views-and-host-operations), yet [App Launcher](docs/plugins/APP-LAUNCHER.md#catalog-publication) only publishes rows. | Require a query handler only for an actual query route or dedicated view. |
+| [Startup-only configuration](docs/CONFIGURATION.md#example-configuration) leaves [live disable tests](docs/plugins/APP-LAUNCHER.md#acceptance-cases) without a clear entry point. | Exercise revocation through a test hook and through configuration reload. |
 | Routing rules recur in the [spec](spec.md#51-root-search--app-launcher), [architecture](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) and SDK. | Make [Search](docs/SEARCH.md#routing-a-query) canonical; link from summaries and keep registration constraints in the SDK. |
 
-## Suggested staging
+## Implementation references
 
-- **[0](docs/ROADMAP.md#phase-0-rune-and-platform-feasibility):** Validate signed Mac launch, focus, exact installation and Copy. Compare input paths and record failures.
-- **[1a](docs/ROADMAP.md#phase-1a-daily-driver-mvp):** Two linked plugins, compact snapshots, declarative actions, SQLite history, pure CLI calculation and native reopen. Exercise [invalidation and commit races](docs/CORE-DATA-MODEL.md#invariants-to-test).
-- **[1b](docs/ROADMAP.md#phase-1b-expanded-launcher--diagnostics):** Qualify peers, add scoped CLI search, explain and launch, reload and secondary actions. Review rapid Enter evidence.
-- **[2](docs/ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation):** Validate supervised plugins, static discovery, prefix approval and linked/native Hello parity for supported operations.
-- **[3+](docs/ROADMAP.md#phase-3-file-navigation-and-previews):** Let files and previews drive hierarchy and paging, MCP drive external authorization, and utilities drive streaming. Reassess deferred SDK features against real consumers before stabilization.
+Use the [current objective](docs/ROADMAP.md#current-objective) for scope. Verify [signed Mac behavior](docs/ROADMAP.md#macos-launch-matrix), [invalidation and commit races](docs/CORE-DATA-MODEL.md#invariants-to-test) and [scheduling](docs/PERFORMANCE.md#scheduling-decisions) with the relevant consumer.
