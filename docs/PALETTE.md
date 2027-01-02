@@ -12,7 +12,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 - **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks during platform qualification. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
 - **Headless Verification Mode:** Drive scripted input against the embedded core with real or test adapters, inspect the Rune element tree, and compare PNGs under fixed rendering conditions. Test OS shortcuts, accessibility and focus separately on real desktops.
-- **Rendering and input:** Render each [whole snapshot](PLUGINS.md#view-model) as ordered `Rows`, one `Answer` or a non-actionable `Message`. Published and queried items share `Row`. Badges travel with the snapshot. Coalesce redraws only; deliver every action settlement. Only `dwight-ui` depends on Rune.
+- **Rendering and input:** On wake read the latest [whole snapshot](PLUGINS.md#view-model) for the current request. Render `Loading`, `Partial`, `Complete` or `Failed` alongside `Rows`, `Answer` or an inert `Message`. Give recovery controls their own focus and handles. Drain action settlements separately, including after dismissal. Only `dwight-ui` depends on Rune.
 
 ## Opening the palette
 
@@ -69,13 +69,13 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 
 ### Fast typing and activation
 
-**Press `Enter` on a displayed, current selection.** An early press does nothing. Press again when the result appears. Review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
+**Press `Enter` on a displayed, current selection.** The UI must have adopted the selection and shown it in a frame. A queued snapshot alone cannot change what the key activates. An early press does nothing. Press again when the result appears. Review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
 
 ![Type term and press Enter before results arrive: nothing launches. When Terminal is highlighted, press Enter again to request launch.](images/pending-enter.svg)
 
-1. **Edit.** Clear the selection and disable stale rows immediately. [Route each committed edit once](SEARCH.md#routing-a-query) through `query`. Delay dimming, rail removal and “Updating…” by ~50–100 ms to avoid flicker at 60–120 Hz.
-2. **Display.** Highlight the first result or answer for the [current request](CORE-DATA-MODEL.md#running-a-query). Keep order stable. Cosmetic updates preserve selection. Withdrawal or replacement clears it, even if identical values return. Never substitute a neighbor.
-3. **Activate.** On keydown call `activate` by identity. The core privately binds [declared effects](PROTOCOL.md#action-validation-and-errors) such as `Copy(text)` and scoped `Open(target)`; reserve `run` for plugin work. Ignore repeats and suppress further mutations until settlement. Keep cancellation available.
+1. **Edit.** Clear the selection and disable stale rows immediately. [Route each committed edit once](SEARCH.md#routing-a-query). Delay dimming and “Updating…” by ~50–100 ms to avoid flicker. Show filename listing progress by 50 ms.
+2. **Display.** Initially highlight the first current result or answer. Completed catalog order stays fixed. Initial indexing and [file discovery](plugins/FILE-SEARCH.md#macos-picker) may update rows automatically. Call `hold(sequence)` on the first user selection, scroll, page request, Actions or Quick Preview. Keep the displayed order and selection on cosmetic updates and page append. Withdrawal or replacement of a selected binding clears it, even if identical values return. Never substitute a neighbor.
+3. **Activate.** On keydown pass only the displayed action's `SelectionHandle` to `activate`. If the selection has changed since that frame, require a fresh press. Never switch to a newer unseen row. The core privately binds [declared effects](PROTOCOL.md#action-validation-and-errors). Ignore repeats and suppress further mutations until settlement. Keep cancellation available.
 4. **Settle.** Under the core’s [commit rules](CORE-DATA-MODEL.md#commit-exactly-once), edits, dismissal, binding replacement and revocation cancel uncommitted actions. If the originating request is still current, dismiss after clipboard acknowledgement for Calculator’s Copy or OS launch submission for App Launcher. Never replay an uncertain action.
 
 ## Focus, recovery and accessibility
@@ -85,14 +85,14 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Temporarily hide the overlay during focus handoff without ending the session. Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. Dismiss on success. On definite failure, restore the same view and offer authorized Copy only if the session is current and the user has not switched apps or dismissed it. If delivery is uncertain, report `outcome_unknown`. Never paste elsewhere or retry automatically.
 - **Updates:** Remove revoked data immediately. In dedicated views, preserve selection, scroll anchor and caret across snapshots. If a highlighted item disappears, close its preview and follow that view’s selection rules.
-- **Feedback:** Distinguish loading, no matches, a failed search and permission denial. A [plugin failure](PLUGINS.md#host-requirements) stays on the chosen command. Offer Retry for failed reads and a settings link for missing permissions. While retrying, keep the draft editable and stale rows disabled. Never present an error as an empty result.
+- **Feedback:** Distinguish loading, partial results, no matches, a failed search and permission denial. Offer Retry for failed reads and settings for missing permissions. Keep the draft editable. Report late failures and uncertain committed outcomes in the menu bar without sensitive details, reopening or stealing focus.
 - **Accessibility:** Expose names, roles, selection, focus and control values through platform accessibility APIs. Announce result counts and errors without moving focus. Provide visible focus that is distinct from the [result highlight](../design/dwight-ui-design.md#41-highlight-and-focus), complete keyboard traversal, scalable text, high contrast and non-color status cues. Honor reduced motion by skipping spring transitions and animated scrolling.
 
 ## Layouts
 
 Choose [compact](#compact) for quick answers, [list](#list) for structured rows, [preview](#preview) for detail alongside results, [Miller](#miller) for folders or [grid](#grid) for visual pickers.
 
-All layouts share a top input and breadcrumb header and a bottom action and status footer. Rune's analytic springs animate window dimensions while keeping the top search bar vertically anchored.
+All layouts share a top input and breadcrumb header and a bottom action and status footer. Keep the search bar anchored. Apply result-driven height changes immediately; reserve window animation for explicit layout switches.
 
 ### Responsive sizing
 
@@ -182,7 +182,7 @@ This two-pane layout takes inspiration from Telescope. Search results appear on 
 │                                    │  ─────────────────────────────────────────────  │
 │                                    │  4.2 KB · Modified 12m ago · UTF-8              │
 ├────────────────────────────────────┴─────────────────────────────────────────────────┤
-│ ↵ Open   ⇧↵ Reveal in Finder   ⌘L Miller                                Actions [⌘.] │
+│ ↵ Open   ⇧↵ Reveal in Finder   ⌘L List                                  Actions [⌘.] │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -231,6 +231,6 @@ Responsive multi-column tile grid with 2D keyboard navigation and a footer metad
 
 `dwight-ui` owns layout, focus, selection and scrolling. A command may suggest supported layouts. A layout change never grants access to more data.
 
-1. **Enter a view.** Choose among layouts the client can render for the data, respecting any supported set. Use an explicit request (`--layout`), command override, saved command preference, plugin override, command hint or first supported layout, in that order. Skip unavailable defaults. Reject unsupported explicit requests or an empty intersection with `unsupported_layout`.
-2. **Switch locally.** `Mod+L` changes presentation while preserving text, caret, focus and selected key where possible. Changing list density or rearranging existing rows needs no [query](PLUGINS.md#commands-views-and-host-operations). Ask only for missing data, such as a selected file’s preview or hierarchy and parent entries for Miller. An empty parent means hierarchy root.
-3. **Navigate.** Opening a folder enters its validated local view immediately. Load contents asynchronously and apply edits directly to the new view. Preserve layout across edits and restore it on pop. Cycling is temporary; “Save as default” writes a [local per-command preference](CONFIGURATION.md#settings-and-local-data) below an explicit `config.toml` command override.
+1. **Enter a view.** Use an explicit request, then the configured or locally saved view preference, then the first supported layout in the command's preferred order. Skip unavailable defaults. Reject unsupported explicit requests or an empty intersection with `unsupported_layout`. When `config.toml` controls the preference, show that source and disable “Save as default”.
+2. **Switch locally.** `Mod+L` changes presentation only. Preserve text, caret, focus, row keys and selection. Issue no query and acquire no grants. A visible preview may use its own authorized read. Cycling is temporary unless saved.
+3. **Navigate.** File hits in `fs ` stay compact with parent paths and `Space` for Quick Preview. Miller is available only in hierarchical views. Enter a folder explicitly with `→` or Actions, validate `fs:read`, then load the parent and current directory asynchronously. Accept edits immediately. On Back restore the prior view and picker with fresh bindings.

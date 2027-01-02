@@ -31,6 +31,7 @@ Compare both paths against the expected values above. Two identical replies can 
 
 - Reject an expired preview token or stale item with `stale_view`. Reject undeclared actions before dispatch.
 - Cancel a slow query while its handler is active. Check that the reader signals cancellation promptly, no late result appears and the next request can complete. Compare typed errors and cancellation on both paths.
+- Stall a native preview, then type another character. Measure cancellation and queue time against the next query's deadline. Qualify the single request slot only if search remains responsive.
 - An unknown method (`-32601`) or invalid parameters (`-32602`) leave the process able to answer the next properly framed call. Notifications receive no reply.
 - A truncated request or a length above 8 MiB ends the process with an error. Start a fresh process for subsequent calls.
 

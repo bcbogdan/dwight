@@ -27,7 +27,7 @@ The [current objective](ROADMAP.md#current-objective) includes app rows and all 
 
 `@core/root-search` uses one [command registry](CORE-DATA-MODEL.md#command-registration) and one in-memory catalog. The registry reserves prefixes. The catalog indexes enabled commands and their permitted items by stable ID:
 
-- **Static discovery:** Index titles, aliases and keywords from manifests without starting native plugins. [File Manager](plugins/FILE-MANAGER.md), [GIF Picker](plugins/GIF-PICKER.md) and [File Search](plugins/FILE-SEARCH.md) contribute only command metadata.
+- **Static discovery:** Index titles, aliases and keywords of commands with a usable destination without starting native plugins. A publisher alone contributes no command row. [File Manager](plugins/FILE-MANAGER.md), [GIF Picker](plugins/GIF-PICKER.md) and [File Search](plugins/FILE-SEARCH.md) contribute only command metadata.
 - **Published items:** Approved linked sources [replace their own rows atomically](CORE-DATA-MODEL.md#app-catalog) via [`PublishCatalog`](PLUGINS.md#typed-host-operations), independently of typing. App Launcher publishes installations. Never index `query` replies, previews or submitted text.
 - **Desktop metadata:** For Snippets and Quicklinks the host restricts the same operation to opted-in IDs, titles and keywords, visible only on desktop. Replace at startup and after saved changes. Withdraw immediately on opt-out or disable. Exclude templates, bodies and field values.
 
@@ -47,11 +47,13 @@ A reserved prefix stays exclusive on disable, denial, incomplete input, failure,
 
 Before dispatch, check the live registration, grants, availability and `min_chars` on the routed argument in grapheme clusters. Third-party routes require separate local approval per command and prefix. Call only the selected read-only `query` with the argument, limit and remaining budget. Host defaults are two graphemes, ten rows and 50 ms including queueing, subject to caps.
 
-Cancel obsolete reads. Give [each attempt](CORE-DATA-MODEL.md#running-a-query) a fresh `RequestStamp`, including replacements for unchanged text within the original deadline. Validate registration, source snapshots and policy independently before publication. Defer catalog additions and reordering until the next edit or explicit refresh. Immediately withdraw revoked data and invalidate changed bindings. A replacement becomes selectable only after a fresh search.
+Cancel obsolete reads. Give [each attempt](CORE-DATA-MODEL.md#running-a-query) a fresh `RequestStamp`, including explicit retries. A name query uses 50 ms for initial feedback and may publish newer snapshots under the same stamp while [discovery continues](plugins/FILE-SEARCH.md#macos-picker). Explicit content search has its [own limits](plugins/FILE-SEARCH.md#macos-content-search).
+
+Finish catalog matching on the captured snapshot. Check live registration, policy and continuous binding validity at publication. Drop withdrawn entries even if restored. Complete initial indexing under the same stamp unless the user has interacted. For subsequent refreshes defer additions and reordering until the next edit or Update results. Running badges update separately without restarting a match.
 
 ### Ranking and fallback actions
 
-Score catalog titles, aliases and keywords locally with [eligible ranking history](#learning-from-selections). Break ties by canonical command and item ID. Preserve a command’s row order without re-filtering, or show its answer or non-actionable message directly.
+Rank explicit alias matches first. Within each class order by matcher score plus [frecency](#learning-from-selections) descending, then canonical stable key ascending. Preserve a command’s row order without re-filtering, or show its answer or non-actionable message directly.
 
 When the catalog has no strong match, the core may offer a local **Search Files for “abc”** row. Only explicit activation supplies `abc` to File Search.
 
@@ -63,17 +65,17 @@ For larger catalogs, score candidates once, keep the best page and check cancell
 
 ### Learning from selections
 
-For example, someone who regularly chooses Terminal for `ter` may prefer it over another matching app. Track two independent signals: **frecency** combines frequency and recency across queries; **query affinity** reflects which result the user chooses for a particular prefix. Both decay over time. An explicit alias match takes precedence over learned preferences.
+**Frecency** combines frequency and recency across queries. For example, repeatedly opening Terminal can raise it among other matches for `ter`. Older selections count less. Defer query-specific learning until the simpler ranking has been evaluated.
 
 Learn at most once per eligible, explicit desktop selection. For installed apps, wait for confirmed `Opened`. When non-sensitive static commands become eligible, require equivalent confirmation that the command opened. Submission alone never trains the ranker.
 
-Store affinity as the matched field ID and normalized prefix length per item. Forget it on field change. Skip unrepresentable fuzzy input. Never retain raw queries, paths, arguments or private content. Rank in memory and persist to SQLite off the input path.
+Never retain raw queries, paths, arguments or private content. Rank in memory and persist to SQLite off the input path.
 
-The local CLI receives personalized results for permitted entries but never trains. MCP neither reads nor trains. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes both signals from ranking. Disabling or clearing history [invalidates pending learning](CORE-DATA-MODEL.md#learn-save-and-clear) via `HistoryEpoch`. Clearing also erases persisted data and prevents queued writes from restoring it.
+The local CLI receives personalized results for permitted entries but never trains. MCP neither reads nor trains. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes the bonus from ranking. Disabling or clearing history [invalidates pending learning](CORE-DATA-MODEL.md#learn-save-and-clear) via `HistoryEpoch`. Clearing also erases persisted data and prevents queued writes from restoring it.
 
 ### Explaining a ranking
 
-The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same matcher, ranking inputs and tie-breaks as local catalog search. For each returned row, show its stable ID, matched field, match class, priority, lexical score, frecency and affinity contributions, final score and tie-break key. Include the catalog generation so two runs can be compared. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
+The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same scoring pass as local catalog search. Show each row's stable ID, matched field, match class, lexical score, frecency bonus, final score and tie-break key. Include the catalog generation. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
 
 Calculate these details from the actual catalog scoring pass. Do not call plugins, reveal filtered candidates, expose stored history or record an explanation in logs.
 
@@ -83,7 +85,7 @@ Press `Enter` to open the selected app or switch to it.
 
 `plugins/app-launcher` — `@builtin/app-launcher` · [App Launcher spec](plugins/APP-LAUNCHER.md)
 
-- **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
+- **Default Layout:** `compact` in Root Search. The publisher contributes installations only.
 - **Index:** App Launcher discovers installations through `dwight-os` at startup and on changes. Each [replacement snapshot](#rebuilding-an-index) binds the internal `LaunchApp(app_id, version)` to an exact installation. Recheck it on disk before launch.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
@@ -96,12 +98,11 @@ Search by name, browse a directory or opt into content search.
 
 `plugins/file-search` — `@builtin/file-search` · [Plugin spec](plugins/FILE-SEARCH.md)
 
-- **Default Layout:** `preview` (Telescope 2-pane)
-- **Supported Layouts:** `preview`, [`miller`](PALETTE.md#miller) (Yazi 3-pane), `list`, `compact`
+- **Layouts:** `compact` for `fs ` in Root Search. Dedicated search supports `preview` (default), `list` and `compact`. Directory browsing supports [`miller`](PALETTE.md#miller) and `list`.
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
 - **Engine:** The plugin uses [platform-specific search tools](plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once for the active picker. Nucleo matches names on each edit. Only explicit content search starts ripgrep. The core receives bounded, verified results. Keep direct browsing available if a tool fails.
-- **Modes & Filters:** Filename search by default, explicit content search where supported, and directory browsing via `~/`, `/` or `miller`. Show supported [filters](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`, `Recent`).
-- **Root Search Integration:** Register [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` triggers a filename query only, minimum two graphemes, up to 20 names with a 50 ms deadline. With results focused, `→` on a folder opens `miller` rooted at that directory. The same action is available from the Action Panel.
+- **Modes & Filters:** Search names by default, contents explicitly. A path starting with `~/` or `/` in the dedicated name view enters directory browsing. Show supported [filters](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`).
+- **Root Search Integration:** Register [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` needs two graphemes. Show up to 20 names with parent folders or listing progress within 50 ms. Update automatically until user interaction freezes order. With results focused, `Space` opens Quick Preview; `→` on a folder enters browsing with `fs:read`.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
 - **CLI / MCP:** `dwight files <query> [--content] [--dir <path>] --json` · `dwight_file_search` / `dwight_file_preview`.
 

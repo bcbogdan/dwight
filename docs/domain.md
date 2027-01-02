@@ -76,7 +76,7 @@ The owning plugin, command and item ID together. Two commands can each have an i
 _Avoid_: Row number, display name
 
 **Snapshot**:
-A consistent picture at one point in time. A **source snapshot** covers one published collection. A **view snapshot** shows ordered rows, a single answer or a message with no action.
+A consistent picture at one point in time. A **source snapshot** covers one published collection. A **view snapshot** carries a phase, rows, an answer or an inert message, and any separate recovery controls.
 
 **Target version**:
 The state of the underlying resource when observed. An app update can change the installation version while keeping the same item key.
@@ -90,7 +90,7 @@ One opening of the palette through dismissal. A desktop login can span many pale
 A place in the palette with its own query, results and actions. Its **layout** is how the UI presents that content, for example as a list or beside a preview.
 
 **Request stamp**:
-The identity of one query attempt. A replacement gets a fresh stamp even when the text is unchanged.
+The identity of one query attempt. Progressive snapshots and appended pages share it. A replacement gets a fresh stamp even when the text is unchanged.
 
 **Highlight**:
 The item currently indicated in the results. A **pin** keeps the highlight on a chosen item across reordering.
@@ -101,7 +101,7 @@ A read-only look at an item. A lazy preview loads when the user pauses on it.
 ### Acting on a result
 
 **Action selection**:
-The user's choice of an action on a particular item or view as displayed.
+The user's choice of an action on a particular item or view as displayed. The UI sends only its opaque `SelectionHandle`.
 
 **Action binding**:
 The core's private, immutable record of an offered action and its exact target, version or value. Copy uses the displayed conversion even if rates change.
@@ -116,7 +116,7 @@ The handoff of an authorized request to a plugin or service.
 The [point](CORE-DATA-MODEL.md#commit-exactly-once) beyond which cancellation can no longer guarantee that a change was prevented.
 
 **Submission**:
-Acceptance of a request by the operating system. A submitted app launch can still fail.
+Handoff to the operating system. A submitted app launch can still fail.
 
 **Completion**:
 The eventual result of the work, when observable. Opening an app and gaining focus are separate observations.
@@ -166,9 +166,6 @@ Local preferences learned from successful, explicit desktop choices of apps and 
 
 **Frecency**:
 How often and how recently an item was chosen across queries. Older choices gradually count less.
-
-**Query affinity**:
-A learned preference for an item when a particular prefix matches one of its fields. Choosing Terminal for `ter` can favor it for that prefix without retaining the raw query.
 
 **Clear Ranking History**:
 Erasure of learned preferences and pending updates. Disabling history pauses learning and personalization while keeping saved preferences. [Calculator](plugins/calculator/domain.md) and [Clipboard History](plugins/clipboard-history/domain.md) have separate records.

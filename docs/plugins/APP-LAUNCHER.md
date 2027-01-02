@@ -6,42 +6,47 @@ You’re editing a file and need a terminal. Open Dwight, type `term`, highlight
 
 ## What owns the app list?
 
-- **`plugins/app-launcher`**, a linked Rust [plugin](../PLUGINS.md#commands-views-and-host-operations), owns discovery, the watch subscription, installation records, duplicate labels and running state. `@builtin/app-launcher:open` only publishes rows. It needs no query or action handler.
+- **`plugins/app-launcher`**, a linked Rust [plugin](../PLUGINS.md#commands-views-and-host-operations), owns discovery, the watch subscription, installation records, duplicate labels and running state. `@builtin/app-launcher:open` only publishes rows. It needs no query or action handler. Until it has a view of its own, its title does not appear in search.
 - **`dwight-core`** indexes those rows in the shared catalog, ranks permitted matches and authorizes the bound launch. **`dwight-os`** keeps native locators private and verifies the installation at use.
 - **`dwight-ui`** owns input, selection, layout and focus. Start with `compact` Root Search on macOS. Expose Reveal through the Action Panel and `Shift+Enter` when supported.
 
 ## Catalog publication
 
 1. **Subscribe before listing.** The plugin uses scoped [`WatchApps` and `ListApps`](../PLUGINS.md#typed-host-operations) under `os:apps:read`. Scan on a bounded worker independently of typing. Changes or watcher overflow during a scan mark it dirty. Serialize the final dirty check with publication; discard a dirty candidate and rescan.
-2. **Build one `Row` per installation.** Use `app_id` as item ID. Include title, keywords, icon reference, a location subtitle for duplicates and the declared `launch` action bound to internal `LaunchApp(app_id, version)`. Include a running badge only for a verified instance.
-3. **Replace atomically.** Use the registration’s private `PublishCatalog` handle. The [core](../CORE-DATA-MODEL.md#app-catalog) validates the whole replacement, rechecks registration, scope and freshness and swaps the source snapshot and matching data together. Reject stale scans and badge updates.
-4. **On disable or loss of read access**, stop watching, retire the registration’s source and withdraw its rows, previews and uncommitted actions immediately. Re-enable with a fresh registration. Keep tracking committed launches. Loss of launch permission alone leaves permitted search available.
+2. **Build one `Row` per installation.** Use `app_id` as item ID. Include title, keywords, icon reference, a location subtitle for duplicates and the declared `launch` action bound to internal `LaunchApp(app_id, version)`.
+3. **Replace atomically.** Use the registration’s private `PublishCatalog` handle. The [core](../CORE-DATA-MODEL.md#app-catalog) validates the whole replacement, rechecks registration, scope and freshness and swaps the source snapshot and matching data together. Reject stale scans.
+4. **Publish running status separately.** Send badges for verified instances through `PublishStatus`, keyed by item and version. Starting or quitting an app never rebuilds the catalog, restarts a search or changes a binding. Reject stale updates.
+5. **On disable or loss of read access**, stop watching, retire the registration’s source and withdraw its rows, previews and uncommitted actions immediately. Re-enable with a fresh registration. Keep tracking committed launches. Loss of launch permission alone leaves permitted search available.
 
 ## Find an app
 
-1. **Type `term`.** `open_session` constructs a Rust `Session` synchronously over ready memory. The UI calls `query` once per committed edit. [Root Search](../SEARCH.md#routing-a-query) matches permitted catalog fields locally, with zero plugin calls. Each attempt, including a replacement at the same edit, gets a fresh `RequestStamp`.
-2. **Choose a match.** The UI receives a [whole `Rows` snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots) with badges. Static commands can appear; an explicit alias outranks learned preferences. Move locally with `Ctrl+J` / `Ctrl+K`. A running dot can change without moving the highlight, caret or rows. New matches wait until the next search.
-3. **Inspect an app later.** Add `query` when a dedicated view needs data. `Mod+L` switches supported [layouts](../PALETTE.md#layout-resolution) locally, preserving text and selection. Fetch missing details after a 25 ms dwell using a scoped preview token. Cancel on movement and discard obsolete replies. Show bundle ID and version where available; show PID or memory only with verified association and permission.
+1. **Type `term`.** `open_session` constructs a Rust `Session` synchronously over ready memory. The UI calls `query` once per committed edit. [Root Search](../SEARCH.md#routing-a-query) matches permitted catalog fields locally, with zero plugin calls. Each attempt gets a fresh `RequestStamp`. A catalog refresh during matching does not restart it; the core drops apps that were removed, replaced or revoked before showing the result.
+2. **Choose a match.** The UI receives a [whole `Rows` snapshot](../CORE-DATA-MODEL.md#sessions-and-snapshots) with badges. Static commands can appear. An explicit alias ranks first, then matcher score plus frecency, then the stable key. Move locally with `Ctrl+J` / `Ctrl+K`. A running dot can change without moving the highlight, caret or rows. New matches wait until the next search.
+3. **Inspect an app later.** Add `query` when a dedicated view needs data. `Mod+L` switches supported [layouts](../PALETTE.md#layout-resolution) locally, preserving text and selection. After a 25 ms dwell, call `preview` with the row's preview handle. Cancel on movement and discard obsolete replies. Show bundle ID and version where available; show PID or memory only with verified association and permission.
 
 ## Open or focus
 
-1. **Press `Enter` on a current row.** `activate` resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) for the selected installation against the current catalog.
-2. **Verify and launch once.** Require `os:apps:launch`. The [adapter](../ARCHITECTURE.md#desktop-integrations) verifies the exact installation on disk at [commit](../CORE-DATA-MODEL.md#commit-exactly-once). Never retry by name.
-3. **Hand off focus.** On successful submission dismiss only the current palette, leaving focus to the launched app.
+1. **Press `Enter` on a current row.** `activate` takes the row's opaque handle and resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) for that installation against the current catalog.
+2. **Check, commit and launch.** Require `os:apps:launch`. The [adapter](../ARCHITECTURE.md#desktop-integrations) checks the exact installation on disk without a lock. The core then makes its [in-memory commit](../CORE-DATA-MODEL.md#commit-at-most-once) and the adapter submits immediately. Typing stays responsive even if the disk stalls. Never retry by name.
+3. **Hand off focus.** On submission dismiss only the current palette, leaving focus to the launched app.
 
 ### Launch handoff
 
+On macOS, [`NSWorkspace.openApplication`](https://developer.apple.com/documentation/appkit/nsworkspace/openapplication(at:configuration:completionhandler:)) returns no result. It reports success or an error later, in its completion handler. Dwight can therefore keep the palette open only for problems it finds first.
+
 | Stage | What the caller observes |
 |---|---|
-| Before submission | A changed target returns `stale_view`, a definite OS refusal returns `launch_failed`. Keep the current palette open and explain the error. |
-| Submitted | Return `status = "submitted"` and `app_id` when the OS launch call returns without immediate error. Enqueuing work inside Dwight is insufficient. End the adapter deadline here. Do not wait for app startup, Gatekeeper or focus. |
-| Completion | Correlate any later callback to the original dispatch. Record success or show a late failure in menu-bar status. Never reopen the palette, change a later view or replay the launch. Record observed focus separately as `focused`, `not_focused` or `unknown`. |
+| Preflight | A changed target returns `stale_view`, a bundle that cannot launch returns `launch_failed` and a missing grant returns `permission_denied`. Keep the current palette open and explain the error. |
+| Submitted | Return `status = "submitted"` and `app_id` once the OS call returns. Enqueuing work inside Dwight is insufficient. End the adapter deadline here. Do not wait for app startup, Gatekeeper or focus. An OS that reports an immediate refusal is treated like a preflight failure. |
+| Completion | Correlate the callback to the original dispatch. Success is `Opened`, for a new launch or a verified instance that was already running. Show an OS refusal or other failure as a [menu-bar notice](../CORE-DATA-MODEL.md#outcomes-after-dismissal). Never reopen the palette, change a later view or replay the launch. Record observed focus separately as `focused`, `not_focused` or `unknown`. |
+
+Use the same call to open an app that is already running, so its success is also confirmed. Compare the completed instance's bundle URL with the selected installation. Report a mismatch as a late failure and do not train on it. Another process can still replace the bundle between the check and the OS call; this comparison catches a different path, not a swap at the same path.
 
 Expiry before commit gives `timeout`. Uncertain submission, including a lost reply after dispatch, gives `outcome_unknown`; verify before trying again. A slow completion after known submission does not change the original result.
 
 **[Fast typing](../PALETTE.md#fast-typing-and-activation):** If `Enter` precedes a current match, press again once it appears.
 
-**Learning:** Only confirmed `Opened` for an eligible desktop selection can update [ranking history](../domain.md#ranking-history), at most once. Submission and focus alone never train. See [history controls](../CONFIGURATION.md#settings-and-local-data) and [how the core saves and clears history](../CORE-DATA-MODEL.md#learn-save-and-clear).
+**Learning:** Only confirmed `Opened` for an eligible desktop selection can update [ranking history](../domain.md#ranking-history), at most once. That includes switching to an app that is already running. Submission and observed focus alone never train. See [history controls](../CONFIGURATION.md#settings-and-local-data) and [how the core saves and clears history](../CORE-DATA-MODEL.md#learn-save-and-clear).
 
 ## Reveal, copy or manage an app
 
@@ -55,7 +60,7 @@ Open `Mod+.` on the selected row. The plugin supplies registered action referenc
 | Force Quit | Treat as destructive. The [confirmation dialog](../../design/dwight-ui-design.md#45-action-panel-and-confirmation) names the app and warns of lost work. Focus Cancel first. Provide no default shortcut. Cancel or a changed target stops dispatch. |
 | Restart | Proposed behavior: request a normal quit, wait for verified exit, then revalidate and launch once. If quit fails, stop. If reopening fails, report that the app exited and remains closed. |
 
-`RevealApp` revalidates the same ID and version before asking Finder to select the bundle. Hide Reveal if unsupported. Never substitute `Open(target)` or select a different copy.
+`RevealApp` revalidates the same ID and version before asking Finder to select the bundle. Report that the request was submitted; Finder may not confirm the selection. Hide Reveal if unsupported. Never substitute `Open(target)` or select a different copy.
 
 **Open contracts:** Process controls need typed operations, target identity checks, results and confirmation rules under `os:process:manage`; relaunch also requires `os:apps:launch`. Define any additional runtime metadata reads before exposing them. A displayed PID alone cannot authorize an operation.
 
@@ -80,13 +85,13 @@ Open `Mod+.` on the selected row. The plugin supplies registered action referenc
 Use fixed [resident controls](../PROTOCOL.md#connection-and-initialization) subject to [peer verification](../PROTOCOL.md#local-peer-identity). Require [headless consent](../CONFIGURATION.md#headless-consent) only for access that relies on Dwight’s OS consent, such as protected files or calendar data. Ordinary permitted app launches need no headless consent. No resident gives `service_unavailable`; launch without an eligible desktop gives `ui_unavailable`.
 
 - **Find or explain:** `dwight search "visual studio" --json` and `dwight explain ter --json` use the same permitted scoring pass. [Explain](../CLI.md#explain-a-search-result) includes the catalog generation and score contributions. CLI may read personalized order; it never trains.
-- **Launch:** `dwight run app-launcher:open "Ghostty"` sends `{"name":"Ghostty"}`. Accept exactly one nonempty string field, `name` or `app_id`. Resolve one exact permitted match or return `app_not_found` or `ambiguous_app` without dispatch. Bind the resolved installation and use the same launch checks. If confirmation is required, use a [single-use interactive CLI challenge](../CLI.md#arguments-output-and-confirmation) on the same connection with unchanged arguments and target. Default to Cancel; fail unattended. On submission return only `{"status":"submitted","app_id":"…"}`.
+- **Launch:** `dwight run app-launcher:open "Ghostty"` sends `{"name":"Ghostty"}`. Accept exactly one nonempty string field, `name` or `app_id`. Resolve one exact permitted match or return `app_not_found` or `ambiguous_app` without dispatch. Before the first scan finishes return [`not_ready`](../PROTOCOL.md#catalog-readiness). Bind the resolved installation and use the same launch checks. If policy requires confirmation, [refuse the CLI request](../CLI.md#arguments-output-and-confirmation). On submission return only `{"status":"submitted","app_id":"…"}`.
 - **List by agent:** [MCP defaults](../MCP.md#default-access) allow `dwight_apps_list` to return installed names and IDs only. Apply that scope to `dwight_search` too. `dwight://apps/running` needs separate resource and underlying read grants. MCP neither uses nor changes ranking history.
 - **Launch by agent:** `dwight_app_launch` starts off. Require publication eligibility, explicit tool and `@builtin/app-launcher:open:launch` grants and underlying authorization. Use the same exact resolution and launch checks. Protected actions require fresh desktop confirmation.
 
 ## Refresh and recovery
 
-During initial indexing show progress and keep available commands searchable. During a [rebuild](../SEARCH.md#rebuilding-an-index) serve the last permitted snapshot. Retry failed scans with backoff. Consider incremental updates only if repeated scans delay publication or cost too much under churn.
+During initial indexing show progress and keep available commands searchable. If `term` is already typed when the first scan finishes, add the apps automatically unless the user has started interacting with the results; then offer Update results. During a [rebuild](../SEARCH.md#rebuilding-an-index) serve the last permitted snapshot. Retry failed scans with backoff. Consider incremental updates only if repeated scans delay publication or cost too much under churn.
 
 Cancel superseded reads. A new source snapshot preserves unchanged bindings. Withdrawal or changed meaning invalidates the old selection immediately, even if identical values return. Keep replacements unselectable until a fresh search; never transfer the highlight to a neighbor.
 
@@ -111,7 +116,9 @@ Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) and a re
 
 | Scenario | Expected result |
 |---|---|
-| Stall discovery 250 ms; open and type `term` immediately | All four characters arrive once. Typing causes no plugin, scan or watch calls. |
+| Stall the first scan 250 ms; open and type `term` immediately | All four characters arrive once. Typing causes no plugin, scan or watch calls. Terminal appears when the scan finishes, without another edit. |
+| Refresh the catalog and start and quit apps while `term` is matching | Matching runs once. Removed or replaced apps never appear. |
+| Stall the disk check for 500 ms after `Enter`, then type | The edit appears immediately, the launch reports `cancelled` and nothing opens. |
 | Disable App Launcher mid-scan, then re-enable and deliver the old batch | Withdraw app rows and prevent pending launches. Only the new registration can publish. File Search stays available. |
 | Change an installation during a scan; then overflow the watcher | Only a complete clean rescan can replace the permitted snapshot. |
 | Press `Enter` before Terminal appears; deliver a superseded attempt last | Only the current result appears. Launch requires a fresh press. |
@@ -119,6 +126,7 @@ Use [test adapters](../ARCHITECTURE.md#shared-code-and-native-adapters) and a re
 | Remove and restore the pinned app before commit or revoke launch permission | Zero launches. A denied launch leaves permitted search usable. |
 | Clear history during a write and deliver `Opened` after clear; restart | Neither the write nor the completion restores history. |
 | Two visible apps named Ghostty; run the CLI example | Ambiguity error, nonzero exit, no launch. |
-| Refuse before submission, then submit and delay completion by five seconds | Refusal keeps the palette open. Submission dismisses promptly. Late failure reaches status only. Neither case retries. |
+| Fail preflight, then submit and delay a success or OS refusal by five seconds | Preflight failure keeps the palette open. Submission dismisses promptly. A late refusal reaches the menu bar only. No case retries. |
+| Select Terminal while it is already running | The verified instance comes forward. Its successful completion trains once; observed focus alone does not. |
 | Disable Spotlight indexing and install two copies with the same bundle ID | Safari, Finder and the user copy remain discoverable. Each copy has its own ID and ranking history. Replacing a bundle after selection invalidates the action. |
 | Request a default MCP listing, then try to launch a listed ID | Only names and IDs are returned. The launch is denied without prompting. |

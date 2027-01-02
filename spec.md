@@ -26,12 +26,12 @@ The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps 
 
 [Startup and recovery](docs/ARCHITECTURE.md#startup-and-recovery) · [Control API](docs/PROTOCOL.md) · [Action validation and errors](docs/PROTOCOL.md#action-validation-and-errors)
 
-[Opening](docs/ARCHITECTURE.md#opening-the-palette) calls `open_session` synchronously over ready memory. The Rust `Session` accepts `query` immediately. `activate` identifies the displayed selection; the core retains its immutable binding privately.
+[Opening](docs/ARCHITECTURE.md#opening-the-palette) calls `open_session` synchronously over ready memory. The Rust `Session` accepts queries immediately. Paging and previews have separate read identities. `activate` takes only the displayed action's opaque handle; the core retains its immutable binding privately.
 
 The [current desktop scope](docs/ROADMAP.md#current-objective) uses native reopen. The planned CLI and MCP adapter require fixed, validated control methods for resident operations. [Qualify OS grants](docs/ROADMAP.md#macos-launch-matrix) per integration.
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
-- [Core data model](docs/CORE-DATA-MODEL.md): [committing the exact selection once](docs/CORE-DATA-MODEL.md#commit-exactly-once).
+- [Core data model](docs/CORE-DATA-MODEL.md): [committing the selected action at most once](docs/CORE-DATA-MODEL.md#commit-at-most-once).
 - <a name="session-state-and-streaming"></a>[Local snapshots](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
 - <a name="action-effects-and-navigation"></a>[Action effects and navigation](docs/PROTOCOL.md#action-effects-and-navigation): how a view changes after an action.
 
@@ -93,7 +93,7 @@ The primary adapter is `dwight-mcp`. Package it with the CLI as `dwight mcp` onl
 
 ### 4.3 Layout resolution
 
-The [UI chooses layouts](docs/PALETTE.md#layout-resolution) locally, preserving text and selection. Query again only for missing data, such as a folder’s parents.
+The [UI chooses layouts](docs/PALETTE.md#layout-resolution) locally, preserving text and selection. Entering a folder is explicit navigation. Cycling layouts never starts a search or directory traversal.
 
 ## 5. Core & First-Party Feature Modules
 
@@ -107,7 +107,7 @@ The [UI chooses layouts](docs/PALETTE.md#layout-resolution) locally, preserving 
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
 
-`fs abc` asks the File Search plugin to match names with [platform-specific tools](docs/plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once per search view, Nucleo matches subsequent edits and ripgrep handles explicit content queries.
+`fs abc` asks the File Search plugin to match names with [platform-specific tools](docs/plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once per search view, Nucleo matches subsequent edits and ripgrep handles explicit content queries. Show initial feedback within 50 ms. Late hits appear automatically until the user navigates the results.
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
 

@@ -10,11 +10,11 @@ The [current objective](../ROADMAP.md#current-objective) covers the palette and 
 
 ## What the UI owns
 
-The [architecture](../ARCHITECTURE.md#opening-the-palette), [local session](../PROTOCOL.md#local-palette-session) and linked feature specs govern these tasks. The [architecture review](../../ARCHITECTURE-REVIEW.md) records the alternatives considered.
+The [architecture](../ARCHITECTURE.md#opening-the-palette), [local session](../PROTOCOL.md#local-palette-session) and linked feature specs govern these tasks.
 
 | In `dwight-ui` | Supplied through the port |
 |---|---|
-| Rune rendering, draft text, IME, caret, focus, highlight, scroll, Vim mode, layout geometry, motion | Routed results, ranking, calculations, match ranges, permissions, action bindings, previews |
+| Rune rendering, draft text, IME, caret, focus, highlight, scroll, Vim mode, layout geometry, motion | Routed results, ranking, calculations, match ranges, permissions, opaque action handles, previews |
 | Turning a key into an intent for the exact item on screen | Deciding whether that intent may run, then running it |
 | Local desktop adapters, added only by host and Linux tasks | Catalogs, file access, plugin calls, OS policy |
 
@@ -38,7 +38,7 @@ G1 applies to the whole backlog. After approval, use the defaults below for fixt
 | Gate | Question | Default | Blocks |
 |---|---|---|---|
 | G1 | Is implementation approved to start under the [roadmap](../ROADMAP.md#current-objective)? | Planning only | [CORE-001](engine-tasks.md#core-001) |
-| G2 | Which [snapshot fields](../CORE-DATA-MODEL.md#sessions-and-snapshots) supply match ranges, type label, action slot, shortcut, destructive and confirmation flags? | Propose fixture fields and hide unavailable actions. Keep `Message` inert. Bind explicit recovery choices separately. | [UI-151](#ui-151) |
+| G2 | Which [snapshot fields](../CORE-DATA-MODEL.md#sessions-and-snapshots) supply match ranges, type label, action slot, shortcut, destructive and confirmation flags? | Agree on the contract in CORE-002 and CORE-004. Keep `Message` inert. Bind explicit recovery choices separately. | [UI-002](#ui-002) |
 | G3 | Where does macOS text scale come from? The pinned Rune documents sources for Windows, iOS and Linux; none was found for macOS. | Use Rune's value, with a fixture override for 100–200% | [UI-153](#ui-153) |
 | G4 | Settings, About, source setup, Plugin Manager, approvals and provider setup are [referenced](../PALETTE.md#vim-navigation) but have no screen design. | [UI-200](#ui-200) covers desktop settings and roots; review other designs with their consumers | [UI-206](#ui-206), [UI-207](#ui-207), [UI-307](#ui-307), [UI-419](#ui-419), [UI-507](#ui-507), [UI-508](#ui-508), [UI-609](#ui-609), [UI-611](#ui-611), [UI-614](#ui-614), [UI-615](#ui-615) |
 | G5 | Do [rapid typing measurements](../PERFORMANCE.md#benchmark-protocol) justify changing [early Enter](../PALETTE.md#fast-typing-and-activation)? | Require a fresh press. Skip UI-203 unless evidence and explicit approval support changing this. | [UI-203](#ui-203) only |
@@ -47,7 +47,7 @@ G1 applies to the whole backlog. After approval, use the defaults below for fixt
 | G8 | What fills an empty Root Search, and which choices follow a miss? | No rows when empty. After a miss, show only fallbacks supplied by the host. | Extra prompts only |
 | G9 | The design asks for `11 / 16` labels and monospace icon initials. The preview draws `12 / 16` headings and line icons. | Follow the design document | None |
 | G10 | How should very long answers fit? The preview adds digit grouping, which conflicts with the [number format](../plugins/CALCULATOR.md#arithmetic). | Wrap the exact text. Never group or shorten it. | None |
-| G11 | Should shrinking wait, or stop at a minimum height? The preview uses delays and floors absent from the design. | Spring straight to the content height | None |
+| G11 | How should height track changing results? | Apply the latest height immediately. Measure against animated resizing. | None |
 | G12 | Which syntax highlighter, PDF renderer and image limits? | Plain text and metadata | [UI-403](#ui-403), [UI-406](#ui-406) |
 | G13 | Sliders, forms, widget, chat, calendar and emoji controls have [open contracts](../PLUGINS.md#view-model). | Build with fixture shapes | The matching host task |
 | G14 | Which GIF provider, if any, passes the [admission gate](../plugins/GIF-PICKER.md#search-online-deliberately)? | Local GIFs only | [UI-609](#ui-609) |
@@ -57,7 +57,7 @@ G1 applies to the whole backlog. After approval, use the defaults below for fixt
 The **Needs** line on each task lists the required PRs. Numbers are identifiers only. **Fixture** tasks use a scripted host. **Host** tasks exercise the desktop, the core bridge or both. A screen reader, IME or signing identity may still require a real machine.
 
 - After [CORE-001](engine-tasks.md#core-001), start [UI-001](#ui-001) independently of the SDK. Build input and rows separately after [UI-007](#ui-007).
-- Exercise signed window behavior in [UI-010](#ui-010) with fixtures. The bridge in [UI-151](#ui-151) can proceed independently on Linux or macOS with fake adapters.
+- Run the signed upstream launcher in [UI-010](#ui-010) as soon as the Rune revision is pinned. Resolve desktop feasibility before integration. The bridge in [UI-151](#ui-151) can proceed independently with fake adapters.
 - Connect [app launch](#ui-155) and [filename search](#ui-453) independently. Use the [signed bundle](#ui-154) for file integration. Add [Reveal](#ui-252), [live settings](#ui-251), [file browsing](#ui-456) and [reviewed mutations](#ui-452) as their own prerequisites land.
 - Review preview formats independently after [UI-402](#ui-402). Keep plain text and metadata available while optional renderers await qualification.
 
@@ -171,9 +171,9 @@ Fixture · Needs: [CORE-001](engine-tasks.md#core-001) · Gate G1 · Sources: [w
 <a name="ui-002"></a>
 
 ### UI-002: Define the port and fixture host
-Fixture · Needs: [UI-001](#ui-001) · Gate G2 · Sources: [data boundary](../CORE-DATA-MODEL.md#data-boundaries), [snapshots](../CORE-DATA-MODEL.md#sessions-and-snapshots), [view model](../PLUGINS.md#view-model)
+Fixture · Needs: [UI-001](#ui-001), [CORE-004](engine-tasks.md#core-004) · Gate G2 · Sources: [data boundary](../CORE-DATA-MODEL.md#data-boundaries), [snapshots](../CORE-DATA-MODEL.md#sessions-and-snapshots), [view model](../PLUGINS.md#view-model)
 
-- **Scope:** Open a local session synchronously. Expose query, snapshot and activate through plain Rust types. Each snapshot has a fresh request identity for its attempt and one of `Rows`, `Answer` or `Message`. Send only opaque selection identities. Deliver every settlement separately. Wire `port/term` with exact-input replies, a controlled clock, delays, reordering, failures and an intent log.
+- **Scope:** Mirror the [session calls](../CORE-DATA-MODEL.md#sessions-and-snapshots), including `hold(sequence)`, `recover(control)`, `pop(destination)` and `activate(SelectionHandle)`. On wake read the latest stamp, sequence, phase, content and recovery controls. Drain settlements separately. Give `port/term` a controlled clock, delays, reordering, failures and an intent log.
 - **Not here:** Matching, arithmetic, permission checks, or unused types.
 - **Outcome:** UI work can proceed with no core, and failures can be replayed exactly.
 - **Done when:** CI rejects any Rune import in the port and any core or plugin import in a view. Check for transitive Rune dependencies in core and plugin crates as they land. A stalled source cannot delay opening. An unknown query returns the fixture's declared miss.
@@ -291,17 +291,17 @@ Fixture · Needs: [UI-003](#ui-003) · Sources: [protocol](../PERFORMANCE.md#ben
 <a name="ui-010"></a>
 
 ### UI-010: Verify the signed Rune launcher on macOS
-Host · Needs: [UI-009](#ui-009) · External: signing identity, Mac and pinned launcher example · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [measurement protocol](../PERFORMANCE.md#benchmark-protocol)
+Host · Needs: [UI-001](#ui-001) · External: signing identity, Mac and pinned launcher example · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [measurement protocol](../PERFORMANCE.md#benchmark-protocol)
 
-- **Scope:** Connect the Rune launcher example to the fixture port in a signed build on macOS. Record shortcut delivery, input, dismissal and focus traces.
+- **Scope:** Sign and run the pinned upstream example with minimal key and focus logging. Test shortcut delivery, text input, dismissal and focus before building the full window integration.
 - **Not here:** Production views, real plugin calls, catalog scheduling or file reads.
 - **Outcome:** Reviewers can see whether Rune delivers the shortcut, accepts immediate input and restores focus.
 - **Done when:** Record each shortcut and focus result in the launch matrix. Document failures, untested displays and any workaround.
-- **Review:** Open over an editor, type `term` immediately, dismiss, resume typing, reopen and try `fs readme` with a stalled reply.
-- **Screens:** First focused frame, fixture selection, conflict and restored editor.
+- **Review:** Open over an editor, type `term` immediately, dismiss, resume typing and reopen. Check whether `Cmd+.` reaches Actions or triggers `cancelOperation:` during text input.
+- **Screens:** First focused frame, typed text, shortcut conflict and restored editor.
 - **Clip:** Both openings, showing shortcut delivery and focus return.
-- **Perf:** Record `OPEN`, `IDLE` and missed frames at 60 and 120 Hz where available. Leave real ranking comparisons to [UI-153](#ui-153).
-- **Test:** *Functional:* verify delivery after resolving conflicts. *Automated:* inject a 250 ms stall; check input arrives once. *Manual:* repeat with IME, VoiceOver and Spaces.
+- **Perf:** Capture preliminary opening and idle traces. Repeat with [UI-009](#ui-009) instrumentation in [UI-153](#ui-153).
+- **Test:** *Functional:* verify delivery after resolving conflicts. *Automated:* check the event log for duplicate or missing input. *Manual:* repeat with IME, VoiceOver and Spaces.
 
 ## Compact launcher
 
@@ -385,10 +385,10 @@ Fixture · Needs: [UI-102](#ui-102) · Gate G2 · Sources: [gold text](../../des
 ### UI-107: Handle changing and stale results
 Fixture · Needs: [UI-104](#ui-104) · Sources: [fast typing](../PALETTE.md#fast-typing-and-activation), [states](../../design/dwight-ui-design.md#61-palette-states)
 
-- **Scope:** Tie each snapshot to its query. Disable old rows at once, then delay the dimmed look and “Updating…” by 50–100 ms. Highlight the first current row. Clear a removed selection.
+- **Scope:** Check stamp and increasing sequence. Disable stale rows immediately; delay dimming and “Updating…” by 50–100 ms. Show file listing progress by 50 ms. Highlight the first current row. Clear a removed selection.
 - **Not here:** Activating results or deciding query routes.
 - **Outcome:** Fast typing does not flicker, and an old result can never run.
-- **Done when:** A reply inside the delay causes no dimming. Late replies never appear. A removed row leaves no neighbor selected. Background additions do not reorder root results.
+- **Done when:** A reply inside the delay causes no dimming. Obsolete replies never appear. A removed row leaves no neighbor selected. Completed catalog order stays fixed. File results and initial indexing may update until `hold` freezes the displayed sequence.
 - **Review:** In `lifecycle/query`, type at 40 ms intervals with 30 ms, 200 ms and reversed replies.
 - **Screens:** Current, briefly old, visibly updating and removed selection.
 - **Clip:** All three delay profiles with the request stamp shown in debug.
@@ -400,7 +400,7 @@ Fixture · Needs: [UI-104](#ui-104) · Sources: [fast typing](../PALETTE.md#fast
 ### UI-108: Activate exactly the displayed item
 Fixture · Needs: [UI-107](#ui-107) · Sources: [activation](../PALETTE.md#fast-typing-and-activation), [dispatch](../CORE-DATA-MODEL.md#dispatch)
 
-- **Scope:** On fresh `Enter` keydown, send the displayed item's identity and primary action. Ignore key repeat. Block a second action until settlement. Show typed failures and apply a matching close once.
+- **Scope:** On fresh `Enter` keydown, send only the primary `SelectionHandle` from the last displayed frame if still selected. Ignore key repeat. Block a second action until settlement. Show typed failures and apply a matching close once.
 - **Not here:** Launching, copying, permission checks, retries or pending Enter.
 - **Outcome:** One press runs one visible choice. A failure leaves the user where they were.
 - **Done when:** Early `Enter` does nothing and needs a fresh press. `Shift+Enter` does nothing without a secondary action. A changed item returns an error, never its neighbor. Unknown outcomes ask the user to verify.
@@ -408,7 +408,7 @@ Fixture · Needs: [UI-107](#ui-107) · Sources: [activation](../PALETTE.md#fast-
 - **Screens:** Each failure, including an app row still visible after launch is denied.
 - **Clip:** Double-press `Enter` during a slow action, type a new query, then deliver the old settlement.
 - **Perf:** UI share of `DISMISS`, separate from adapter time.
-- **Test:** *Functional:* compare the intent with the visible row. *Automated:* repeat, edit race and late reply; expect one intent and no late close. *Manual:* `A11Y`; expect failure announced and focus retained.
+- **Test:** *Functional:* compare the handle to the visible action. *Automated:* publish B before its frame while A is displayed. Never activate unseen B. Repeat with a withdrawn A, key repeat and late close. *Manual:* `A11Y`; expect failure announced and focus retained.
 
 <a name="ui-109"></a>
 
@@ -472,18 +472,18 @@ Fixture · Needs: [UI-104](#ui-104), [UI-111](#ui-111) · Sources: [sizing formu
 
 <a name="ui-113"></a>
 
-### UI-113: Animate window height
+### UI-113: Resize compact results without animation
 Fixture · Needs: [UI-008](#ui-008), [UI-112](#ui-112) · Gate G11 · Sources: [motion](../../design/dwight-ui-design.md#8-rendering-motion-and-verification)
 
-- **Scope:** Animate compact height with the `standard` spring. Retarget when content changes again. Apply final geometry and scroll at once under reduced motion.
+- **Scope:** Apply the latest compact content height in the next frame. Keep the search bar anchored. Use a spring variant only for measurement.
 - **Not here:** Highlight, typing or error animation, or layout switching.
-- **Outcome:** Resizing feels continuous without slowing input.
-- **Done when:** The search field stays fixed. Input works mid-animation. Repeated results do not queue old sizes. Motion stops after settling.
+- **Outcome:** The window keeps up with typing.
+- **Done when:** The search field stays fixed. Repeated updates never queue old sizes or schedule extra animation frames.
 - **Review:** In `motion/height`, switch among one, eight and zero rows every 80 ms, then wait.
-- **Screens:** Start, middle and settled states, plus the reduced-motion result.
-- **Clip:** Normal and reduced motion side by side.
+- **Screens:** One, eight and zero rows.
+- **Clip:** Immediate and animated resizing side by side.
 - **Perf:** `FRAME` and swapchain reallocations at 60 and 120 Hz where available.
-- **Test:** *Functional:* type during a resize; expect every character once. *Automated:* virtual-time trace; expect anchored search and a finite end. *Manual:* enable the OS motion setting; expect one immediate resize.
+- **Test:** *Functional:* type during a resize; expect every character once. *Automated:* trace anchored search and idle frames. *Manual:* compare missed frames at 120 Hz.
 
 <a name="ui-114"></a>
 
@@ -520,7 +520,7 @@ Fixture · Needs: [UI-109](#ui-109) · Sources: [opening](../PALETTE.md#opening-
 ### UI-116: Add the menu-bar item view
 Fixture · Needs: [UI-003](#ui-003) · Sources: [menu contents](../ROADMAP.md#integration-checks), [icon rules](../../design/dwight-ui-design.md#11-app-identity--placement)
 
-- **Scope:** Map Open, Launch at Login, Clear Ranking History and Quit to intents. Show login state and late launch failures. Use the supplied template icon.
+- **Scope:** Map Open, Launch at Login, Clear Ranking History and Quit to intents. Show login state and privacy-safe notices for late failures or unknown committed outcomes, including file actions. Use the supplied template icon.
 - **Not here:** Login registration, deleting history or app packaging.
 - **Outcome:** Dwight remains reachable when the palette is hidden.
 - **Done when:** macOS tints the template image. Clear Ranking History works when learning is disabled. A late failure appears without reopening the palette.
@@ -674,30 +674,15 @@ Fixture · Needs: [UI-108](#ui-108), [UI-110](#ui-110) · Sources: [navigation](
 ### UI-302: Add the List layout
 Fixture · Needs: [UI-112](#ui-112), [UI-301](#ui-301) · Sources: [List](../PALETTE.md#list), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
 
-- **Scope:** Add two-line rows, optional fixed time column, ordered accessories and section headings at `760 × 520`.
+- **Scope:** Add two-line rows, ordered accessories and section headings at `760 × 520`.
 - **Not here:** Filters, collapse, sliders or calendar reading.
 - **Outcome:** Structured results show useful detail without crowding.
-- **Done when:** Times move into subtitles below 560 effective pixels. Accessories keep supplied order and drop before titles or warnings. Dividers align at every scale.
-- **Review:** Use `list/agenda` and `list/mixed` at 760, 680, 560 and 420 px.
+- **Done when:** Accessories keep supplied order and drop before titles or warnings. Dividers align at every scale.
+- **Review:** Use `list/files` and `list/mixed` at 760, 680, 560 and 420 px.
 - **Screens:** Both scenes at wide and narrow widths.
-- **Clip:** Move through Today to Tomorrow while the section remains clear.
+- **Clip:** Move between files with identical names in different folders.
 - **Perf:** `FRAME` with 500 two-line rows.
-- **Test:** *Functional:* compare row content with fixtures. *Automated:* rectangle and breakpoint tests; expect aligned titles. *Manual:* `A11Y`; expect time, title and accessories in that order.
-
-<a name="ui-303"></a>
-
-### UI-303: Collapse list sections
-Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#list)
-
-- **Scope:** Add expandable headings for sections marked collapsible. Preserve each choice while the view remains open.
-- **Not here:** Persisting collapse or changing supplied order.
-- **Outcome:** Users can hide groups they do not need.
-- **Done when:** Collapsing a selected group moves focus to its heading. Hidden rows cannot run. New rows do not reopen it.
-- **Review:** In `list/sections`, collapse by keyboard and pointer, refresh, then expand.
-- **Screens:** Expanded, collapsed and focused heading.
-- **Clip:** Collapse the selected group and confirm the action hint disappears.
-- **Perf:** `FRAME` while toggling a 500-row section.
-- **Test:** *Functional:* check order before and after. *Automated:* selection and update cases; expect no hidden activation. *Manual:* `A11Y`; expect expanded state and item count.
+- **Test:** *Functional:* compare row content with fixtures. *Automated:* rectangle and breakpoint tests; expect aligned titles. *Manual:* `A11Y`; expect title, subtitle and accessories in order.
 
 <a name="ui-304"></a>
 
@@ -705,36 +690,21 @@ Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#
 Fixture · Needs: [UI-113](#ui-113), [UI-201](#ui-201), [UI-302](#ui-302) · Sources: [layout resolution](../PALETTE.md#layout-resolution), [transitions](../PALETTE.md#layouts)
 
 - **Scope:** Resolve the initial layout locally using the documented precedence. Add `Mod+L`, a next-layout hint, animated transitions and “Save as default” in Actions.
-- **Not here:** Querying again for a presentation change. Request missing preview or hierarchy data only when those layouts land.
+- **Not here:** Querying again, loading a hierarchy or changing grants. Authorized preview reads have their own slot.
 - **Outcome:** Users can change how results look without losing their place.
-- **Done when:** Query and surviving selection stay fixed. Unsupported layouts never appear. Cycling is temporary unless saved. Responsive collapse does not count as a layout change.
+- **Done when:** Query and surviving selection stay fixed. No Miller on search hits. Disable saving and name the override when configuration controls the default. Responsive collapse leaves the saved choice intact.
 - **Review:** Cycle `layout/two` while typing and while a slow reply arrives.
 - **Screens:** Compact, List and a single-layout view with no hint.
 - **Clip:** Compact to List during typing, then back; reduced motion follows.
 - **Perf:** `FRAME`, missed frames and swapchain reallocations.
 - **Test:** *Functional:* compare query and selected key after each switch. *Automated:* test default precedence, unsupported requests and zero new queries on a local switch. *Manual:* `A11Y`; expect layout name announced once.
 
-<a name="ui-305"></a>
-
-### UI-305: Show brief result messages
-Fixture · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-effects-and-navigation), [Hello result](../plugins/HELLO.md#from-query-to-action)
-
-- **Scope:** Show one supplied toast in the status area before an optional navigation effect. Deliver each message once.
-- **Not here:** System notifications, success prediction or action retry.
-- **Outcome:** Users get confirmation without losing focus or covering results.
-- **Done when:** Text stays plain and accessible. A new view does not receive an old toast. Errors remain beside the affected item, not only in a toast.
-- **Review:** Run `effects/toast`, `effects/toast-push` and `effects/stale`.
-- **Screens:** Toast in Compact and narrow List.
-- **Clip:** Choose Hola; “Hola, Dwight!” appears once and then clears.
-- **Perf:** One expiry wake; `REST` before and after.
-- **Test:** *Functional:* send the same effect twice; expect one message. *Automated:* ordering tests; expect toast before navigation. *Manual:* `A11Y`; expect one announcement and unchanged focus.
-
 <a name="ui-306"></a>
 
 ### UI-306: Explain commands and exclusive prefixes
 Fixture · Needs: [UI-109](#ui-109), [UI-301](#ui-301) · Sources: [routes](../SEARCH.md#routing-a-query), [scheduling](../SEARCH.md#scheduling-a-command)
 
-- **Scope:** Render command results and the supplied command name for `fs `. Show needs-more-text, disabled, denied, timeout and no-match states. Offer Refresh for limited coverage and Retry or setup guidance on tool failure.
+- **Scope:** Keep `fs ` compact with parent paths. Show guidance, denial, progress, limited coverage, failure and completed misses. Offer Update results, Rescan, narrower roots or Retry as supplied.
 - **Not here:** Parsing prefixes, trying another provider or showing example-prefix chips.
 - **Outcome:** Users know which command received their text and why it has no results.
 - **Done when:** `fs` can show catalog rows. `fs ` shows File Search guidance. `fs 2+2` stays with files. A blocked prefix never displays catalog results.
@@ -766,7 +736,7 @@ Fixture · Needs: [UI-304](#ui-304) · Sources: [Preview](../PALETTE.md#preview)
 ### UI-402: Load previews without mixing items
 Fixture · Needs: [UI-401](#ui-401) · Sources: [lazy preview](../plugins/FILE-SEARCH.md#inspect-a-match), [rapid navigation](../PERFORMANCE.md#responsiveness-under-load)
 
-- **Scope:** Request lazy content after 25 ms on one item. Show loading and failure. Accept one bounded reply for the current request, item and version. Cancel on change.
+- **Scope:** Request lazy content after 25 ms on one item. Show loading and failure. Accept one bounded reply for the current read, item and version. Cancel on change. In plain text show truncation and scroll to the supplied match, even without syntax highlighting.
 - **Not here:** Decoding formats or caching private content after close.
 - **Outcome:** The preview always belongs to the highlighted item.
 - **Done when:** Moving every 15 ms requests only the final item. Ignore incomplete or obsolete replies. Removed or revoked items clear at once.
@@ -871,7 +841,7 @@ Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [filters](../../desig
 ### UI-409: Page long lists and keep position
 Fixture · Needs: [UI-302](#ui-302) · Sources: [streaming focus](../PALETTE.md#focus-recovery-and-accessibility), [paging](../PLUGINS.md#view-model)
 
-- **Scope:** Request the supplied next page near the end. Keep highlight, scroll anchor and caret when pages or ordered changes arrive.
+- **Scope:** Call `load_more(cursor)` near the end. Preserve the parent stamp, earlier action handles, highlight, scroll anchor and caret on append.
 - **Not here:** Creating cursors, loading every row or paging Root Search.
 - **Outcome:** Long file lists stay responsive without jumping.
 - **Done when:** One page request is active at a time. Loading and failure do not hide current rows. Invalidated pages restart from the first page.
@@ -889,7 +859,7 @@ Fixture · Needs: [UI-306](#ui-306), [UI-407](#ui-407), [UI-408](#ui-408), [UI-4
 - **Scope:** Combine filename, content and folder views. Show supported filters, a separate content toggle, partial results, tool availability and access-denied states.
 - **Not here:** Searching, file operations or directory traversal.
 - **Outcome:** Users can search names or contents and inspect the right match.
-- **Done when:** Filename misses never start content search. Losing read access keeps permitted names. Folder results contain only supplied folders. Offer Refresh for partial listings, even with zero rows. Reserve “no matches” for completed searches.
+- **Done when:** Filename misses never start content search. Losing read access keeps permitted names. Folder results contain only supplied folders. Distinguish listing, frozen results and caps even with zero rows. Reserve “no matches” for completed searches.
 - **Review:** Open `files/names`, `files/content`, `files/folders`, `files/limited`, `files/unavailable` and `files/denied`.
 - **Screens:** Each scene at wide and narrow widths.
 - **Clip:** Search a name, inspect plain text, turn on content, receive a partial result and recover.
@@ -1008,10 +978,10 @@ Host · Needs: [UI-115](#ui-115), [UI-116](#ui-116), [UI-150](#ui-150) · Extern
 ### UI-155: Launch the selected app through the resident
 Host · Needs: [UI-150](#ui-150), [UI-151](#ui-151), [UI-116](#ui-116), [APP-004](engine-tasks.md#app-004), [APP-005](engine-tasks.md#app-005) · Sources: [handoff](../plugins/APP-LAUNCHER.md#launch-handoff)
 
-- **Scope:** Register the linked publisher and macOS adapters. Route submission, refusal and late failure to the originating UI or menu.
+- **Scope:** Register the linked publisher and macOS adapters. Route preflight errors, submission and asynchronous completion to the originating UI or menu.
 - **Not here:** Discovery logic, ranking, Reveal or File Search.
 - **Outcome:** The user opens or focuses the selected installation once.
-- **Done when:** Submission dismisses the matching session. Refusal keeps it open. Late failure never steals focus.
+- **Done when:** Preflight rejection keeps the view open. Submission dismisses the matching session. OS refusal arrives via completion and never steals focus.
 - **Review:** Install two Demo Editors. Launch the second, then replace it during refresh.
 - **Screens:** Duplicate locations, refusal and late failure notice.
 - **Clip:** Type `term`, launch, reopen and receive the previous completion.
@@ -1021,7 +991,7 @@ Host · Needs: [UI-150](#ui-150), [UI-151](#ui-151), [UI-116](#ui-116), [APP-004
 <a name="ui-153"></a>
 
 ### UI-153: Qualify the macOS launcher
-Host · Needs: [UI-113](#ui-113), [UI-114](#ui-114), [UI-155](#ui-155), [CORE-012](engine-tasks.md#core-012), [UI-154](#ui-154) · Gate G3 · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [load cases](../PERFORMANCE.md#responsiveness-under-load)
+Host · Needs: [UI-009](#ui-009), [UI-113](#ui-113), [UI-114](#ui-114), [UI-155](#ui-155), [CORE-012](engine-tasks.md#core-012), [UI-154](#ui-154) · Gate G3 · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [load cases](../PERFORMANCE.md#responsiveness-under-load)
 
 - **Scope:** Run the signed app through startup, shortcut, focus, catalog and launch checks. Commit a dated report and file each failure against its task.
 - **Not here:** Feature fixes, File Search load tests or Linux claims.
@@ -1056,11 +1026,11 @@ Host · Needs: [UI-151](#ui-151), [UI-202](#ui-202), [APP-003](engine-tasks.md#a
 - **Scope:** Connect the existing secondary action and Action Panel choice to the host's bound Reveal operation.
 - **Not here:** Resolving paths from labels, launching the application or implementing Finder integration in a view.
 - **Outcome:** Users can distinguish two installations and reveal the exact one they selected.
-- **Done when:** Both entry points reveal the same installation. Withdrawal makes the old action inert. No fallback launches the app.
+- **Done when:** Both entry points submit the same installation to Finder. Never claim selection without confirmation. Withdrawal makes the old action inert. No fallback launches the app.
 - **Review:** Install two disposable Demo Editors. Select the second, press `Shift+Enter`, then repeat via Actions after replacing its bundle.
 - **Screens:** Disambiguated rows, Finder selection and stale selection error.
 - **Clip:** Reveal the second installation, then show that a stale request cannot reveal its replacement.
-- **Perf:** Record intent-to-acknowledgement separately from Finder presentation and report missed frames.
+- **Perf:** Record intent-to-submission separately from observed Finder presentation and report missed frames.
 - **Test:** *Functional:* compare the selected bundle location to the fixture. *Automated:* withdraw the binding before dispatch and expect zero reveals. *Manual:* check the denial with keyboard and VoiceOver.
 
 <a name="ui-453"></a>
@@ -1068,15 +1038,15 @@ Host · Needs: [UI-151](#ui-151), [UI-202](#ui-202), [APP-003](engine-tasks.md#a
 ### UI-453: Connect explicit filename search
 Host · Needs: [UI-151](#ui-151), [UI-154](#ui-154), [UI-306](#ui-306), [FS-006](engine-tasks.md#fs-006) · Sources: [routing](../SEARCH.md#routing-a-query), [picker](../plugins/FILE-SEARCH.md#macos-picker)
 
-- **Scope:** Register File Search with the bridge. Connect `fs ` and Refresh to the Nucleo picker fed by bundled `fd` over a disposable, approved root.
+- **Scope:** Connect compact `fs ` results to the picker fed by bundled `fd` over a disposable, approved root. Support Update results and Rescan.
 - **Not here:** Persistent settings, content reads, previews or file actions.
 - **Outcome:** A user can invoke filename search directly and return to app or command matches.
-- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc` to the plugin. Freeze published order until edit or Refresh. Withdraw revoked rows immediately. A late page cannot replace `term`.
-- **Review:** Type `abc`, pause, type `fs re` through `fs readme` while names arrive, refresh, then switch to `term` before completion.
+- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc`. A hit delayed 500 ms appears automatically. Navigation freezes order. Withdraw revoked rows immediately. A late page cannot replace `term`.
+- **Review:** Type `abc`, pause, type `fs re` through `fs readme`, navigate, update, rescan, then switch to `term` before completion.
 - **Screens:** Catalog miss, minimum input, result and timeout.
 - **Clip:** Show the sequence with backend call counts.
-- **Perf:** Trace the 50 ms `fs ` deadline including queueing, timeouts and child starts per request. Separate first use from warm edits.
-- **Test:** *Functional:* inspect provider order. *Automated:* zero starts on title highlight, catalog miss or pause, one `fd` across eligible edits, one more on Refresh, zero `rg`. Dismiss and check cleanup. *Manual:* verify keyboard and VoiceOver guidance.
+- **Perf:** Trace initial feedback within 50 ms including queueing. Measure fresh and warm first-hit latency separately.
+- **Test:** *Functional:* inspect provider order. *Automated:* zero starts on title highlight, catalog miss or pause, one `fd` across edits and Update results, one more on Rescan, zero `rg`. Dismiss and check cleanup. *Manual:* verify keyboard and VoiceOver guidance.
 
 <a name="ui-454"></a>
 
@@ -1098,11 +1068,11 @@ Host · Needs: [UI-453](#ui-453), [UI-419](#ui-419), [UI-251](#ui-251) · Source
 ### UI-455: Connect dedicated file queries
 Host · Needs: [UI-453](#ui-453), [UI-410](#ui-410), [FS-007](engine-tasks.md#fs-007), [FS-008](engine-tasks.md#fs-008) · Sources: [modes](../plugins/FILE-SEARCH.md#find-a-name-or-search-inside-files)
 
-- **Scope:** Connect mode changes, supported filters, Refresh, partial results and optional paging. Use bundled `rg` only in explicit content mode.
+- **Scope:** Connect mode changes, filters, partial results, Update results, Rescan and optional paging. Use bundled `rg` only in explicit content mode. Pass line and match ranges through the bridge.
 - **Not here:** Directory traversal, preview reads or saved root settings.
 - **Outcome:** Users can narrow names or explicitly look inside files.
-- **Done when:** Each command opens the right mode. Name edits reuse the picker. A miss starts no content query. Refresh replaces the listing. Page only with a valid cursor.
-- **Review:** Search folders, refresh a limited listing, switch to content, edit mid-search and revoke read access.
+- **Done when:** Each command opens the right mode. Edits and Update results reuse the picker. A miss starts no content query. Only Rescan replaces the same-scope listing. Page only with a valid cursor.
+- **Review:** Search folders, narrow a capped listing, switch to content, edit mid-search and revoke read access.
 - **Screens:** Folder matches, partial results and denied content search.
 - **Clip:** Switch modes while the previous page is in flight.
 - **Perf:** Measure `FILENAME`, subsequent pages where supported and `rg` separately.
@@ -1113,10 +1083,10 @@ Host · Needs: [UI-453](#ui-453), [UI-410](#ui-410), [FS-007](engine-tasks.md#fs
 ### UI-456: Connect directory navigation, previews and handoff
 Host · Needs: [UI-453](#ui-453), [UI-412](#ui-412), [UI-407](#ui-407), [UI-202](#ui-202), [FS-009](engine-tasks.md#fs-009), [FS-010](engine-tasks.md#fs-010), [FS-011](engine-tasks.md#fs-011) · Sources: [navigation](../plugins/FILE-SEARCH.md#browse-a-directory)
 
-- **Scope:** Translate folder navigation, lazy text previews, Open and Reveal through the bridge.
+- **Scope:** Connect `Space` for Quick Preview, explicit `→` folder navigation, lazy text previews, Open and Reveal through the bridge. `Mod+L` never requests directory data.
 - **Not here:** Media decoders, mutations or permission decisions in the UI.
 - **Outcome:** A user can inspect and open the exact selected entry.
-- **Done when:** Changing selection retires the previous preview. Replacing an entry invalidates its actions.
+- **Done when:** Changing selection retires the previous preview. Replacing an entry invalidates its actions. Back restores the picker with fresh handles and zero new `fd` starts.
 - **Review:** Descend into a directory, preview a leaf, reveal it, then return to the original query.
 - **Screens:** Miller columns, narrow Quick Preview and stale selection error.
 - **Clip:** Move from A to B while A loads and open B.
@@ -1126,7 +1096,7 @@ Host · Needs: [UI-453](#ui-453), [UI-412](#ui-412), [UI-407](#ui-407), [UI-202]
 <a name="ui-450"></a>
 
 ### UI-450: Qualify macOS File Search under load
-Host · Needs: [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-155](#ui-155) · Sources: [integration checks](../ROADMAP.md#integration-checks), [load cases](../PERFORMANCE.md#responsiveness-under-load), [file benchmarks](../plugins/FILE-SEARCH.md#performance)
+Host · Needs: [UI-009](#ui-009), [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-155](#ui-155) · Sources: [integration checks](../ROADMAP.md#integration-checks), [load cases](../PERFORMANCE.md#responsiveness-under-load), [file benchmarks](../plugins/FILE-SEARCH.md#performance)
 
 - **Scope:** Qualify the signed app and both helpers on disposable roots with known early and late hits. Record tool versions, fixture size, coverage, permission attribution and failures.
 - **Not here:** Packaging, File Manager, mutations, optional renderers or backend fixes.
@@ -1136,18 +1106,18 @@ Host · Needs: [UI-454](#ui-454), [UI-455](#ui-455), [UI-456](#ui-456), [UI-155]
 - **Screens:** Missing helper, denied access, partial content matches and verified preview.
 - **Clip:** Select a file, move to another, receive the old preview late, then open the current result.
 - **Perf:** Separate `fd` startup, first paths, full listing, peak memory, Nucleo matching, verification, warm `FILENAME` and `rg`. Report the 1,000-entry folder target, `PREVIEW`, cancellation delay and local input and launch during a stall.
-- **Test:** *Functional:* check the opened target. *Automated:* inject stale replies, caps and tool loss. Count missing expected hits separately from partial pages and timeouts. *Manual:* test protected folders, exclusions and revocation; verify no private results or surviving children.
+- **Test:** *Functional:* check the opened target and content match in a truncated preview. *Automated:* run the same page append, stale preview and retry script against both hosts. Inject caps and tool loss. Count missing hits separately from partial pages and timeouts. *Manual:* verify exclusions, revocation and cleanup.
 
 <a name="ui-451"></a>
 
 ### UI-451: Qualify macOS layouts and previews
-Host · Needs: [UI-150](#ui-150), [UI-456](#ui-456) · Sources: [resize checks](../../design/dwight-ui-design.md#8-rendering-motion-and-verification), [platform checks](../ROADMAP.md#macos-launch-matrix)
+Host · Needs: [UI-009](#ui-009), [UI-150](#ui-150), [UI-455](#ui-455), [UI-456](#ui-456) · Sources: [resize checks](../../design/dwight-ui-design.md#8-rendering-motion-and-verification), [platform checks](../ROADMAP.md#macos-launch-matrix)
 
 - **Scope:** Measure List, Preview and Miller transitions and preview navigation on a real Mac. Check native accessibility and IME after layout changes.
 - **Not here:** New transitions, budget changes or Linux results.
 - **Outcome:** Larger layouts remain readable and responsive on tested displays.
 - **Done when:** Results cover 60 and 120 Hz where available, two scales and 200% text. Each untested case is named.
-- **Review:** Cycle all layouts while typing, resize narrow and move every 15 ms through 64 KiB files.
+- **Review:** Cycle search layouts while typing, enter a folder explicitly, resize Miller and move every 15 ms through 64 KiB files.
 - **Screens:** Each real window layout on the tested displays.
 - **Clip:** Layout cycle and rapid preview navigation at native speed.
 - **Perf:** `FRAME`, `PREVIEW`, missed frames, swapchain reallocations and peak GPU memory.
@@ -1171,6 +1141,22 @@ Host · Needs: [UI-456](#ui-456), [UI-413](#ui-413), [FS-012](engine-tasks.md#fs
 ## Deferred UI work
 
 These proposals are outside the [current objective](../ROADMAP.md#current-objective). Keep IDs for traceability. Recheck designs, contracts and dependencies before selecting any of them. Pending Enter also needs evidence and explicit approval.
+
+<a name="ui-303"></a>
+
+### UI-303: Collapse list sections
+Fixture · Needs: [UI-302](#ui-302) · Gate G2 · Sources: [List](../PALETTE.md#list)
+
+- **Scope:** Introduce collapsible headings with the first grouped view that needs them. Add the fixed time column with Calendar.
+- **Review:** Collapse a selected group, refresh and expand. Focus the heading and disable hidden actions. Verify keyboard and accessibility state. Capture both states and measure `FRAME` on 500 rows.
+
+<a name="ui-305"></a>
+
+### UI-305: Show brief result messages
+Fixture · Needs: [UI-302](#ui-302) · Sources: [effects](../PROTOCOL.md#action-effects-and-navigation), [Hello result](../plugins/HELLO.md#from-query-to-action)
+
+- **Scope:** Introduce a plain status toast with Hello. Show it once before navigation. Errors remain beside the affected item.
+- **Review:** Choose Hola, replay a duplicate and deliver a stale effect. Capture Compact and narrow List. Verify one announcement, no focus change and one expiry wake.
 
 ### Calculator and Paste
 

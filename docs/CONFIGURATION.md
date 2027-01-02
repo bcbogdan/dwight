@@ -22,7 +22,7 @@ Keep approvals, UI-saved layout preferences, indexes and history outside the dot
 
 **Development builds:** Use a sibling `dwight-dev/` runtime directory for `control.sock` and locks (`/tmp/dwight-dev-$UID/` for the fallback), with the [same ownership checks](PROTOCOL.md#connection-and-initialization). Use `~/.config/dwight-dev/` on macOS and `$XDG_CONFIG_HOME/dwight-dev/` on Linux for development settings. Use `~/Library/Application Support/Dwight Dev/` or `$XDG_DATA_HOME/dwight-dev/` for data. Launch development builds explicitly and never import release grants.
 
-**Ranking history:** `history_enabled = false` stops learning and ignores saved [frecency and query affinity](SEARCH.md#learning-from-selections). Choose **Clear Ranking History** in the menu bar to erase preferences from memory and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history), even when learning is disabled. Both disabling and clearing [invalidate pending updates](CORE-DATA-MODEL.md#learn-save-and-clear) immediately. Calculator and clipboard history are independent.
+**Ranking history:** `history_enabled = false` stops learning and ignores saved [frecency](SEARCH.md#learning-from-selections). Choose **Clear Ranking History** in the menu bar to erase preferences from memory and [`history.sqlite3`](CORE-DATA-MODEL.md#ranking-history), even when learning is disabled. Both disabling and clearing [invalidate pending updates](CORE-DATA-MODEL.md#learn-save-and-clear) immediately. Calculator and clipboard history are independent.
 
 **Private data:** Enabling [Clipboard History](DESKTOP.md#clipboard-history) makes its setup available; capture still requires local consent. Configure [AI provider credentials](DESKTOP.md#ai-chat) through the desktop settings. Never put tokens, captured text, chat transcripts or snippet bodies in the shared dotfile.
 
@@ -68,10 +68,9 @@ denied_capabilities = ["system:power", "fs:trash", "shell:exec"]
 
 [plugins."@builtin/file-search"]
 enabled = true
-hotkey = "Mod+Shift+F"
 
 [plugins."@builtin/file-search".settings]
-exclude = ["node_modules", ".git", "target"]
+exclude = ["node_modules", ".git", "target", "~/Library"] # macOS example
 
 [plugins."@builtin/file-search".commands.search-files]
 default_layout = "preview"

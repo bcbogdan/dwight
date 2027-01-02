@@ -292,8 +292,8 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 | Surface | Required behavior |
 | :--- | :--- |
 | App catalog building | Show progress for the selected search. Keep the previous permitted snapshot usable during a rebuild. |
-| File search | Name the tool. Distinguish a partial listing, no matches and tool failure. Offer Refresh for limited results and Retry or setup guidance on failure. |
-| `fs abc` times out | Show “File Search didn’t respond” and **Retry**. Keep the query in place. `Enter` retries only with **Retry** focused. |
+| File search | Keep `fs ` results compact with parent paths. Show “Still listing…” by 50 ms if needed. After navigation, announce new matches without moving the selection. **Update results** reuses the listing; **Rescan** starts over. Suggest a narrower root at a cap. |
+| Search failure | Distinguish an unavailable tool, timeout and completed miss. Offer setup or **Retry** on failure. Keep the query. `Enter` retries only with **Retry** focused. |
 | Snippet fields | Show a label, text field and live preview. Put an error directly below its field. The query is replaced by a breadcrumb. |
 | Quicklink prompt | Show the saved host and full resolved URL before Open. Disable Open while a required value is empty. |
 | AI Chat | Show provider and model above the composer. `Enter` sends; `Shift+Enter` adds a line. Replace Send with Stop while streaming. |
@@ -324,7 +324,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 - **Continuous squircle SDFs & resize:** Use the radii in §5.1. Check the compact panel on a [signed Mac build](../docs/ROADMAP.md#macos-launch-matrix). Measure missed frames and swapchain reallocations at 120 Hz for each supported layout.
 - **Analytic springs:** `quick` (`ω₀=36, ζ=1.0`) for hover, `press` (`ω₀=28.6, ζ=0.60`) for keycap depression and `standard` (`ω₀=24.0, ζ=0.96`) for layout changes. Clamp the underdamped `press` spring (~9.5% overshoot) to `0 ≤ travel ≤ front` so the keycap face never clips past the bottom bevel. Render at the display's refresh rate.
-- **Immediate feedback:** Selection, focus, typing and error states update in the next frame. Never animate the highlight between rows.
+- **Immediate feedback:** Selection, focus, typing, result-driven height and error states update in the next frame. Keep the top anchored. Reserve window springs for explicit layout switches. Never animate the highlight between rows.
 - **Reduced motion:** Apply final geometry and scroll position immediately. Keep the caret steady and show pressed keys through color without travel.
 - **Contrast test:** Port `macnkeys`'s `ThemeContrastTests.swift` as `cargo test -p dwight-ui wcag_aa_contrast`. Check every pair in [§2.5](#25-contrast-pairs) in Obsidian, Paper and both high-contrast themes against its own threshold. Composite translucent colors before measuring.
 - **Image comparisons:** Cover every layout in both themes, search and results focus, a selected hero, the Action Panel, each palette state, 200% text and each collapse range. Test native accessibility output and real window placement separately.
