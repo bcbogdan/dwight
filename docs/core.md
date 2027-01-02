@@ -79,7 +79,7 @@ Use [canonical IDs](cli.md#command-and-action-ids) for registration, grants and 
 | `PluginId` | `@builtin/app-launcher` | Stable owner, independent of a particular enablement |
 | `CommandId` | `@builtin/app-launcher:open` | Plugin ID plus command name |
 | `ActionName` | `launch` | Local to the command; canonical ID `@builtin/app-launcher:open:launch` |
-| `ItemKey` | (`@builtin/app-launcher:open`, `mac-7f3a…`) | `CommandId` plus opaque item ID |
+| `ItemKey` | (`@builtin/app-launcher:open`, `mac-7f3a…`) | `CommandId` plus opaque item ID: 1 to 128 ASCII letters, digits, `.`, `_` or `-` |
 
 Two commands may both return `terminal`. A plugin defines the stability of its item IDs. An [installation](plugin-app-launcher.md#macos-catalog) keeps its key across restarts and in-place updates; replacement changes its opaque `version`, moving it changes its key. A live answer can reuse an item ID across queries without granting access to any earlier value. The UI uses `ItemKey` only to keep its highlight and scroll position.
 
@@ -135,7 +135,7 @@ App Launcher publishes into the local catalog independently of typing. The core 
 1. **Register.** Give the linked producer a private `PublishCatalog` handle scoped to its source and command. The host sets visibility, grants, item and byte limits.
 2. **Prepare.** [Watch before scanning](plugin-app-launcher.md#catalog-publication). Debounce and coalesce watcher events before starting a rescan. Mark a small catalog dirty on changes during a scan and rescan before publishing. Serialize the final dirty check with publication. Consider incremental reconciliation if churn delays publication or makes scans expensive. Keep one build and the latest pending replacement per source. [Validate the full batch](#when-a-row-changes-meaning) and build its [matching data](search.md#matching-a-large-catalog) on a bounded worker.
 3. **Publish.** Recheck registration, read grants and latest submission. Atomically swap changed content and matching data, invalidating affected bindings before exposure. On failure retain the last permitted snapshot. Distinguish initial indexing, a successful empty batch and a failed first load.
-4. **Withdraw.** On disable or lost read access retire the source and remove its rows and badges immediately. Loss of launch permission alone leaves authorized search available.
+4. **Withdraw.** On disable or lost read access retire the source and remove its rows and badges immediately. Regaining access needs a new registration. Loss of launch permission alone leaves authorized search available.
 
 **Running status** lives in a separate map from `ItemKey` and version to badge. Join it when publishing a view snapshot. `PublishStatus` updates the map in memory and skips UI snapshot updates while the palette is hidden (zero idle wakeups). A change never rebuilds the catalog or matching data, restarts a search or retires a binding. Drop status for an unknown item or version.
 
@@ -272,7 +272,7 @@ stateDiagram-v2
 ```
 
 1. **Check the target without a lock.** On the adapter's worker, after any confirmation and queueing, resolve the target and compare it with the bound version. Keep a verified handle where the platform supports one.
-2. **Commit in memory.** In one short serialized step, recheck the live request and binding, target check, declaration, grants, confirmation, originating desktop, availability and deadline. Consume a single-use `CommitPermit`. Perform no I/O, `await` or OS call here.
+2. **Commit in memory.** The adapter redeems the permit on the thread that makes the OS call, as its last step before that call, so time spent queueing for the main thread stays cancellable. In one short serialized step, recheck the live request and binding, target check, declaration, grants, confirmation, originating desktop, availability and deadline. Consume a single-use `CommitPermit`. Perform no I/O, `await` or OS call here.
 3. **Act immediately.** Release the lock, then call the OS with the checked handle or target. Only the permit holder may mutate. For an independently mutating native handler, commit at dispatch to the child.
 
 Whichever reaches the serialized step first wins:
@@ -377,7 +377,7 @@ Local failures are typed and carry a display-safe message. The control API [enco
 
 ## Permissions
 
-Check declaration, caller scope, grants, consent and limits before discovery, matching, dispatch and delivery, including caches. On a configuration reload retire affected work, results and bindings immediately. Denying a mutation leaves permitted reads available.
+Check declaration, caller scope, grants, consent and limits before discovery, matching, dispatch and delivery, including caches. The desktop grants App Launcher the permissions it declares by default. On a configuration reload retire affected work, results and bindings immediately. Denying a mutation leaves permitted reads available.
 
 | Capability | Permits |
 |---|---|

@@ -113,7 +113,7 @@ default_layout = "preview"
 supported_layouts = ["preview", "list", "compact"]
 ```
 
-**Validate before discovery.** Reject duplicate IDs within their scopes, external claims to `@builtin/` or `@core/`, missing required handlers, unknown capabilities and unsupported effects. [Retire registrations](core.md#command-registration) on disable. Re-enabling creates a fresh registration.
+**Validate before discovery.** Reject duplicate IDs within their scopes, external claims to `@builtin/` or `@core/`, missing required handlers, unknown capabilities, unsupported effects and external publishers. [Retire registrations](core.md#command-registration) on disable. Re-enabling creates a fresh registration. A plugin is not registered while one of its publishers lacks a read grant it needs.
 
 **Actions and grants.** Declare each action's ID, title and effect or plugin work, including any destructive behavior and required confirmation description. Derive required capabilities from unambiguous declarations (`Copy` requires `clipboard:write`); state additional read, resource and action requirements explicitly. Show the complete requirements at approval. Declarations grant nothing. Reject undeclared actions, uncovered arguments and attempts to weaken host checks. Use [scoped capabilities](core.md#permissions): `network:rates` only covers rates; reserve `network` for general access and `shell:exec` for explicit process execution.
 
@@ -153,7 +153,11 @@ Later keep form drafts and dragging local. Revalidate committed fields and resol
 
 ### Typed host operations
 
-Linked modules receive `dwight-os` adapters as injected traits, so tests can supply fakes. Keep feature state, watchers, private indexes and caches in the module. Prefer a [per-plugin data directory](configuration.md#settings-and-local-data) for persistence until shared storage needs atomic operations. Publishers follow the [scan, dirty check and replace steps](core.md#app-catalog).
+Linked modules receive `dwight-os` adapters as injected traits, so tests can supply fakes. `dwight-sdk` owns the traits and their value types; `dwight-os` implements them.
+
+**Calling an adapter.** Each operation returns a boxed future. Neither the call nor polling it may block: the adapter does slow work on its own bounded worker and may reply from any thread. Dropping a future abandons work that has not started, and never undoes a committed change. The SDK depends on no async runtime. Native paths stay inside the adapter and never appear in public types, debug output or errors. An installation version crosses the boundary only as a digest.
+
+Keep feature state, watchers, private indexes and caches in the module. Prefer a [per-plugin data directory](configuration.md#settings-and-local-data) for persistence until shared storage needs atomic operations. Publishers follow the [scan, dirty check and replace steps](core.md#app-catalog).
 
 Bind each operation to a live request or a scoped, cancellable job with a deadline. At the [trust boundaries](core.md#real-trust-boundaries), enforce declarations, availability, resource scope, grants, consent and external [peer checks](protocol.md#local-peer-identity), including for cached results. Resolve [confirmation](core.md#action-validation-and-errors) before any destructive handler runs. A plugin cannot grant approval or prompt mid-handler.
 
@@ -162,7 +166,7 @@ Bind each operation to a live request or a scoped, cancellable job with a deadli
 | `Copy(text)` | `clipboard:write`; wait for clipboard acknowledgement. |
 | `Open(target)` | `os:open` plus grants for the resolved, scoped target. Recheck it at use. |
 | Paste | `os:paste` and necessary clipboard grants; verify the original destination. |
-| Internal `ListApps`, `WatchApps` | `os:apps:read`; scoped records and cancellable change notifications. |
+| Internal `ListApps`, `WatchApps` | `os:apps:read`; scoped records and cancellable change notifications. Listing returns every installation the user can access, or fails. A missing root is empty, and a subfolder the user has no permission to open is skipped. An unreadable root or any other I/O error is a failure. Only the adapter sees paths, so it filters out churn inside bundles and reports `Changed` or `Overflow`; the plugin debounces. |
 | Internal `PublishCatalog` | Registered linked source and current read grants; atomically replace [that source's rows](core.md#app-catalog) under host visibility and size limits. |
 | Internal `PublishStatus` | The same source and grants; replace running badges by item and version without touching the catalog, matching data or bindings (skips UI snapshot updates while hidden). |
 | Internal `LaunchApp(app_id, version)` | `os:apps:launch`; verify the exact installation on disk just before [commit](core.md#commit-at-most-once), without a lock. Acknowledge [OS submission](plugin-app-launcher.md#launch-handoff) separately from completion and focus. |

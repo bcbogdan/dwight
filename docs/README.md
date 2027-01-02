@@ -48,6 +48,7 @@ Desktop-only commands and their private data are [excluded from CLI and MCP acce
 
 - [Roadmap](roadmap.md): the current objective and the checks that gate each capability.
 - [Core, macOS UI and App Launcher](implementation/core-ui-app-launcher.md): ordered PRs, dependencies, verification steps and required evidence.
+- [Deviations from the plan](implementation/deviations.md): what was built differently from these specs, and why.
 - [Performance method](performance.md): how to benchmark, load test and qualify a platform, and where each target lives.
 - [Design system](../design/dwight-ui-design.md) and [interactive preview](../design/dwight-ui-preview.html): colors, type, sizes and states. Open the preview locally; it illustrates appearance and is not a product contract.
 
