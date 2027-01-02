@@ -62,31 +62,7 @@ impl Ranker {
     /// Scores every row in the view, which holds permitted sources only. A blank query matches
     /// nothing.
     pub fn rank(&mut self, catalog: &CatalogView, query: &str) -> Ranking {
-        let Some(query) = Query::new(query) else {
-            return Ranking::default();
-        };
-        let mut best = Best::default();
-        for source in &catalog.sources {
-            if let SourceState::Ready(snapshot) = &source.state {
-                for index in 0..snapshot.rows().len() {
-                    if let Some(score) = self.score(&snapshot.match_text()[index], &query) {
-                        best.add(Candidate {
-                            score,
-                            registration: &source.registration,
-                            snapshot,
-                            index,
-                        });
-                    }
-                }
-            }
-        }
-        let total = best.total;
-        let matches = best
-            .into_sorted()
-            .into_iter()
-            .map(|candidate| self.locate(&candidate, &query))
-            .collect();
-        Ranking { matches, total }
+        Pass::new(catalog, query).map_or_else(Ranking::default, |pass| pass.finish(self))
     }
 
     /// The score of the best single field that matches every word. Words score independently, so
@@ -105,59 +81,179 @@ impl Ranker {
             .max()
     }
 
-    fn locate(&mut self, candidate: &Candidate, query: &Query) -> Match {
-        let &Candidate {
-            score,
-            registration,
-            snapshot,
-            index,
-        } = candidate;
-        let title = candidate.text().title.slice(..);
+    /// What to highlight in the title, or nothing if the score came from a keyword.
+    fn locate(
+        &mut self,
+        snapshot: &SourceSnapshot,
+        place: Place,
+        query: &Query,
+    ) -> Vec<Range<usize>> {
+        let title = snapshot.match_text()[place.row].title.slice(..);
         let mut positions = Vec::new();
         let title_score: Option<u32> = query
             .words()
             .map(|word| self.matcher.fuzzy_indices(title, word, &mut positions))
             .map(|score| score.map(u32::from))
             .sum();
-        let title_ranges = if title_score == Some(score) {
-            positions.sort_unstable();
-            positions.dedup();
-            byte_ranges(&snapshot.rows()[index].title, &positions)
-        } else {
-            Vec::new()
-        };
-        Match {
-            registration: Arc::clone(registration),
-            score,
-            title_ranges,
-            snapshot: Arc::clone(snapshot),
-            index,
+        if title_score != Some(place.score) {
+            return Vec::new();
         }
+        positions.sort_unstable();
+        positions.dedup();
+        byte_ranges(&snapshot.rows()[place.row].title, &positions)
+    }
+}
+
+/// One query over one view of the catalog. It can stop after any row and continue on another thread.
+pub(crate) struct Pass {
+    sources: Vec<ReadySource>,
+    query: Query,
+    /// The source and row to score next.
+    next: (usize, usize),
+    /// Best first once every row is scored, and in heap order until then.
+    best: Vec<Place>,
+    total: usize,
+    /// For the first of `best`, once every row is scored.
+    matches: Vec<Match>,
+}
+
+struct ReadySource {
+    registration: Arc<Registration>,
+    snapshot: Arc<SourceSnapshot>,
+}
+
+#[derive(Clone, Copy)]
+struct Place {
+    score: u32,
+    source: usize,
+    row: usize,
+}
+
+impl Pass {
+    /// `None` if nothing can match.
+    pub(crate) fn new(catalog: &CatalogView, query: &str) -> Option<Self> {
+        let query = Query::new(query)?;
+        let sources = catalog.sources.iter().filter_map(|source| {
+            let SourceState::Ready(snapshot) = &source.state else {
+                return None;
+            };
+            Some(ReadySource {
+                registration: Arc::clone(&source.registration),
+                snapshot: Arc::clone(snapshot),
+            })
+        });
+        Some(Self {
+            sources: sources.collect(),
+            query,
+            next: (0, 0),
+            best: Vec::new(),
+            total: 0,
+            matches: Vec::new(),
+        })
+    }
+
+    pub(crate) fn finish(mut self, ranker: &mut Ranker) -> Ranking {
+        loop {
+            if let Some(ranking) = self.advance(ranker, usize::MAX) {
+                return ranking;
+            }
+        }
+    }
+
+    pub(crate) fn words(&self) -> usize {
+        self.query.len()
+    }
+
+    pub(crate) fn rows(&self) -> usize {
+        let rows = self.sources.iter().map(|s| s.snapshot.rows().len());
+        rows.sum()
+    }
+
+    /// Handles up to `limit` rows: first scoring each one, then finding what to highlight in the
+    /// best. Returns the result once neither is left.
+    pub(crate) fn advance(&mut self, ranker: &mut Ranker, limit: usize) -> Option<Ranking> {
+        let scored = self.score(ranker, limit);
+        for _ in scored..limit {
+            let Some(&place) = self.best.get(self.matches.len()) else {
+                return Some(Ranking {
+                    matches: std::mem::take(&mut self.matches),
+                    total: self.total,
+                });
+            };
+            let source = &self.sources[place.source];
+            self.matches.push(Match {
+                registration: Arc::clone(&source.registration),
+                score: place.score,
+                title_ranges: ranker.locate(&source.snapshot, place, &self.query),
+                snapshot: Arc::clone(&source.snapshot),
+                index: place.row,
+            });
+        }
+        None
+    }
+
+    /// Returns how many rows it scored: fewer than `limit` only when none are left.
+    fn score(&mut self, ranker: &mut Ranker, limit: usize) -> usize {
+        if self.next.0 == self.sources.len() {
+            return 0;
+        }
+        let kept = self.best.iter().map(|&p| Candidate::new(&self.sources, p));
+        let mut best = Best(kept.collect());
+        let mut scored = 0;
+        while scored < limit
+            && let Some(source) = self.sources.get(self.next.0)
+        {
+            let Some(text) = source.snapshot.match_text().get(self.next.1) else {
+                self.next = (self.next.0 + 1, 0);
+                continue;
+            };
+            if let Some(score) = ranker.score(text, &self.query) {
+                self.total += 1;
+                best.add(Candidate::new(
+                    &self.sources,
+                    Place {
+                        score,
+                        source: self.next.0,
+                        row: self.next.1,
+                    },
+                ));
+            }
+            self.next.1 += 1;
+            scored += 1;
+        }
+        let best = if self.next.0 == self.sources.len() {
+            best.0.into_sorted_vec()
+        } else {
+            best.0.into_vec()
+        };
+        self.best = best.into_iter().map(|candidate| candidate.place).collect();
+        scored
     }
 }
 
 struct Candidate<'a> {
-    score: u32,
-    registration: &'a Arc<Registration>,
-    snapshot: &'a Arc<SourceSnapshot>,
-    index: usize,
+    place: Place,
+    source: &'a ReadySource,
 }
 
-impl Candidate<'_> {
-    fn text(&self) -> &RowText {
-        &self.snapshot.match_text()[self.index]
+impl<'a> Candidate<'a> {
+    fn new(sources: &'a [ReadySource], place: Place) -> Self {
+        Self {
+            place,
+            source: &sources[place.source],
+        }
     }
 
     fn order(&self) -> impl Ord {
-        let text = self.text();
-        let command = self.registration.command();
+        let text = &self.source.snapshot.match_text()[self.place.row];
+        let command = self.source.registration.command();
         (
-            Reverse(self.score),
+            Reverse(self.place.score),
             text.title_order.as_str(),
             text.subtitle_order.as_str(),
             command.plugin().as_str(),
             command.name(),
-            self.snapshot.rows()[self.index].id.as_str(),
+            self.source.snapshot.rows()[self.place.row].id.as_str(),
         )
     }
 }
@@ -185,24 +281,16 @@ impl Eq for Candidate<'_> {}
 
 /// The best candidates so far, with the worst of them on top.
 #[derive(Default)]
-struct Best<'a> {
-    heap: BinaryHeap<Candidate<'a>>,
-    total: usize,
-}
+struct Best<'a>(BinaryHeap<Candidate<'a>>);
 
 impl<'a> Best<'a> {
     fn add(&mut self, candidate: Candidate<'a>) {
-        self.total += 1;
-        if self.heap.len() < MAX_RESULTS {
-            self.heap.push(candidate);
-        } else if let Some(mut worst) = self.heap.peek_mut()
+        if self.0.len() < MAX_RESULTS {
+            self.0.push(candidate);
+        } else if let Some(mut worst) = self.0.peek_mut()
             && candidate < *worst
         {
             *worst = candidate;
         }
-    }
-
-    fn into_sorted(self) -> Vec<Candidate<'a>> {
-        self.heap.into_sorted_vec()
     }
 }
