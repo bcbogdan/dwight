@@ -5,6 +5,8 @@
 mod action_id;
 pub mod catalog;
 mod core;
+mod match_text;
+pub mod ranking;
 pub mod registry;
 pub mod worker;
 
