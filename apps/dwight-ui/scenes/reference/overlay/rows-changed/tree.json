@@ -1,0 +1,963 @@
+{
+  "t": 1.5166666666666666,
+  "viewport": [
+    748.0,
+    508.0
+  ],
+  "scale": 2.0,
+  "dark_system": true,
+  "reduced_motion": false,
+  "time_scale": 1.0,
+  "animating": false,
+  "elements": [
+    {
+      "path": "#0",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        748.0,
+        508.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000"
+    },
+    {
+      "path": "#0/panel",
+      "role": "group",
+      "rect": [
+        34.0,
+        26.0,
+        680.0,
+        402.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 16.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#121314ff",
+      "key": "panel",
+      "effectiveFill": "#121314ff",
+      "baseline": 71.5,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 8.0,
+          "blur": 22.0,
+          "spread": 0.0,
+          "color": "#0000004d",
+          "inset": false
+        },
+        {
+          "x": 0.0,
+          "y": 2.0,
+          "blur": 5.0,
+          "spread": 0.0,
+          "color": "#00000038",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "#0/panel/focus-shield",
+      "role": "none",
+      "rect": [
+        34.0,
+        26.0,
+        680.0,
+        402.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "focus-shield"
+    },
+    {
+      "path": "#0/panel/#1",
+      "role": "group",
+      "rect": [
+        46.0,
+        38.0,
+        656.0,
+        58.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 71.5
+    },
+    {
+      "path": "#0/panel/#1/query",
+      "role": "textbox",
+      "rect": [
+        46.0,
+        54.0,
+        656.0,
+        26.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": true,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "query",
+      "label": "Search",
+      "text": "term",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 26.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        28.2,
+        26.0
+      ],
+      "baseline": 71.5,
+      "inkBounds": [
+        46.0,
+        54.0,
+        28.19,
+        26.0
+      ],
+      "caret": [
+        74.19,
+        54.0,
+        1.5,
+        26.0
+      ],
+      "selection": [
+        4,
+        4
+      ]
+    },
+    {
+      "path": "#0/panel/row-1",
+      "role": "group",
+      "rect": [
+        46.0,
+        96.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-1",
+      "baseline": 120.38
+    },
+    {
+      "path": "#0/panel/row-1/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        107.88,
+        81.77,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 1",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        81.77,
+        16.25
+      ],
+      "baseline": 120.38,
+      "inkBounds": [
+        46.0,
+        107.88,
+        81.76,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-2",
+      "role": "group",
+      "rect": [
+        46.0,
+        136.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-2",
+      "baseline": 160.38
+    },
+    {
+      "path": "#0/panel/row-2/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        147.88,
+        84.41,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 2",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.41,
+        16.25
+      ],
+      "baseline": 160.38,
+      "inkBounds": [
+        46.0,
+        147.88,
+        84.4,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-3",
+      "role": "group",
+      "rect": [
+        46.0,
+        176.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-3",
+      "baseline": 200.38
+    },
+    {
+      "path": "#0/panel/row-3/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        187.88,
+        84.51,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 3",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.51,
+        16.25
+      ],
+      "baseline": 200.38,
+      "inkBounds": [
+        46.0,
+        187.88,
+        84.51,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-4",
+      "role": "group",
+      "rect": [
+        46.0,
+        216.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-4",
+      "baseline": 240.38
+    },
+    {
+      "path": "#0/panel/row-4/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        227.88,
+        84.88,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 4",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.88,
+        16.25
+      ],
+      "baseline": 240.38,
+      "inkBounds": [
+        46.0,
+        227.88,
+        84.87,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-5",
+      "role": "group",
+      "rect": [
+        46.0,
+        256.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-5",
+      "baseline": 280.38
+    },
+    {
+      "path": "#0/panel/row-5/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        267.88,
+        84.2,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 5",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.2,
+        16.25
+      ],
+      "baseline": 280.38,
+      "inkBounds": [
+        46.0,
+        267.88,
+        84.19,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-6",
+      "role": "group",
+      "rect": [
+        46.0,
+        296.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-6",
+      "baseline": 320.38
+    },
+    {
+      "path": "#0/panel/row-6/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        307.88,
+        84.54,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 6",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.54,
+        16.25
+      ],
+      "baseline": 320.38,
+      "inkBounds": [
+        46.0,
+        307.88,
+        84.54,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-7",
+      "role": "group",
+      "rect": [
+        46.0,
+        336.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-7",
+      "baseline": 360.38
+    },
+    {
+      "path": "#0/panel/row-7/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        347.88,
+        83.84,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 7",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        83.84,
+        16.25
+      ],
+      "baseline": 360.38,
+      "inkBounds": [
+        46.0,
+        347.88,
+        83.83,
+        16.25
+      ]
+    },
+    {
+      "path": "#0/panel/row-8",
+      "role": "group",
+      "rect": [
+        46.0,
+        376.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-8",
+      "baseline": 400.38
+    },
+    {
+      "path": "#0/panel/row-8/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        387.88,
+        84.52,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 8",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        84.52,
+        16.25
+      ],
+      "baseline": 400.38,
+      "inkBounds": [
+        46.0,
+        387.88,
+        84.52,
+        16.25
+      ]
+    }
+  ],
+  "warnings": [],
+  "imeArea": [
+    74.19,
+    54.0,
+    2.0,
+    26.0
+  ],
+  "accessibility": {
+    "bounds": [
+      0.0,
+      0.0,
+      748.0,
+      508.0
+    ],
+    "children": [
+      {
+        "bounds": [
+          34.0,
+          26.0,
+          680.0,
+          402.0
+        ],
+        "children": [
+          {
+            "actions": [
+              "click",
+              "focus",
+              "set-value",
+              "replace-selected-text",
+              "set-text-selection"
+            ],
+            "bounds": [
+              46.0,
+              54.0,
+              656.0,
+              26.0
+            ],
+            "key": "query",
+            "name": "Search",
+            "placeholder": "Search",
+            "role": "text-input",
+            "selection": [
+              1,
+              4,
+              1,
+              4
+            ],
+            "states": [
+              "focused"
+            ],
+            "value": "term"
+          },
+          {
+            "bounds": [
+              46.0,
+              96.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  107.9,
+                  81.8,
+                  16.3
+                ],
+                "name": "Placeholder 1",
+                "role": "label"
+              }
+            ],
+            "key": "row-1",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              136.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  147.9,
+                  84.4,
+                  16.3
+                ],
+                "name": "Placeholder 2",
+                "role": "label"
+              }
+            ],
+            "key": "row-2",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              176.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  187.9,
+                  84.5,
+                  16.3
+                ],
+                "name": "Placeholder 3",
+                "role": "label"
+              }
+            ],
+            "key": "row-3",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              216.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  227.9,
+                  84.9,
+                  16.3
+                ],
+                "name": "Placeholder 4",
+                "role": "label"
+              }
+            ],
+            "key": "row-4",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              256.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  267.9,
+                  84.2,
+                  16.3
+                ],
+                "name": "Placeholder 5",
+                "role": "label"
+              }
+            ],
+            "key": "row-5",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              296.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  307.9,
+                  84.5,
+                  16.3
+                ],
+                "name": "Placeholder 6",
+                "role": "label"
+              }
+            ],
+            "key": "row-6",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              336.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  347.9,
+                  83.8,
+                  16.3
+                ],
+                "name": "Placeholder 7",
+                "role": "label"
+              }
+            ],
+            "key": "row-7",
+            "role": "group"
+          },
+          {
+            "bounds": [
+              46.0,
+              376.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  387.9,
+                  84.5,
+                  16.3
+                ],
+                "name": "Placeholder 8",
+                "role": "label"
+              }
+            ],
+            "key": "row-8",
+            "role": "group"
+          }
+        ],
+        "key": "panel",
+        "role": "group"
+      },
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "role": "status",
+        "states": [
+          "live-polite"
+        ]
+      }
+    ],
+    "role": "window"
+  }
+}

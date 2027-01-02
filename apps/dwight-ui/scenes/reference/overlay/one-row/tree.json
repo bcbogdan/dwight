@@ -1,0 +1,334 @@
+{
+  "t": 0.0,
+  "viewport": [
+    748.0,
+    508.0
+  ],
+  "scale": 2.0,
+  "dark_system": true,
+  "reduced_motion": false,
+  "time_scale": 1.0,
+  "animating": false,
+  "elements": [
+    {
+      "path": "#0",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        748.0,
+        508.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000"
+    },
+    {
+      "path": "#0/panel",
+      "role": "group",
+      "rect": [
+        34.0,
+        26.0,
+        680.0,
+        122.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 16.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#121314ff",
+      "key": "panel",
+      "effectiveFill": "#121314ff",
+      "baseline": 71.5,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 8.0,
+          "blur": 22.0,
+          "spread": 0.0,
+          "color": "#0000004d",
+          "inset": false
+        },
+        {
+          "x": 0.0,
+          "y": 2.0,
+          "blur": 5.0,
+          "spread": 0.0,
+          "color": "#00000038",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "#0/panel/focus-shield",
+      "role": "none",
+      "rect": [
+        34.0,
+        26.0,
+        680.0,
+        122.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "focus-shield"
+    },
+    {
+      "path": "#0/panel/#1",
+      "role": "group",
+      "rect": [
+        46.0,
+        38.0,
+        656.0,
+        58.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 71.5
+    },
+    {
+      "path": "#0/panel/#1/query",
+      "role": "textbox",
+      "rect": [
+        46.0,
+        54.0,
+        656.0,
+        26.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": true,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "query",
+      "label": "Search",
+      "text": "",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 26.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        0.0,
+        26.0
+      ],
+      "baseline": 71.5,
+      "caret": [
+        46.0,
+        54.0,
+        1.5,
+        26.0
+      ],
+      "selection": [
+        0,
+        0
+      ]
+    },
+    {
+      "path": "#0/panel/row-1",
+      "role": "group",
+      "rect": [
+        46.0,
+        96.0,
+        656.0,
+        40.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "row-1",
+      "baseline": 120.38
+    },
+    {
+      "path": "#0/panel/row-1/#0",
+      "role": "text",
+      "rect": [
+        46.0,
+        107.88,
+        81.77,
+        16.25
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Placeholder 1",
+      "color": "#eff0f2ff",
+      "textStyle": {
+        "size": 13.0,
+        "weight": 400.0,
+        "lineHeight": 16.25,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Inter"
+      },
+      "textSize": [
+        81.77,
+        16.25
+      ],
+      "baseline": 120.38,
+      "inkBounds": [
+        46.0,
+        107.88,
+        81.76,
+        16.25
+      ]
+    }
+  ],
+  "warnings": [],
+  "imeArea": [
+    46.0,
+    54.0,
+    2.0,
+    26.0
+  ],
+  "accessibility": {
+    "bounds": [
+      0.0,
+      0.0,
+      748.0,
+      508.0
+    ],
+    "children": [
+      {
+        "bounds": [
+          34.0,
+          26.0,
+          680.0,
+          122.0
+        ],
+        "children": [
+          {
+            "actions": [
+              "click",
+              "focus",
+              "set-value",
+              "replace-selected-text",
+              "set-text-selection"
+            ],
+            "bounds": [
+              46.0,
+              54.0,
+              656.0,
+              26.0
+            ],
+            "key": "query",
+            "name": "Search",
+            "placeholder": "Search",
+            "role": "text-input",
+            "selection": [
+              1,
+              0,
+              1,
+              0
+            ],
+            "states": [
+              "focused"
+            ],
+            "value": ""
+          },
+          {
+            "bounds": [
+              46.0,
+              96.0,
+              656.0,
+              40.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  46.0,
+                  107.9,
+                  81.8,
+                  16.3
+                ],
+                "name": "Placeholder 1",
+                "role": "label"
+              }
+            ],
+            "key": "row-1",
+            "role": "group"
+          }
+        ],
+        "key": "panel",
+        "role": "group"
+      },
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "role": "status",
+        "states": [
+          "live-polite"
+        ]
+      }
+    ],
+    "role": "window"
+  }
+}
