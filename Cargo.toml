@@ -22,7 +22,3 @@ unsafe_code = "deny" # Crates that call native APIs allow it on the modules that
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
-
-# Line numbers in Rune's own code are not worth 2 GB of debug info per target directory.
-[profile.dev.package."*"]
-debug = false

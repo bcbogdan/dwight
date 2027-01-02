@@ -24,8 +24,6 @@ jobs:
           # A system that cannot build some crates excludes them here: --workspace --exclude <crate>
           - os: macos-15
             packages: --workspace
-            # Reference images are only valid here. See apps/dwight-ui/README.md.
-            scene_images: required
           - os: ubuntu-24.04
             packages: --workspace
     steps:
@@ -45,8 +43,6 @@ jobs:
         run: cargo clippy ${{ matrix.packages }} --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test ${{ matrix.packages }} --locked
-        env:
-          DWIGHT_REQUIRE_SCENE_IMAGES: ${{ matrix.scene_images }}
       - name: Upload rendered scenes
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

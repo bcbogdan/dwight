@@ -19,7 +19,7 @@ cargo run --locked -p dwight-ui --features keys-overlay -- --scene shell/field -
 
 The second command needs `ffmpeg` on your `PATH` (`brew install ffmpeg`). Add `-- --list-scenes` for the scene names or `-- --help` for every flag, such as `--theme light` and `--text-scale 2`.
 
-`--scene` uses a virtual clock, bundled fonts and Rune's software renderer, so the same build gives the same result on every run. Characters missing from the bundled fonts draw as boxes. Environment variables starting with `RUNE_` can change the result; the tests clear them and fix the locale.
+`--scene` uses a virtual clock and bundled fonts, so the same build gives the same result on every run. Characters missing from the bundled fonts draw as boxes. Environment variables starting with `RUNE_` can change the result; the tests clear them and fix the locale.
 
 Scripts are JSON lists of timed input. Recordings stop at the `end` mark. The caret blinks every half second after the last key, so put the mark within that time to keep it visible.
 
@@ -41,7 +41,7 @@ On an image difference, `target/scenes/<case>` holds `expected.png`, `actual.png
 ## Update references
 
 1. Run `DWIGHT_UPDATE_SCENES=1 cargo test --locked -p dwight-ui --test scenes`. Without macOS 15 on Apple silicon this updates trees only.
-2. If images still need updating, open a draft PR, since CI does not run on a branch alone. Download `scenes-macos-15` from the failed run and copy each `<case>/first/image.png` to `apps/dwight-ui/scenes/reference/<case>/macos-15.png`.
+2. If images still need updating, open a draft PR, since CI does not run on a branch alone. Download `scenes-macos-15` from the failed run and copy each `<case>/actual.png` to `apps/dwight-ui/scenes/reference/<case>/macos-15.png`.
 3. Run `git status` to list changed and new references. Read the tree changes and open every image, since `git diff` does not show pixels.
 4. Run the comparison again without the variable.
 

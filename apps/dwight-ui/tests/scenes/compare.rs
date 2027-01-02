@@ -100,12 +100,19 @@ pub fn compare_trees(expected: &str, actual: &str) -> Result<(), String> {
     ))
 }
 
+/// Outside the folder CI uploads, since these differences are not real failures.
+fn self_test_dir(name: &str) -> std::path::PathBuf {
+    let dir = crate::render::temp_dir().join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
 #[test]
 fn one_changed_pixel_fails_and_saves_three_images() {
-    use crate::render::{OutputDir, render};
+    use crate::render::render;
 
-    let output = OutputDir::for_self_test("one-changed-pixel");
-    let expected = Image::decode(&render(&output, &["--scene", "shell/field"]).png);
+    let output = self_test_dir("one-changed-pixel");
+    let expected = Image::decode(&render(&["--scene", "shell/field"]).png);
     assert_eq!(compare_images(&expected, &expected, &output), Ok(()));
     assert!(!output.join("difference.png").exists());
 
@@ -120,6 +127,7 @@ fn one_changed_pixel_fails_and_saves_three_images() {
     let difference = saved("difference.png");
     assert_eq!(difference.pixel(0, 0), Some(&[255, 0, 0, 255][..]));
     assert_eq!(difference.pixel(1, 0), Some(&[0, 0, 0, 255][..]));
+    fs::remove_dir_all(output).unwrap();
 }
 
 #[test]
@@ -129,8 +137,9 @@ fn a_changed_size_fails() {
         height,
         rgba: vec![9; 8 * height as usize],
     };
-    let output = crate::render::OutputDir::for_self_test("changed-size");
+    let output = self_test_dir("changed-size");
     assert!(compare_images(&image(2), &image(3), &output).is_err());
+    fs::remove_dir_all(output).unwrap();
 }
 
 #[test]

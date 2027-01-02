@@ -1,4 +1,4 @@
-use rune::{App, AppSpec, CpuFirst};
+use rune::{App, AppSpec};
 
 use crate::app::{self, State};
 use crate::scenes;
@@ -8,17 +8,15 @@ const SIZE: (f32, f32) = (680.0, 440.0);
 
 /// Opens the development window, or renders headlessly when given Rune's `--scene` flags.
 pub fn run() {
-    let mut app = App::new(AppSpec::<State> {
+    if renders_scene() {
+        // Installed fonts vary between machines; bundled ones do not. Must precede text layout.
+        rune::text::set_system_fonts(false);
+    }
+    App::new(AppSpec::<State> {
         scenes: scenes::all(),
         ..AppSpec::new("Dwight Development", SIZE, State::new, app::view)
-    });
-    if renders_scene() {
-        // Installed fonts and the GPU vary between machines. Bundled fonts and the software
-        // renderer do not. This must run before the first text layout.
-        rune::text::set_system_fonts(false);
-        app = app.cpu_first(CpuFirst::Only);
-    }
-    app.run();
+    })
+    .run();
 }
 
 /// Rune reads its flags only in these builds. Elsewhere `--scene` opens the normal window.

@@ -1,7 +1,6 @@
-use std::fs::File;
-use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{self, Command};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::{env, fs};
 
 use crate::compare::{Image, compare_images, compare_trees};
@@ -16,25 +15,27 @@ pub struct Rendered {
 
 /// Renders `args` twice, requires equal results and compares them with the references for `name`.
 pub fn check(name: &str, args: &[&str]) {
-    let output = OutputDir::for_case(name);
-    let first = render(&output.join("first"), args);
-    let second = render(&output.join("second"), args);
+    let first = render(args);
+    let second = render(args);
+    let output = output_dir(name);
+    fs::write(output.join("actual.png"), &first.png).unwrap();
     assert!(
         first.tree == second.tree,
         "{name}: two runs gave different trees"
     );
-    assert!(
-        first.png == second.png,
-        "{name}: two runs gave different images"
-    );
+    if first.png != second.png {
+        let images = (Image::decode(&first.png), Image::decode(&second.png));
+        let difference = compare_images(&images.0, &images.1, &output);
+        panic!("{name}: two runs gave different images: {difference:?}");
+    }
 
     let reference = package_dir().join("scenes/reference").join(name);
     let update = env::var("DWIGHT_UPDATE_SCENES").is_ok_and(|value| value == "1");
     let images = compares_images();
     if update {
         assert!(
-            !images_required(),
-            "{name}: cannot update references while images are required"
+            !in_ci(),
+            "{name}: CI compares references and never updates them"
         );
         fs::create_dir_all(&reference).unwrap();
         fs::write(reference.join("tree.json"), &first.tree).unwrap();
@@ -61,12 +62,16 @@ pub fn check(name: &str, args: &[&str]) {
     assert!(failures.is_empty(), "{name}: {}", failures.join("\n"));
 }
 
-pub fn render(dir: &Path, args: &[&str]) -> Rendered {
+pub fn render(args: &[&str]) -> Rendered {
     // Other builds ignore Rune's flags, so each test would open a real window and wait.
     if !cfg!(any(debug_assertions, feature = "keys-overlay")) {
         panic!("scene tests need a debug build or the keys-overlay feature");
     }
-    fs::create_dir_all(dir).unwrap();
+    // Tests run in parallel, in one process or several, so each render gets its own folder.
+    static RENDERS: AtomicU32 = AtomicU32::new(0);
+    let render = RENDERS.fetch_add(1, Ordering::Relaxed);
+    let dir = temp_dir().join(format!("render-{}-{render}", process::id()));
+    fs::create_dir_all(&dir).unwrap();
     let (tree, png) = (dir.join("tree.json"), dir.join("image.png"));
     let mut command = Command::new(env!("CARGO_BIN_EXE_dwight-ui"));
     command
@@ -87,50 +92,26 @@ pub fn render(dir: &Path, args: &[&str]) -> Rendered {
         "{args:?} failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    Rendered {
+    let rendered = Rendered {
         tree: fs::read_to_string(tree).unwrap(),
         png: fs::read(png).unwrap(),
-    }
+    };
+    fs::remove_dir_all(dir).unwrap();
+    rendered
 }
 
-/// An emptied folder that no other test process can use until this is dropped.
-pub struct OutputDir {
-    path: PathBuf,
-    _lock: File,
+/// `target/scenes/<case>`, which CI uploads after a failure.
+fn output_dir(name: &str) -> PathBuf {
+    let dir = temp_dir().with_file_name("scenes").join(name);
+    fs::create_dir_all(&dir).unwrap();
+    // Left by an earlier failure, these would look like the latest result.
+    for file in ["expected.png", "difference.png"] {
+        let _ = fs::remove_file(dir.join(file));
+    }
+    dir
 }
 
-impl OutputDir {
-    /// `target/scenes/<case>`, which CI uploads after a failure.
-    fn for_case(name: &str) -> Self {
-        Self::open(temp_dir().with_file_name("scenes").join(name), name)
-    }
-
-    /// For tests of the comparison itself, whose differences are not real failures.
-    pub fn for_self_test(name: &str) -> Self {
-        Self::open(temp_dir().join(name), name)
-    }
-
-    fn open(path: PathBuf, name: &str) -> Self {
-        let lock = temp_dir().join(format!("{}.lock", name.replace('/', "-")));
-        let lock = File::create(lock).unwrap();
-        lock.lock().unwrap();
-        if path.exists() {
-            fs::remove_dir_all(&path).unwrap();
-        }
-        fs::create_dir_all(&path).unwrap();
-        Self { path, _lock: lock }
-    }
-}
-
-impl Deref for OutputDir {
-    type Target = Path;
-
-    fn deref(&self) -> &Path {
-        &self.path
-    }
-}
-
-fn temp_dir() -> &'static Path {
+pub fn temp_dir() -> &'static Path {
     Path::new(env!("CARGO_TARGET_TMPDIR"))
 }
 
@@ -141,16 +122,16 @@ fn package_dir() -> &'static Path {
 fn compares_images() -> bool {
     let supported =
         cfg!(all(target_os = "macos", target_arch = "aarch64")) && macos_major() == "15";
+    // Otherwise a new runner image would silently skip the comparison.
     assert!(
-        supported || !images_required(),
-        "DWIGHT_REQUIRE_SCENE_IMAGES is set, but this is not macOS 15 on Apple silicon"
+        supported || !cfg!(target_os = "macos") || !in_ci(),
+        "CI must compare images on macOS 15 on Apple silicon"
     );
     supported
 }
 
-/// CI sets this on the image job, so a new runner image cannot silently skip the comparison.
-fn images_required() -> bool {
-    env::var_os("DWIGHT_REQUIRE_SCENE_IMAGES").is_some_and(|value| !value.is_empty())
+fn in_ci() -> bool {
+    env::var_os("CI").is_some()
 }
 
 fn macos_major() -> String {
