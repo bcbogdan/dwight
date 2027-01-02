@@ -157,7 +157,7 @@ Tasks descended from LAUNCH-02 also compare affected scenes, as part of `cargo t
 | `make-app-fixtures.sh` | 10 | Builds disposable `.app` folders, including duplicates, symlinks, nested helpers and background-only bundles |
 | Runnable stub | 12 | An app that records its bundle path and launch count in the fixture folder. It can be built under any fixture name, such as Demo Editor or TextEdit. A `broken` variant passes Dwight's check but fails to start. |
 
-Shared fakes and `demo` live behind a `testing` feature of `dwight-sdk` that release builds never enable. Development builds accept two overrides, ignored by release builds: `DWIGHT_DEMO=1` (from 13) uses the demo catalog with simulated effects, and `DWIGHT_APP_ROOTS=<dir>` (from 10) replaces the real app folders.
+Shared fakes and `demo` live behind a `testing` feature of `dwight-sdk` that release builds never enable. Development builds accept two overrides, ignored by release builds: `DWIGHT_DEMO=1` (from 13) uses the demo catalog with simulated effects, and `DWIGHT_APP_ROOTS=<dir>` (from 10) replaces the real app folders with [the same layout below `<dir>`](../plugin-app-launcher.md#macos-catalog).
 
 ### Evidence
 
