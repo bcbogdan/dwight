@@ -10,28 +10,28 @@ One invocation operates on the window active **before Dwight took focus**. Two w
 
 - **`dwight-ui`** owns foreground capture, native handles, display information and focus restoration. Its desktop adapter resolves the target and applies bounds in the originating graphical session. Native handles stay in the adapter.
 - **`dwight-core`** owns the interactive session, permitted commands, ranked rows and action bindings. It dispatches approved operations directly to the [local desktop adapter](../ARCHITECTURE.md#os-ownership).
-- **`plugins/window-management`** is a linked plugin that supplies placement choices. Its [internal window operations](../PLUGINS.md#typed-host-operations) run under the request's effective grants, available operations, deadline and cancellation token.
+- **`plugins/window-management`** is a linked plugin that supplies placement choices, computes proposed bounds and keeps restore points. Its [injected window services](../PLUGINS.md#typed-host-operations) run under the request's effective grants, available operations, deadline and cancellation token.
 
 This is a [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) **desktop-only** feature. Exclude commands, targets, titles, display details and results from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, previews, resources and invocation. Opening the palette with `dwight ui open` does not give the caller a placement action.
 
 ## Find the window and choose a placement
 
-1. **Open Dwight.** Record the original foreground identity without blocking. Draw the input field and start `session.open` immediately. Resolve the window reference and inspect it asynchronously after the first frame. If the adapter cannot prove it is the original window, withhold placement. Never reuse a previous session's reference.
-2. **Search for `Left Half`.** The UI keeps draft text and selection local and sends committed text with `session.query`. The core can match static placement titles in the desktop [Root Search catalog](../SEARCH.md#root-search). A title match alone cannot move anything.
+1. **Open Dwight.** Record the original foreground identity without blocking. `open_session` constructs a fresh local session synchronously. Resolve the window reference and inspect it asynchronously after the first frame. If the adapter cannot prove it is the original window, withhold placement. Never reuse a previous session's reference.
+2. **Search for `Left Half`.** The UI keeps draft text and selection local and calls `Session::query` with committed text. The core matches static placement titles in the desktop [Root Search catalog](../SEARCH.md#root-search). A title match alone cannot move anything.
 3. **Check the subtitle.** With `os:windows:read`, the host can use the original window inspection from step 1 to label the matching row with the app, window and display. Typing never queries the plugin or starts another inspection. If the adapter cannot identify the original window, explain how to select it again. Never use Dwight itself or whichever window happens to be foreground now.
-4. **Choose a current result.** `Enter` runs its primary action. `Mod+.` opens the Action Panel for the highlighted item. No placement accepts [pending Enter](../PALETTE.md#fast-typing-and-activation). `Escape` follows the usual [palette rules](../PALETTE.md#keyboard-shortcuts) without committing a move.
+4. **Choose a current result.** [Press `Enter`](../PALETTE.md#fast-typing-and-activation) once the placement is available to run its primary action. `Mod+.` opens the Action Panel for the highlighted item. `Escape` follows the usual [palette rules](../PALETTE.md#keyboard-shortcuts) without committing a move.
 
-[`GetWindowTarget`](../PLUGINS.md#typed-host-operations) supplies an opaque reference, permitted labels, usable area and placement support. Keep the target session-local and window titles and geometry out of the static index and [ranking history](../SEARCH.md#learning-from-selections). Keep placements inactive until verified. A late inspection may update the subtitle and availability in place for the originating session, preserving row order.
+[`GetWindowTarget`](../PLUGINS.md#typed-host-operations) supplies an opaque reference, permitted labels, usable area and placement support. Keep the target session-local and window titles and geometry out of the static index and [ranking history](../SEARCH.md#learning-from-selections). Keep placements inactive until verified. For the originating session only, publish the verified subtitle and initial binding together in a whole snapshot, preserving row order. Require a fresh press. If a bound target changes, withdraw the action until a fresh search.
 
 ## Apply the selected bounds
 
 ![The adapter verifies the original window and display before moving anything. A successful move saves the previous bounds. Failure preserves the previous restore point.](../images/plugin-placement.svg)
 
-1. **Activate the row.** `dwight-ui` sends `action.execute` with the session, view, revision, stable item key, item generation and declared action ID. The core checks the exact displayed action and calls `execute`. A change of target, display or action value invalidates the old generation. Reordering alone does not.
-2. **Authorize the move.** `execute` requests `PlaceWindow` through the host. Require both `os:windows:read` and `os:windows:manage`. The core checks the live parent request, operation, target, arguments, current support and grants. Read permission alone allows inspection only.
-3. **Verify the destination.** Immediately before changing bounds the adapter verifies the same window and display, including any chosen destination display. If either disappears, cancel and ask the user to select again. Never redirect a pending move to the remaining monitor.
-4. **Apply once.** Use logical coordinates within the display's usable area. Account for scale, docks, panels, menu bars and the window's minimum size. The adapter returns the applied bounds or an error. Save the previous bounds only after a successful change.
-5. **Finish.** Return an `ActionOutcome` after acknowledgement. The core validates any [feedback or dismissal](../PROTOCOL.md#action-effects-and-navigation) and delivers it once via `session.effects`. If dismissed, [restore focus](../PALETTE.md#focus-recovery-and-accessibility) where possible unless the user switched apps. A refusal leaves the palette usable.
+1. **Activate the row.** `Session::activate` selects the exact displayed placement by identity. The core checks the private binding. A change of target, display or action value invalidates it. Reordering alone does not.
+2. **Authorize the move.** The plugin's `run` computes bounds for the chosen placement and requests `PlaceWindow`. Require both `os:windows:read` and `os:windows:manage`. The core checks the live request, operation, target, arguments, current support and grants. Read permission alone allows inspection only.
+3. **Verify the destination.** Immediately before changing bounds the adapter verifies the same window and display, including any chosen destination display. Serialize final checks and [permit consumption](../CORE-DATA-MODEL.md#commit-exactly-once) with invalidation. If either target disappears, cancel and ask the user to select again. Never redirect a pending move to the remaining monitor.
+4. **Apply once.** Use logical coordinates within the display's usable area. Account for scale, docks, panels, menu bars and the window's minimum size. The adapter returns the applied bounds or an error. The plugin saves the previous bounds only after a successful change.
+5. **Finish.** Settle the operation once after acknowledgement. Apply [feedback or dismissal](../PROTOCOL.md#action-effects-and-navigation) only to the current palette. If dismissed, [restore focus](../PALETTE.md#focus-recovery-and-accessibility) where possible unless the user switched apps. A refusal leaves the palette usable.
 
 ### Placement choices
 
@@ -54,7 +54,7 @@ For example, on a display with usable origin `(100, 24)` and size `1440 × 900`,
 2. **Choose Restore.** If the saved display has already gone away, clamp the saved rectangle to a remaining usable display. Verify the current target and resolved destination again at execution. If that destination disappears after selection, cancel the stale request.
 3. **Check the result.** Report the applied bounds. A refused, cancelled or ineffective move must not overwrite the last useful restore point. With no saved bounds, leave Restore unavailable.
 
-**Proposed storage:** Keep one previous rectangle and its display per live window in the desktop adapter's memory across palette openings. Discard entries when the window closes or the graphical session ends. This lets Restore survive dismissal without extending the lifetime of a plugin's opaque reference. The retention policy and behavior of consecutive Restore actions still need agreement.
+**Proposed storage:** Keep one previous rectangle and its display per live window in plugin memory across palette openings. Key it by a desktop-scoped identity the adapter can verify across captures. Discard entries when the window closes or the graphical session ends. A restore point grants no authority; obtain a fresh window reference for each move. The retention policy and behavior of consecutive Restore actions still need agreement.
 
 ## Use a shortcut
 
@@ -78,7 +78,7 @@ Proposed targets only. Use the [shared budgets](../PERFORMANCE.md#latency-and-re
 |---|---|---|
 | Open over the editor on a real desktop | OS shortcut event → first visible input-ready frame, including nonblocking identity capture, independent of inspection | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Search `Left Half` with target already verified | Final input commit → first presented frame with current row and verified subtitle | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
-| Activate Left Half or Restore | Core receives `action.execute` → authorized dispatch to the adapter, excluding desktop work | < 5 ms |
+| Activate Left Half or Restore | Core receives `Session::activate` → authorized dispatch to the adapter, excluding desktop work | < 5 ms |
 | Report an applied placement, 60 Hz, overlay remains open | Core receives adapter acknowledgement → first presented frame with success feedback | < 35 ms |
 
 Record adapter dispatch to OS acknowledgement and first visible window movement separately on each desktop. Delay target inspection by 250 ms, dismiss and reopen over another window. Opening must retain its budget and the late subtitle must never appear.

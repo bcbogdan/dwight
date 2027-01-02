@@ -230,7 +230,7 @@ Column ratios apply to the width left after `8px` outer padding and gutters.
 
 | Layout | Window | Columns | Structure |
 | :--- | :--- | :--- | :--- |
-| `compact` | `680 × ≤440px` | 1 | `surface_open` Calculator card above a `surface` list; `40px` one-line rows; inset hairlines aligned with row titles (`14px + 24px × text_scale + 11px`, `49px` at 100%) |
+| `compact` | `680 × ≤440px` | 1 | `surface_open` Calculator card, a message or a `surface` list; `40px` one-line rows; inset hairlines aligned with row titles (`14px + 24px × text_scale + 11px`, `49px` at 100%) |
 | `list` | `760 × 520px` | 1 | `48px` two-line rows, fixed-width tabular time column (`92px × text_scale`) with title-aligned hairlines (`14px + 92px × text_scale + 11px` when wide), and quiet filter controls |
 | `preview` | `1040 × 620px` | `40 / 60` | `8px` gutter between `surface` results (`34px` dense rows, hairlines at `12px + 24px × text_scale + 9px`) and `surface_open` + `well` preview |
 | `miller` | `1120 × 640px` | `20 / 35 / 45` | `6px` gutters across `bar` parent → `surface` current → `surface_open` + `well` preview |
@@ -278,12 +278,9 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 
 | State | Appearance and copy | `Enter` |
 | :--- | :--- | :--- |
-| Opening session | Draft and caret stay live; footer: “Opening…” | Keep the draft; ask for another press when results arrive |
-| Searching, no rows | “Searching…”; no fake result rows | Phase 1a requires a fresh press. From 1b, the [pending rule](../docs/PALETTE.md#fast-typing-and-activation) applies for 100 ms |
+| Searching, no rows | “Searching…”; no fake result rows | [Press again](../docs/PALETTE.md#fast-typing-and-activation) when a result is highlighted |
 | Updating, old rows visible | Debounce by ~50–100 ms to avoid 60–120 Hz flicker during typing, then dim old rows to `text_dim`, remove highlight and ivory key, and show footer “Updating…” | Blocked immediately on edit; old rows cannot run |
-| Pending `Enter` expired | Highlight the new top result; footer: “Press Enter to run” | Runs the highlighted result |
 | No matches | “No matches for ‘query’”; only local catalog searches may offer fallback actions | Runs a highlighted fallback, otherwise nothing |
-| `fs abc` times out | Show “File Search didn’t respond” and **Retry**. Keep the query in place. | Retries only when **Retry** has focus |
 | Permission denied | Name the blocked action and permission; offer **Copy instead** or **Open Settings** | Activates only the focused button |
 | Retrying a failed read | Keep the draft; dim old rows; footer: “Retrying…” | Nothing until current results return |
 | Shortcut conflict | Explain that Spotlight uses `⌘Space`; offer **Retry**, **Change shortcut** and **Skip** | Activates the focused button |
@@ -295,6 +292,7 @@ Keep search editable in every state unless a dialog has focus. Put routine progr
 | Surface | Required behavior |
 | :--- | :--- |
 | Index building | Show progress for the selected search. Keep the previous permitted snapshot usable during a rebuild. |
+| `fs abc` times out | Show “File Search didn’t respond” and **Retry**. Keep the query in place. `Enter` retries only with **Retry** focused. |
 | Snippet fields | Show a label, text field and live preview. Put an error directly below its field. The query is replaced by a breadcrumb. |
 | Quicklink prompt | Show the saved host and full resolved URL before Open. Disable Open while a required value is empty. |
 | AI Chat | Show provider and model above the composer. `Enter` sends; `Shift+Enter` adds a line. Replace Send with Stop while streaming. |

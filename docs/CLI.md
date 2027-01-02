@@ -8,13 +8,15 @@ Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running.
 
 | Request | Execution |
 |---|---|
-| `dwight calc "32% of 540"` | Run the shared pure evaluator in the CLI, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |
-| Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). If it is absent, return `service_unavailable`. Never start a second indexer or silently search an empty catalog. |
+| `dwight calc "32% of 540"` | Call the [shared evaluator](plugins/CALCULATOR.md#phase-1a-arithmetic) directly, even when the desktop is running. Works over SSH without a graphical login, socket, history or plugin process. |
+| Search, app launch, cached currency conversions and other stateful commands | Call the resident app over the [control socket](PROTOCOL.md#connection-and-initialization). An absent resident returns `service_unavailable`; missing cached rates return `rates_unavailable`. Never start a second indexer or silently search an empty catalog. |
 | `dwight ui open` | Explicitly launch or signal the single desktop instance. Without an eligible graphical session return `ui_unavailable`. |
 
-Other commands never start the desktop app. Reading data covered by Dwight's OS permissions requires [headless consent](CONFIGURATION.md#headless-consent). The [desktop-only modules](DESKTOP.md) are excluded from CLI discovery, search and invocation.
+Only `dwight ui open` may start the desktop app. It returns activation status and gives the caller no control of a palette session. Exclude [desktop-only commands](DESKTOP.md) and their data from discovery, search, execution and targeted opens.
 
-`dwight search` searches the permitted local catalog. Palette shortcuts such as `fs ` are literal text here. Use `dwight files abc` for file matches or `dwight calc "2+2"` for a calculation.
+Use the strongest qualified [mutual peer checks](PROTOCOL.md#local-peer-identity) without downgrade. Access relying on Dwight's OS consent, including cached data, requires verified peers, current permissions and [headless consent](CONFIGURATION.md#headless-consent) for `cli` and the data class.
+
+`dwight search` searches only the permitted local catalog. It can use [personalized ranking](SEARCH.md#learning-from-selections); CLI requests never train it. Palette shortcuts such as `fs ` are literal text here. Use `dwight files abc` for file matches or `dwight calc "2+2"` for a calculation.
 
 ## Command and action IDs
 
@@ -22,13 +24,21 @@ The canonical command ID is `plugin_id:command` (e.g. `@builtin/app-launcher:ope
 
 ## Arguments, output and confirmation
 
-`dwight run` maps arguments to [`command.invoke`](PLUGINS.md#commands-views-and-host-operations) using the command's declared parameter names. `--args-json` accepts the full input object instead. `--json` writes only the validated result data to stdout. Return nonzero on errors, with diagnostics on stderr.
+`dwight run` maps supported IDs to fixed [control methods](PROTOCOL.md#connection-and-initialization). Each method validates its arguments and result. `--args-json` supplies the full input object instead of positional arguments. [Registering a command](PLUGINS.md#commands-views-and-host-operations) alone does not make it callable from the CLI.
 
-For commands requiring confirmation, [preflight](PROTOCOL.md#action-validation-and-errors) happens before the handler runs. Set `interactive_terminal: true` only for an attached interactive terminal. Show the operation, target and arguments from `confirmation_challenge`, default to Cancel and resubmit the unchanged invocation on the same connection with its single-use `confirmation_id` only on approval. Piped or unattended calls fail with `confirmation_required`. Report cancellation and expiry separately. Never auto-approve, retry a mutation or offer a blanket `--yes`.
+For example, `dwight run app-launcher:open "Terminal"` calls [`launch`](plugins/APP-LAUNCHER.md#terminal-and-mcp) with `{"name":"Terminal"}`. Supply exactly one nonempty `name` or `app_id`. The resident resolves one permitted installation and rechecks its version on disk before launch. A missing or ambiguous match fails without opening anything.
+
+`--json` writes only validated result data to stdout. For example, `dwight calc "32% of 540" --json` prints `{"value":172.8}`. On error, leave stdout empty, write diagnostics to stderr and exit nonzero.
+
+For operations requiring [confirmation](PROTOCOL.md#action-validation-and-errors), the resident checks permissions and resolves the exact target before dispatch:
+
+1. Set `interactive_terminal: true` only on an attached interactive terminal, including over SSH. Piped or unattended calls fail with `confirmation_required`.
+2. Show the operation, target and arguments from `confirmation_challenge`. Default to Cancel. Only on approval, resubmit the same method and unchanged arguments on the same connection with the single-use `confirmation_id` and a fresh RPC ID. The original deadline still applies.
+3. Revalidate at [commit](CORE-DATA-MODEL.md#commit-exactly-once). Report decline as `cancelled`, expiry before execution as `timeout` and uncertain execution as `outcome_unknown`. Never auto-approve, offer a blanket `--yes` or replay a mutation.
 
 ## Explain a search result
 
-Run `dwight explain ter` to see why Terminal ranks above another local match. `--json` returns [per-result score contributions](SEARCH.md#explaining-a-ranking) and the catalog generation. This read-only diagnostic covers the app and command catalog visible to the CLI. It never fires an action, queries a plugin or trains the ranker.
+Run `dwight explain ter` to see why Terminal ranks above another local match. `--json` returns [per-result score contributions](SEARCH.md#explaining-a-ranking) and the catalog generation. This read-only diagnostic covers the app and command catalog visible to the CLI. It never fires an action or queries a plugin.
 
 ## Planned commands
 
@@ -37,7 +47,7 @@ Run `dwight explain ter` to see why Terminal ranks above another local match. `-
 dwight calc "32% of 540"                         # -> 172.8
 dwight calc "5pm ldn in sf" --json
 
-# Root search & file search from terminal
+# Catalog and file search
 dwight search "visual studio" --json
 dwight files "LayoutEngine" --dir ~/projects --content --limit 20
 
@@ -49,7 +59,7 @@ dwight run @builtin/app-launcher:open --args-json '{"name":"Terminal"}'
 # List plugins visible to the CLI
 dwight plugins list
 
-# Drive the native GUI overlay remotely (e.g. from tmux, Karabiner, or window manager)
+# Open a permitted desktop view
 dwight ui open --plugin @builtin/file-search --layout miller --arg ~/projects
 ```
 

@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Change a setting, join a meeting or insert a symbol from the palette. The core checks the [permissions needed for each action](README.md#permissions). See [MCP access](MCP.md#default-access) for agent restrictions.
+Change a setting, join a meeting or insert a symbol from the palette. [Search](SEARCH.md#routing-a-query) defines prefix routing. The UI [chooses layouts locally](PALETTE.md#layout-resolution). The core checks the [permissions needed for each action](README.md#permissions). The CLI examples use [fixed resident methods](CLI.md#arguments-output-and-confirmation). See [MCP access](MCP.md#default-access) for agent restrictions.
 
 ## System Commands
 
@@ -31,7 +31,7 @@ Open My Schedule or join the next meeting from a [Root Search widget](SEARCH.md#
 - **Capabilities:** `os:calendar:read`, `os:open`, `clipboard:write`, `fs:read` (local ICS), `network:calendar` (remote ICS/CalDAV).
 - **Features:** Native OS calendar adapter (EventKit on macOS, ICS/CalDAV cross-platform), automatic conference link extraction (Zoom, Meet, Teams, Webex, custom regex), and optional **Root Search Widget** showing the next upcoming event with one-keystroke join.
 - **Actions:** Join Meeting (`Enter`), Open in Calendar, Copy Meeting Link, Copy Summary.
-- **CLI / MCP:** `dwight run calendar:today --json` · `dwight_calendar_agenda` + resource `dwight://calendar/today`.
+- **CLI / MCP:** `dwight run calendar:today --json` · opt in separately to `dwight_calendar_agenda` and the `dwight://calendar/today` resource for selected calendars.
 
 ## Emoji and symbols
 

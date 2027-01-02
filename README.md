@@ -18,25 +18,21 @@ Dwight is a keyboard-first desktop command palette in Rust. The goal is to press
 
 ## How Dwight will work
 
-One resident desktop application keeps the catalog warm while the palette is hidden. Typing calls the embedded Rust core directly. A small local control socket serves scripts and agents. Pure CLI calculations also work when Dwight is quit, including over SSH.
+One resident desktop app keeps the catalog warm. Opening the palette creates a local Rust session ready for typing. [Root Search](docs/SEARCH.md#routing-a-query) finds `term` without calling any plugin.
 
 | Component | Responsibility |
 |---|---|
-| `dwight-ui` | Host the core, render the native [Rune](https://github.com/anomalyco/rune) overlay and handle input, focus and clipboard operations. |
-| `dwight-core` | Index plugin commands and published items, rank results, manage sessions, check permissions and dispatch actions. |
-| `dwight` and `dwight-mcp` | Request permitted operations from the running app. The CLI can also evaluate pure expressions directly. |
-| Rust plugins | App Launcher publishes installed apps. Calculator handles expressions. File Search uses a private or OS index only for explicit searches such as `fs abc`. Built-ins run in process. Custom plugins use the public SDK over stdio. |
+| `dwight-ui` | Host the core, manage input, focus and layouts, and render the [Rune](https://github.com/anomalyco/rune) overlay. |
+| `dwight-core` | Register commands, rank catalog results and authorize actions on the exact selection. |
+| Rust plugins | Own feature data. App Launcher publishes installations, Calculator evaluates expressions and File Search maintains its own index. |
+| CLI and MCP | Request permitted operations from the resident app. Pure CLI arithmetic also works offline over SSH with Dwight stopped. |
 
 The [first macOS launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) opens apps and copies calculations. It includes `dwight calc` and `dwight ui open`. CLI search and launch follow in Phase 1b. [Linux desktop support](docs/ARCHITECTURE.md#platform-support) follows macOS, with Wayland and X11 tested separately.
 
 ## Plugin design
 
-The [proposed Rust SDK](docs/PLUGINS.md) lets plugins describe rows, previews and actions independently of Rune. [Hello](docs/plugins/HELLO.md) illustrates the query, preview and action exchanges.
-
-[Root Search](docs/SEARCH.md#root-search) keeps ordinary searches local. `term` searches the core catalog, `fs abc` calls File Search alone and `12 +` brings up Calculator as soon as you type the operator.
+The [Rust SDK](docs/PLUGINS.md) lets linked built-ins and supervised native executables describe results and actions such as Copy. [Hello](docs/plugins/HELLO.md) compares direct Rust calls with stdio.
 
 ## Documentation
 
-Start with the [task index](docs/README.md) or the [product and technical specification](spec.md). The [glossary](docs/domain.md) explains shared terms and links to each plugin's vocabulary. Explore the [plugin specifications](docs/plugins/README.md) for user flows, host calls and [performance targets](docs/PERFORMANCE.md#plugin-budgets).
-
-Review the [architecture](docs/ARCHITECTURE.md), [core data model](docs/CORE-DATA-MODEL.md) and [six-phase roadmap](docs/ROADMAP.md) with its planning PRs.
+[Task index](docs/README.md) · [Specification](spec.md) · [Glossary](docs/domain.md) · [Plugins](docs/plugins/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Core data model](docs/CORE-DATA-MODEL.md) · [Performance targets](docs/PERFORMANCE.md#plugin-budgets) · [Roadmap](docs/ROADMAP.md)

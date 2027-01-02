@@ -2,88 +2,61 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Proposed
 
-Built-ins and native plugins use the same Rust SDK. The host calls built-ins directly and communicates with native plugins over stdio. The [control API](PROTOCOL.md) connects the CLI and MCP adapter to the resident app.
-
-Follow [Hello's request and reply](plugins/HELLO.md) or explore [the planned built-in features](plugins/README.md).
-
-[Handlers](#commands-views-and-host-operations) · [View model](#view-model) · [Host operations](#typed-host-operations) · [Native transport](#native-transport-and-example) · [Host requirements](#host-requirements) · [Manifest](#example-manifest)
+Start with [command registration](#root-search-strategies), follow [Hello](plugins/HELLO.md) through a query and a choice, or explore the [planned built-ins](plugins/README.md).
 
 ## Public API and deployment
 
-Dwight owns the plugin API. Authors depend on `dwight-sdk`, implement its async `Plugin` trait, and build views through `dwight_sdk::ui`. They can use native Rust libraries and OS APIs. The renderer can change independently of the plugin API.
-
-| Crate | Responsibility |
-|---|---|
-| `dwight-sdk` | Plugin trait, request and outcome types, [declarative UI builders](#view-model) and `serve` entrypoint |
-| `dwight-protocol` | Shared serializable types for requests, views, actions and replies |
+`dwight-sdk` initially owns the Rust `Plugin` trait, shared request, result, action and error types, declarative builders and the native entry point `dwight_sdk::serve(plugin).await`. Only data and stable IDs cross a process boundary. Rune, callbacks, OS handles and Rust ABI types stay local.
 
 ### Planned deployment
 
-Three kinds of code emit the same declarative `View` and action model:
-
-| Kind | Examples | Privileged work |
-|---|---|---|
-| Core in `dwight-core` | Root Search, command registry, matching and ranking | Authorizes and routes operations |
-| In-process built-in | App Launcher and Calculator implement `Plugin` in 1a | Public host operations, plus [internal services](#typed-host-operations) when needed |
-| Custom plugin, a native executable | Hello | Public host operations only |
-
-`dwight-ui` registers linked plugins with the core. [App Launcher](plugins/APP-LAUNCHER.md) publishes items for local matching; [Calculator](plugins/CALCULATOR.md) guides input and evaluates expressions after its prefix matches. Both handle their own `execute` calls.
-
-In `@builtin/app-launcher:open:launch`, `@builtin/app-launcher` names the **plugin**, `open` names its **command** and `launch` names an **action**. The selected installation is the **item**. Keep the full action ID stable for grants, CLI shorthand and stored references.
-
-Custom plugins ship as native Rust executables per OS and architecture. The proposed entry point is `dwight_sdk::serve(plugin).await`. The process boundary carries data and stable IDs; callbacks, renderer handles and Rust ABI types stay inside their owning processes.
-
-Distribute native plugin builds by Rust target triple, including the Linux libc ABI where applicable, mapped under `[targets]` in `plugin.toml`. Keep the same plugin ID, command IDs and protocol across builds. The installer selects a compatible artifact before launch; if none exists, mark only that plugin unavailable. A matching build still needs local trust approval and [initialization](#native-transport-and-example). Optional desktop features are discovered [per session](ARCHITECTURE.md#operation-availability).
+`dwight-ui` registers linked plugins and injects services. `dwight-core` owns one command registry and its local search catalog. It calls linked handlers directly. The resident supervises approved native executables over [stdio](#native-transport-and-example). The [control API](PROTOCOL.md) is separate.
 
 ### SDK scope by phase
 
-| Phase | Required SDK features |
+| Phase | First consumers |
 |---|---|
-| 1a | Linked App Launcher and Calculator. `execute` receives a versioned installation or exact Copy value. Calculator `query` returns guidance, an answer or a diagnostic; `invoke` evaluates pure input. Support compact rows, primary actions, `CloseOverlay` and typed errors. |
-| 1b | Secondary actions, Paste and the resident command dispatcher. The CLI control protocol evolves independently of plugin stdio. |
-| 2 | Add native stdio. Compare the same [Hello](plugins/HELLO.md) interaction in process and over stdio. |
-| 3 | Add negotiated previews, filters and pagination. |
+| 1a | Linked [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [Calculator](plugins/CALCULATOR.md) answers queries. The host launches and copies. |
+| 1b | Secondary actions, Paste and fixed resident methods for the CLI. |
+| 2 | Static command discovery, native supervision and linked/native Hello parity. |
+| 3+ | Files drive hierarchy, filters, previews and paging. Add further features with their consumers. |
 
-`dwight_protocol` contains data only. Keep the host handle, deadline and cancellation token in a process-local `dwight_sdk::Context`. A pure invocation has no host handle. The native plugin's stdio adapter constructs its local context from request data and the live parent call. Map failures to [typed error kinds](PROTOCOL.md#action-validation-and-errors), preserving `permission_denied`, `timeout` and `outcome_unknown` separately.
+<a name="root-search-strategies"></a>
 
-**Phase 1a validation:** Run the linked [Calculator vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) and [App Launcher publication and activation tests](plugins/APP-LAUNCHER.md#acceptance-cases). Native framing and child supervision start in Phase 2.
+## Command registration
 
-## Root search strategies
+**Register each command once.** In `@builtin/app-launcher:open:launch`, `@builtin/app-launcher` identifies the plugin, `open` the command and `launch` its action. The installation is an item. Use [canonical IDs](CLI.md#command-and-action-ids) for grants and stored references.
 
-A plugin registers each discoverable command by ID, title, aliases and keywords. The core indexes those fields locally. A command may additionally declare how it contributes results to [Root Search](SEARCH.md#root-search).
+The registration groups name, title, optional aliases and keywords, prefix and minimum input, actions, permissions and optional layout hints. Attach the actual source and handlers at registration:
 
-| Proposed strategy | Manifest value | How Root Search gets matches |
-|---|---|---|
-| `Catalog` | `"catalog"` | The core matches published items locally. App Launcher publishes installations; Snippets and Quicklinks publish only opted-in metadata. |
-| `Triggered` | `"triggered"` | A registered literal or variable prefix selects exactly one command. Its `query` provides the entire view for that revision. |
+| Supplied by command | What Dwight does |
+|---|---|
+| Discoverable metadata | Match permitted titles, aliases and keywords locally, including from native manifests without starting a child. Selection can open a dedicated view. |
+| Linked source | Accept validated replacements via `PublishCatalog`. Rank permitted rows locally. A publisher alone needs no query handler. |
+| Prefix or dedicated view | Require `query`. Keep its row order or show its answer or message directly. A private index stays with the plugin. |
 
-Every discoverable command has a local catalog entry regardless of strategy. Omit `[commands.root]` when a command only needs selection. A plugin with a private index registers named commands such as **Search Folders** and **Search File Contents**. Choosing a row opens that command's dedicated view. A plugin can publish items through one command and offer private search through another.
+[Search](SEARCH.md#routing-a-query) defines routing. A literal `prefix` is one nonempty, case-sensitive token without whitespace followed by one ASCII space. Reject conflicts, including with reserved prefixes. Only the resident can add the fixed [variable prefix](plugins/CALCULATOR.md#how-expression-recognition-works) to Calculator. Native declarations accept literals only.
 
-Proposed manifest excerpt for [File Search](plugins/FILE-SEARCH.md#command-registration). Only **Search Files** has a prefix:
+Require separate local approval for each third-party command and effective prefix, independent of binary trust, resource grants and MCP exposure. Keep disabled or denied prefixes reserved. Check `min_chars` in grapheme clusters on the routed argument before dispatch. The host sets deadlines including queueing and caps result counts. No plugin receives ordinary root typing.
+
+In this [File Search](plugins/FILE-SEARCH.md#command-registration) excerpt all three commands have dedicated views. Only **Search Files** has a shortcut:
 
 ```toml
 [[commands]]
 name = "search-files"
 title = "Search Files"
 keywords = ["filename"]
-kind = "view"
-capabilities = ["fs:index"]
-default_layout = "preview"
-supported_layouts = ["preview", "list", "compact", "miller"]
-
-[commands.root]
-strategy = "triggered"
 prefix = "fs "
 min_chars = 2
 limit = 20
-deadline_ms = 50
-ranking = "provider"
+capabilities = ["fs:index"]
+default_layout = "preview"
+supported_layouts = ["preview", "list", "compact", "miller"]
 
 [[commands]]
 name = "search-file-contents"
 title = "Search File Contents"
 keywords = ["grep"]
-kind = "view"
 capabilities = ["fs:read"]
 default_layout = "preview"
 supported_layouts = ["preview", "list", "compact"]
@@ -92,154 +65,113 @@ supported_layouts = ["preview", "list", "compact"]
 name = "search-folders"
 title = "Search Folders"
 keywords = ["directory"]
-kind = "view"
 capabilities = ["fs:index"]
 default_layout = "preview"
 supported_layouts = ["preview", "list", "compact", "miller"]
 ```
 
-**Registration rules:** Prefix rules belong to the [command registration](CORE-DATA-MODEL.md#command-registration). Require a linked publication source for `catalog` and a view-capable handler with at least one prefix for `triggered`. [Root Search](SEARCH.md#routing-a-query) tries literal prefixes first. A literal is a case-sensitive token followed by one ASCII space. Reject empty or duplicate tokens, whitespace inside tokens and unknown strategies.
+**Validate before discovery.** Reject duplicate IDs within their scopes, external claims to `@builtin/` or `@core/`, missing required handlers, unknown capabilities and unsupported effects. [Retire registrations](CORE-DATA-MODEL.md#command-registration) on disable. Re-enabling creates a fresh registration.
 
-**Variable prefix:** The resident app registers a leading number followed by `+`, `-`, `*` or `/` alongside Calculator's literal `= `. This is a fixed pattern in command metadata. The core only matches the beginning of the input. Strip literal shortcuts; preserve the full text for a variable prefix. [Calculator](plugins/CALCULATOR.md#how-expression-recognition-works) parses it after dispatch. Only the resident can register this pattern. Native plugins may declare literals only.
-
-**Consent:** Approve third-party triggers locally per command and prefix, separately from trust, MCP exposure and resource grants. Reserve disabled or denied triggers so their arguments cannot reach a different command. No setting permits forwarding ordinary searches.
+**Actions and grants.** Declare each action's ID, title and effect or plugin work, including any destructive behavior and required confirmation description. Derive required capabilities from unambiguous declarations (`Copy` requires `clipboard:write`); state additional read, resource and action requirements explicitly. Show the complete requirements at approval. Declarations grant nothing. Reject undeclared actions, uncovered arguments and attempts to weaken host checks. Use [scoped capabilities](README.md#permissions): `network:rates` only covers rates; reserve `network` for general access and `shell:exec` for explicit process execution.
 
 ## Commands, views and host operations
 
-Commands declare `kind = "view"`, `"invoke"` or `"both"`. `Context` carries a deadline, cancellation token and, when permitted, a request-scoped host handle. The host supplies the registered command, validated arguments, caller's working directory when allowed, `available_operations` and effective grants. A plugin cannot supply its own caller identity or grant set.
+The host supplies a request-local `Context` with command, deadline, cancellation and permitted resources. It derives caller identity, scope and grants independently of plugin input. Reads have no mutation authority.
 
-| Handler | Input | Result |
+| Handler | When needed | Result |
 |---|---|---|
-| `query(ctx, query)` | `text`, `scope` (`root` or `command`), resolved `layout`, `limit`, optional `cursor` and `filters` | Read-only `View` snapshot; required for `view` and `both` |
-| `preview(ctx, token)` | Opaque token scoped to the source item and revision | Read-only `Preview`; required for lazy previews |
-| `execute(ctx, action)` | Host-resolved target (`item_id` or view-level target for view-wide / empty-view actions), `action_id`, the [action binding's](PROTOCOL.md#action-validation-and-errors) `target`, `value` and `version` exactly as published, and validated control input, if any | `ActionOutcome`; required for actionable rows or view-level actions |
-| `invoke(ctx)` | Structured `ctx.args` without a view or item ID | `ActionOutcome`; required for `invoke` and `both` |
+| `query(ctx, query)` | Routed text or a dedicated view, with a result limit and any required data options | One read-only [snapshot](#view-model) |
+| `run(ctx, action)` | Plugin logic, e.g. composing Hello's greeting or applying a reviewed file plan | Typed outcome or error for the exact bound action, item or view and validated inputs |
+| `preview(ctx, token)` | Lazy preview from Phase 3 | Bounded read for the selected item and version |
 
-`command.invoke { command_id, args }` dispatches directly to `invoke`. Require JSON Schema `input_schema` and `output_schema` for every invokable command. Validate input before dispatch and `ActionOutcome.data` before delivery. A view-only command returns `not_invokable`. No synthetic query, guessed primary action or UI session is needed. A mutating command must bind to a declared headless action via `invoke_action`; resolve and authorize it before dispatch. Plain invocations are read-only by default.
-
-`ActionOutcome` contains JSON `data` and ordered `ViewEffect`s. Only local palette sessions receive [effects](PROTOCOL.md#action-effects-and-navigation). CLI and MCP receive validated data or a typed error. The control API never exposes `session.query`, `preview.fetch` or `action.execute`.
+Simple effects need no `run`. The core resolves the private binding and calls the authorized adapter directly. [Fixed control methods](PROTOCOL.md#connection-and-initialization) validate their own inputs and outputs. Registration alone never exposes a command to [MCP](MCP.md#authorization-and-confirmation). Defer generic invocation, schemas and a headless dispatcher until an independently declared command needs them.
 
 ### View model
 
-- **Phase 1:** `View` has an optional `hero` with `expression` and `value`, plus ordered `sections` with stable IDs, optional headings and rows. A flat list maps to one untitled section. Rows have stable IDs, title, optional subtitle and icon, keywords and ordered action references. The first action is primary. Secondary actions start in 1b. Validate IDs across the entire command, including the hero. The core owns layout.
-- **Input guidance:** A command can return a status message instead of results. For `12 +`, Calculator supplies “Enter a number to add”. Display it with the command title. A status has no item, action binding or focus target.
-- **Bindings:** An item or view may carry an opaque `target` and `version`; each action reference may carry an exact `value`. Each is an optional UTF-8 string of at most 64 KiB. The core retains this immutable [action binding](PROTOCOL.md#action-validation-and-errors) and passes it unchanged to `execute`. Never recompute the displayed value. Preserve bindings across cosmetic refreshes. For larger data use a `target` and `version` the plugin can resolve exactly or reject.
-- **Shortcut safety:** Resolve primary and secondary slots before filtering unavailable actions. Leave a filtered slot unbound. Never promote an Action Panel choice such as Copy Link or Move to Trash to `Enter` or `Shift+Enter`.
-- **Phase 2:** List rows can add ordered text and badge accessories.
-- **Phase 3:** Add `parent` rows, child indicators and inline or lazy previews. Negotiate `filters`, `preview_media` and pagination (`next_cursor`). A filter has an ID, label, options, presentation hint (e.g. menu or category tabs) and selected value. A change starts a `session.query` revision with validated filter values. Bind opaque cursors to query, sort order, directory generation and caller scope. Restart paging on invalidation. Image/PDF previews use bounded, typed chunks with a media type and total size; reject unsupported or oversized media before decoding. Default to metadata above 16 MiB. Cache decoded previews in memory by caller scope, item, content version and renderer settings; evict on change, revocation or session end.
-- **Later extensions:** Sliders and widgets require negotiated features, stable control IDs and declared actions. Send committed control changes through `execute`; keep dragging and focus local. Render a labeled row or alternate supported layout when a feature is unavailable. Plugins never send Rune components or callbacks.
-- **Forms, live preview and chat:** Negotiate shared labeled fields and template/encoding previews for Snippets and Quicklinks. Keep drafts in the UI; validate and resolve submitted fields again in `execute`, outside search. Require a multiline composer for AI Chat. Render a `list` of turns with stable IDs. Apply ordered reply deltas to the active turn via local `append_text` operations in [`view.patch`](PROTOCOL.md#session-state-and-streaming).
+Publish exactly one of:
+
+- **`Rows`** — ordered items, possibly empty. Catalog publication and query replies share `Row`: stable ID, title, optional subtitle and icon, keywords, cosmetic badges and ordered declared actions.
+- **`Answer`** — one selectable result with expression, displayed value and its actions. Calculator binds `Copy` to the exact formatted text.
+- **`Message`** — guidance or a diagnostic, e.g. “Enter a number to add” for `12 +`. No item, action or focus target.
+
+Later, `Rows` can group items and offer registered view-wide actions even when empty, such as [File Manager](plugins/FILE-MANAGER.md) Parent or [Chat](plugins/AI-CHAT.md) Send. These actions use the same [private binding lifetime checks](PROTOCOL.md#action-validation-and-errors) as row actions. `Message` is never actionable.
+
+Validate a contribution as a unit. Require unique item IDs and distinct action references owned by the command. Limit action text, opaque targets and versions to 64 KiB each in UTF-8. For larger data bind a versioned reference that can be resolved exactly or rejected. Publish the snapshot and [private immutable bindings](CORE-DATA-MODEL.md#actions) together. The UI selects by identity. Resolve primary and secondary slots before filtering; leave denied shortcuts empty.
+
+The UI [chooses a layout](PALETTE.md#layout-resolution) and keeps text and selection on a local switch. Request data only when needs change, e.g. parent and child rows for Miller columns. With files, validate filters and bind cursors to query, sort, source snapshot and caller scope. Restart paging on invalidation. Bound media before decoding; default to metadata above 16 MiB. Key memory caches by scope, item, version and renderer settings; evict on change, revocation or session end.
+
+Later keep form drafts and dragging local. Revalidate committed fields and resolve submitted values outside search. Add patches, media chunks or ordered chat deltas when a consumer demonstrates the need.
 
 ### Typed host operations
 
-Every privileged operation Dwight performs for a module enters one **policy dispatcher** in `dwight-core`. Bind plugin calls to a live parent handler and indexing to a scoped, cancellable job with a deadline. Check the operation, arguments, grants, resource scope, approved declaration and, for external requests, [peer identity](PROTOCOL.md#local-peer-identity). Queries and previews have read-only access. Phase 1a uses a static allowlist.
+Inject narrow typed services into linked plugins. Keep feature state, watchers, private indexes and caches in the plugin, with its own [data directory](CONFIGURATION.md#settings-and-local-data) for persistence. Start with a dirty flag and rescan before publishing a small catalog if changes arrived during a scan. Introduce incremental reconciliation only if churn warrants it.
 
-**Public host operations** are the SDK surface. Both deployment modes use the same async `ctx.host.call(operation)` API. In-process calls enter the dispatcher directly. Native plugins use `host.call` over the [stdio channel](#native-transport-and-example). A trusted external binary can [independently access the OS](#host-requirements).
+All work Dwight performs passes through core policy. Bind services to a live operation or scoped, cancellable job with a deadline. Enforce declarations, availability, resource scope, grants, consent and external [peer checks](PROTOCOL.md#local-peer-identity) before discovery, matching, dispatch and delivery, including cached results. Resolve [confirmation](PROTOCOL.md#action-validation-and-errors) before any handler runs. A plugin cannot grant approval or prompt mid-handler.
 
-| Operation | Required capability | Success result |
-|---|---|---|
-| `Open { target }` | `os:open` plus grants for the resolved target | Opened target and focus disposition |
-| `CopyText { text }` | `clipboard:write` | Copy acknowledgement |
-| `Paste { text }` | `os:paste` plus clipboard grants when needed | Paste acknowledgement for the UI's verified target |
-| `StoreGet`, `StorePut`, `StoreDelete` | Plugin-scoped (no general `fs:write` needed) | Atomic KV/blob reads and writes under `data/<plugin-id>/` |
+| Effect or service | Authority and result |
+|---|---|
+| `Copy(text)` | `clipboard:write`; wait for clipboard acknowledgement. |
+| `Open(target)` | `os:open` plus grants for the resolved, scoped target. Recheck it at use. |
+| Paste (1b) | `os:paste` and necessary clipboard grants; verify the original destination. |
+| Internal `ListApps`, `WatchApps` | `os:apps:read`; scoped records and cancellable change notifications. |
+| Internal `PublishCatalog` | Registered linked source and current read grants; atomically replace [that source's rows](CORE-DATA-MODEL.md#app-catalog) under host visibility and size limits. |
+| Internal `LaunchApp(app_id, version)` | `os:apps:launch`; verify the exact installation on disk. Acknowledge [OS submission](plugins/APP-LAUNCHER.md#launch-handoff) separately from completion and focus. |
+| Internal `RevealApp` (1b) | `os:open` plus grants for the verified installation; file manager accepts the selection. |
 
-**Internal services** are private to the embedded core and its linked modules. They stay outside `dwight-sdk`, `dwight-protocol` and the native plugin protocol. Custom plugins cannot call or replace them. They pass through the same dispatcher with the same grant, scope and confirmation checks.
+In 1a allow only App Launcher's scoped discovery, publication and launch, and Calculator's Copy. Native plugins may offer public effects; they cannot access internal services or publish catalogs. Never index arbitrary replies, previews or entered text. For Snippets and Quicklinks restrict `PublishCatalog` to desktop-only, opted-in IDs, titles and keywords. Withdraw immediately on opt-out. Keep templates, bodies and field values private.
 
-| Service | Required capability | Success result |
-|---|---|---|
-| `ListApps`, `WatchApps` | `os:apps:read` | Scoped installation records and a cancellable change stream for App Launcher |
-| `PublishCatalog` | Registered linked source and current read grants | [Atomic replacement](CORE-DATA-MODEL.md#app-catalog) of that command's searchable items |
-| `LaunchApp { app_id, version }` | `os:apps:launch` and exact resolved binding | [Submission status and app ID](plugins/APP-LAUNCHER.md#launch-handoff); completion and focus observed separately |
-| `RevealApp { app_id, version }` | `os:open` plus grants for the resolved installation | File manager accepted the selection request (1b) |
-| `PublishMetadata` | Module-scoped; desktop only | Replaces the module's [internal metadata snapshot](#host-requirements) |
-| `ListDirectory`, `ResolveFileSelection`, `ReadFilePreview` | `fs:read` for live reads; `fs:index` permits resolving indexed selections only | [Directory page, versioned selection or preview](plugins/FILE-MANAGER.md#shared-file-services) |
-| `PlanFileOperation`, `ApplyFileOperation` | Check source and destination scope, `fs:write` or `fs:trash` and [operation-specific grants](plugins/FILE-MANAGER.md#review-and-apply-changes) | Immutable plan or per-entry report; confirm destructive actions before applying |
-| `ReadCalendar` | `os:calendar:read` | Scoped events from approved calendars |
-| `ListClipboardEntries`, `ReadClipboardEntry`, `UpdateClipboardEntry` | `clipboard:monitor` and an active Clipboard History view | Filtered rows, one versioned entry or local-change confirmation; no clipboard write |
-| `GetWindowTarget`, `PlaceWindow` | `os:windows:read`; placement also requires `os:windows:manage` | Opaque target reference or applied bounds |
-| `StartChat`, `CancelChat` | `network:ai` scoped to the chosen provider for generation; cancellation remains available after revocation | Local chat session's stream handle (`request_id`) returned immediately, or cancellation acknowledgement |
-| `StartGifSearch`, `ReadGif` | Provider-scoped `network:gif` for explicit online requests; local reads require `fs:read` | [Search request ID or versioned media handle](plugins/GIF-PICKER.md#media-and-session-contract) |
-| `CopyGif`, `PasteGif` | Source access and `clipboard:write`; Paste also needs `clipboard:read`, `os:paste` and a verified target | Native GIF write or paste dispatch acknowledgement |
-
-The host resolves [confirmation](PROTOCOL.md#action-validation-and-errors) from the declared action before it calls the handler. A plugin cannot assert that the user approved it, and a protected operation the approved declaration does not cover is denied, never prompted mid-handler. Return a typed result or error per call; never apply view effects as a substitute for OS work. Additional filesystem and system operations must define their capabilities, argument checks and result types before the corresponding module ships.
+Add narrowly scoped services with their consumers, including [file selection and reviewed mutations](plugins/FILE-MANAGER.md#shared-file-services), [window placement](plugins/WINDOW-MANAGEMENT.md) and [desktop utilities](DESKTOP.md). Define argument checks, capabilities and results before exposing an operation.
 
 ### Phase 1 acceptance examples
 
-Phase 1a uses linked handlers for Calculator and App Launcher. CLI launch starts in 1b. The MCP adapter that exposes `dwight_calculate` is scheduled for [Phase 4](ROADMAP.md#phase-4-mcp-and-system-integrations).
-
-1. `dwight calc "32% of 540" --json` calls the linked evaluator directly. `dwight_calculate` invokes `@builtin/calculator:calculate` through the resident. Both return `{"value":172.8}` without touching the clipboard. The palette renders a hero whose `copy` action carries `value = "172.8"`. On `Enter`, `execute` awaits the local `CopyText` acknowledgement before dismissal and focus restoration. A denied copy keeps the answer visible.
-2. Searching `term` matches App Launcher's published items in the core index. `Enter` calls the plugin's `execute` with the exact ID and version. The dispatcher checks `os:apps:launch` for `LaunchApp`. Dismiss on OS submission. An immediate refusal keeps the palette open. From 1b, [CLI launch](plugins/APP-LAUNCHER.md#terminal-and-mcp) resolves the exact installation before using the same dispatcher.
+1. `dwight calc "32% of 540" --json` calls the shared pure evaluator directly, even over SSH. Expect `{"value":172.8}` with no clipboard access. In the palette, `Enter` selects the answer's existing `Copy("172.8")` binding. Dismiss only after acknowledgement. Denial leaves the answer visible. Test the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic).
+2. `term` matches App Launcher's published Terminal row locally. `Enter` uses its exact ID and version. Refusal keeps the palette open. From 1b, CLI launch resolves its own installation and uses the same checks. Test [refresh and launch races](plugins/APP-LAUNCHER.md#acceptance-cases).
 
 ## Native transport and example
 
-Use JSON-RPC 2.0 over stdio. Prefix each UTF-8 frame with a four-byte big-endian length and reject frames above 8 MiB before allocation. Reserve stdout for protocol frames. Route diagnostics and incidental output to stderr.
+Use JSON-RPC 2.0 over stdio. Prefix UTF-8 frames with a four-byte big-endian length. Reject lengths above 8 MiB before allocation. Reserve stdout for frames and stderr for diagnostics.
 
-1. **Initialize.** After trust approval, the host sends `plugin.initialize` with available features, validated plugin settings, the plugin data directory and maximum grants. The plugin reports supported features and its concurrency limit. Reject missing required features before dispatch. Grants are ceilings; recheck every operation against current policy.
+1. After [trust and launch checks](#host-requirements), `plugin.initialize` supplies only that plugin's validated settings and data directory. Use a fixed contract. Grant checks remain live.
+2. Send one active request per child: `plugin.query`, `plugin.run` or later `plugin.preview`. Use unique request IDs, serialize writes and keep the cancellation reader responsive independently of handler execution. Retain at most one latest replacement query at the host. A queued request's deadline still runs.
+3. Forward `$/cancelRequest` by ID for obsolete reads or uncommitted work. Signal cancellation, drop obsolete queued work and settle once. Ignore late reads. Stop waiting at the deadline. Send new work only after the handler exits or the supervisor restarts an unresponsive child after bounded grace. Acknowledged cancellation does not count as a crash. An [independent native mutation commits at dispatch](CORE-DATA-MODEL.md#commit-exactly-once). Never replay it.
+4. Use [typed errors](PROTOCOL.md#action-validation-and-errors). Ignore unknown optional fields. Reject unsupported required behavior or actions with `unsupported_feature` before applying them.
 
-2. **Multiplex.** Dispatch `plugin.query`, `plugin.preview`, `plugin.execute` and `plugin.invoke` with unique request IDs. Read frames independently of handler execution; serialize frame writes. Replies may arrive out of order. Each `host.call` uses a distinct plugin-originated ID and `parent_request_id`. Resolve replies and cancellations even while handlers await host work. Serial plugins may limit active handlers to one without blocking the reader.
-
-3. **Cancel.** For reads and [uncommitted work](PROTOCOL.md#action-validation-and-errors), forward `$/cancelRequest` with the plugin request ID. Signal the handler's cancellation token, drop queued work, reject further child calls and settle once with `cancelled`. Ignore late reads. Prioritize user actions over queued speculative previews. On deadline, stop waiting and allow a bounded grace period before restarting an unresponsive process. Acknowledged cancellation never counts as a crash. Never retry a mutation of unknown outcome.
-
-4. **Evolve.** Use the [typed error envelope](PROTOCOL.md#action-validation-and-errors) for handler failures. Ignore unknown optional fields. Negotiate new variants; fall back to metadata or text for unknown presentation content. Reject unsupported operations, required effects or action types with `unsupported_feature` before applying them. Do not lose a whole result list because one optional accessory is unknown.
+Defer multiplexing and feature negotiation until real concurrency or differing feature sets require them.
 
 ### Copying text from a native plugin
 
-The plugin waits for `host.call` (request 31) inside `plugin.execute` (request 10). Its reader must keep processing frames while the handler waits, even with a concurrency limit of one. If the desktop rejects the clipboard write, both calls report failure.
+A native query returns a row with a declared `Copy(text)` action. The resident keeps the binding, checks the selection and grant, then writes through the originating desktop. The host reports failure directly. Add a reverse call only if a handler needs a host result to finish.
 
-![The resident host sends action 10 to the child, authorizes request 31 and calls the local clipboard adapter. Its acknowledgement completes request 31 before action 10.](images/plugin-host-call.svg)
+![The plugin returns a bound Copy action. On selection, the core authorizes the write and waits for desktop acknowledgement.](images/plugin-host-call.svg)
 
 ## Host requirements
 
-- **Discovery:** Load `plugin.toml` and the platform-specific executable from the [local data directory](CONFIGURATION.md#settings-and-local-data). Reject duplicate IDs, external claims to `@builtin/` or `@core/` IDs and invalid schemas.
-- **Registration:** A command declares a unique name within its plugin, title, kind and capability requirements. View commands declare layouts and may declare a [root search strategy](#root-search-strategies). Only an invokable command with valid schemas and `expose_to_mcp = true` is eligible for [MCP publication](MCP.md#authorization-and-confirmation).
-- **Pure calculation:** Only a linked built-in invocation with no capabilities or `invoke_action` may declare `pure = true`. The CLI runs pure inputs directly with no host handle, desktop, stored state or network. From Phase 1b classify rate-dependent inputs before evaluation and route them to the resident (`service_unavailable` if absent, `rates_unavailable` if the cache lacks the rate). MCP always uses the resident.
-- **Catalog metadata:** Index static command metadata from manifests. A linked plugin may also register a private catalog source with the core. Publication is independent of `query`; there is no `catalog` query scope. App Launcher supplies actionable rows. Snippets and Quicklinks supply desktop-only metadata for opted-in entries. The host sets each source's scope. Native plugins contribute manifest metadata and explicitly requested results; they cannot publish catalogs over stdio.
-- **Action policy:** Declare each action's ID, title, capabilities, `destructive`, `headless`, `allow_pending_enter` and `cancels_stream` flags and, where required, a confirmation description. The host decides [confirmation](PROTOCOL.md#action-validation-and-errors) from this declaration before the handler runs. A `cancels_stream` action may call only cancellation operations and is admitted while another action is in flight. Rows reference registered actions by ID. Reject undeclared IDs, unauthorized parameters and capabilities outside the plugin's declared permissions. The host can require stronger checks than the manifest. Pending Enter is restricted to the built-in app launcher’s `launch` and calculator’s `copy` actions and is disabled whenever confirmation is required. Display the host-resolved target and arguments in confirmations.
-- **Capabilities:** Use the [capability names in each feature guide](README.md#permissions) for built-in operations. Reserve `shell:exec` for explicit process execution and `network` for general network access. Scoped grants such as `network:rates` and `network:calendar` authorize only their named integrations. Reject unknown capability names during registration. No capability is granted merely by declaring it.
-- **Trust:** A native child runs with the user's OS privileges. Assume it may exercise the app's OS consent, warn on approval and disable native hosting until [Phase 2](ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) verifies attribution and launch integrity. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval, except executable rebuilds in explicit local development mode. Manifest changes always require approval. Stop the old process and revoke grants on expiry. An empty permission list does not sandbox a process.
-- **Launch boundary:** Only the resident's `dwight-runtime` launches approved children. Execute the exact approved bytes with a minimal environment, the plugin data directory as working directory and only protocol and diagnostic descriptors inherited. Never pass the control connection or app credentials. A child connecting independently faces the same [peer checks and impersonation limits](PROTOCOL.md#local-peer-identity) as other same-user software. Development builds launch only from development data.
-- **Isolation:** Supervise children with deadlines, idle shutdown and bounded restarts. A failed child leaves other providers available. Built-ins share the app process and must cooperate with cancellation on the [bounded compute pool](ARCHITECTURE.md#keeping-work-off-the-input-path). At a deadline the host stops waiting and discards late results.
-- **Development:** `dwight plugins new <name>` will scaffold a Cargo project and manifest. `dwight plugins dev` will rebuild and restart the selected binary while the palette stays open.
+- **Discovery:** Load `plugin.toml` from the [local plugin directory](CONFIGURATION.md#settings-and-local-data). Select a compatible `[targets]` build by Rust target triple, including Linux libc ABI. Keep command IDs and protocol consistent across builds. Missing builds affect only that plugin.
+- **Trust:** Native code runs unsandboxed with the user's OS privileges and may exercise the app's OS consent. Warn on approval. Keep hosting disabled until [Phase 2](ROADMAP.md#phase-2-native-plugin-hosting-and-sdk-validation) qualifies attribution and launch integrity. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval except executable rebuilds in explicit local development mode. Manifest changes always require approval. On expiry stop the process and revoke grants.
+- **Launch:** Only the resident's supervisor starts children. Execute the exact approved bytes with the reviewed manifest; fail closed if either can be substituted. Use a minimal environment, `data/<plugin-id>/` as working directory and only protocol and diagnostic descriptors. Never inherit a control connection or app credentials. Independent connections face the same [peer checks and limits](PROTOCOL.md#local-peer-identity). Development builds use separate development data.
+- **Isolation:** Bound restarts, deadlines and idle lifetime. A failed child leaves other providers available. Linked handlers cooperate with cancellation on [bounded workers](ARCHITECTURE.md#keeping-work-off-the-input-path). Only measured, bounded local matching and pure arithmetic are candidates for inline evaluation.
+- **Development:** `dwight plugins new <name>` scaffolds Cargo and a manifest. `dwight plugins dev` rebuilds and restarts the selected binary while the palette stays open.
 
 ### Example manifest
 
-This numeric calculator can return data without clipboard permission. Only its interactive copy action requests that permission. The manifest declares `= `; the resident adds the [variable prefix](#root-search-strategies) when registering this built-in. The [arithmetic rules](plugins/CALCULATOR.md#phase-1a-arithmetic) apply in addition to the schemas. The example includes later layouts, pending activation and MCP eligibility; enable each only in its delivery phase.
+Calculator's literal shortcut and Copy declaration are enough. The resident adds the variable prefix. Clipboard permission applies only to Copy.
 
 ```toml
 id = "@builtin/calculator"
-permissions = ["clipboard:write"]
 
 [[commands]]
 name = "calculate"
 title = "Calculate"
-kind = "both"
-pure = true
-capabilities = []
-default_layout = "compact"
-supported_layouts = ["compact", "list", "preview"]
-expose_to_mcp = true
-input_schema = { type = "object", properties = { expression = { type = "string", minLength = 1, maxLength = 1024 } }, required = ["expression"], additionalProperties = false }
-output_schema = { type = "object", properties = { value = { type = "number" } }, required = ["value"], additionalProperties = false }
-
-[commands.root]
-strategy = "triggered"
 prefix = "= "
 min_chars = 1
-limit = 1
-deadline_ms = 10
-ranking = "answer"
 
 [[commands.actions]]
 id = "copy"
 title = "Copy Result"
-capabilities = ["clipboard:write"]
-destructive = false
-headless = false
-allow_pending_enter = true
-cancels_stream = false
+effect = "copy"
 ```
 
-For native plugins distributed across platforms, map target triples to relative executable paths under `[targets]`:
+For native plugins, map target triples to relative executable paths:
 
 ```toml
 [targets]

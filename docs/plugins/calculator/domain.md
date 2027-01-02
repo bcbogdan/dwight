@@ -8,16 +8,16 @@ The [Calculator spec](../CALCULATOR.md) covers expressions, answers and conversi
 The calculation being entered. In `= 32% of 540`, the expression is `32% of 540`; the leading `= ` directs the query to Calculator. In `12 +`, both the number and operator belong to the expression.
 
 **Input guidance**:
-A message from Calculator explaining what to enter next. For `12 +`, the message is “Enter a number to add”. A hint has no value to copy.
+A message explaining what to enter next, such as “Enter a number to add” for `12 +`. It has no action.
 
 **Pure calculation**:
-A calculation that needs no saved data, network or desktop access. The CLI can evaluate `32% of 540` with Dwight closed.
+A calculation needing no saved data, network or desktop access. The CLI evaluates `32% of 540` directly, even over SSH with Dwight closed.
 
 **Relative percentage**:
 A percentage added to or subtracted from the base amount. `120 + 18%` gives `141.6`, while `18% of 120` gives just the increase, `21.6`.
 
 **Displayed value**:
-The answer as shown and copied by Copy Result. Rounding applies to the final answer, so `1 / 3` displays `0.333333333333` while `(1 / 3) * 3` gives `1`.
+The exact text bound to Copy Result. Round only the final answer: `1 / 3` displays `0.333333333333` while `(1 / 3) * 3` gives `1`.
 
 **Full expression**:
 The original expression together with its answer. For a numeric answer, Copy Raw Value gives just the number.

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560"
      role="img" aria-labelledby="title description" text-anchor="middle">
   <title id="title">Authorizing an MCP request</title>
-  <desc id="description">A denial stops the request before confirmation. A protected action also needs fresh desktop approval.</desc>
+  <desc id="description">Reject denied requests before prompting. For a permitted destructive action, confirm on the desktop and recheck access and target before committing once. Return only permitted fields for reads.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
     .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
@@ -30,12 +30,12 @@
   </g>
   <rect x="150" y="28" width="660" height="84" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
   <text x="480" y="66" class="title">Check the requested tool and target</text>
-  <text x="480" y="93" class="note" style="fill:#6ee7b7">Check grants, capabilities, OS consent and resource scope</text>
+  <text x="480" y="93" class="note" style="fill:#6ee7b7">Check peer identity, grants, capabilities, consent and resource scope</text>
   <rect x="24" y="168" width="288" height="84" rx="12" fill="#2a2017" stroke="#b37c34" stroke-width="1.5"/>
   <text x="168" y="206" class="title">Missing grant or denial</text>
   <text x="168" y="233" class="note" style="fill:#fcd38b">Explicit denials always win</text>
   <rect x="336" y="168" width="288" height="84" rx="12" fill="#201b3e" stroke="#7762b2" stroke-width="1.5"/>
-  <text x="480" y="206" class="title">Protected action</text>
+  <text x="480" y="206" class="title">Destructive action</text>
   <text x="480" y="233" class="note" style="fill:#c4b5fd">All required grants present</text>
   <rect x="648" y="168" width="288" height="84" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
   <text x="792" y="206" class="title">Permitted read</text>
@@ -53,6 +53,6 @@
   <text x="324" y="486" class="title">Stop without executing</text>
   <text x="324" y="513" class="note" style="fill:#fcd38b">Cancelled or no UI available</text>
   <rect x="492" y="448" width="288" height="84" rx="12" fill="#082923" stroke="#34d399" stroke-width="1.5"/>
-  <text x="636" y="486" class="title">Execute once</text>
-  <text x="636" y="513" class="note" style="fill:#6ee7b7">Fresh approval, still permitted</text>
+  <text x="636" y="486" class="title">Approved: commit once</text>
+  <text x="636" y="513" class="note" style="fill:#6ee7b7">Recheck access and target</text>
 </svg>

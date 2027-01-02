@@ -9,12 +9,22 @@
 - **Endpoint:** Use `dwight/control.sock` under the macOS per-user temporary directory or Linux `$XDG_RUNTIME_DIR`. For the `/tmp/dwight-$UID/control.sock` fallback, open or create the private directory without following symlinks. Require user ownership, `0700` directory mode and a `0600` socket. Reject symlinks and unsafe paths. Future Windows target: `\\.\pipe\dwight-<user-SID>-control` with a local-only, user-only ACL.
 - **Lifetime:** A missing resident returns `service_unavailable`. Only explicit CLI `dwight ui open` may [launch the app](ARCHITECTURE.md#startup-and-recovery) via single-instance activation. Pure CLI calculations bypass IPC. MCP always uses the resident for tools and resources.
 - **Framing:** JSON-RPC 2.0, one UTF-8 message per frame with a four-byte big-endian length. Reject frames above 8 MiB before allocation. Bound concurrent work and queued bytes per connection, page large results and disconnect stalled readers. Keep control I/O off the input thread.
-- **Handshake:** Establish [peer identity](#local-peer-identity) before accepting work. `initialize` fixes the connection context (`cli` or `mcp`) and agreed features. Reject role changes. If a required feature is missing, report `unsupported_feature` and close the connection.
-- **Requests:** Allow scoped `search`, `plugins.list` and `command.invoke` with validated arguments. `ui.open` requests explicit activation of the running app. Add `resource.read` for granted MCP resources. Require declared invocations for file previews and mutations. Return bounded data, never palette sessions, action bindings or view events. Reject unknown or unnegotiated operations with `unsupported_feature`.
-- **Scope:** Apply caller policy before discovery, provider dispatch and delivery. A denied operation returns `permission_denied`. From Phase 1b a CLI negotiating `search.explain` may request `search` with `explain: true` for [permitted catalog matches](SEARCH.md#explaining-a-ranking). Omit diagnostics otherwise.
+- **Identity:** Establish [peer identity](#local-peer-identity) before accepting work. `initialize` fixes the caller context (`cli` or, later, `mcp`) for the connection. Reject role changes. No feature negotiation.
+- **Scope:** Validate arguments and returned fields for each fixed method. Apply caller policy before discovery, matching, dispatch and delivery, including caches and counts. Return `permission_denied` for denied operations and `unsupported_feature` for unsupported ones. Never expose palette sessions, private bindings or view events.
 - **Cancellation:** `$/cancelRequest` names an outstanding request on that connection. Disconnect withdraws uncommitted work. Never automatically repeat a mutation after losing its reply.
 
-**Activation boundary:** Treat `ui.open` as a request to show a permitted destination. Validate the command, layout and arguments against caller scope even on cold launch. Never accept a session ID, action, approval or simulated input. The app creates its own local session and requires user interaction to run an action. Return activation status only.
+| Method | Contract |
+|---|---|
+| `search` | Bounded matches from the permitted local catalog. Treat shortcuts as text. No plugin queries or diagnostics. |
+| `explain` | CLI only. Return [score contributions](SEARCH.md#explaining-a-ranking) from the same permitted scoring pass. |
+| `launch` | Accept exactly one nonempty `name` or `app_id`. Resolve one permitted [installation](plugins/APP-LAUNCHER.md#terminal-and-mcp), bind its version and authorize launch. Return submission status and app ID only. |
+| `calculate` | From 1b, use the resident for cached rates (`rates_unavailable` if missing). Pure CLI input always calls the shared evaluator directly, including over SSH. MCP always uses the resident. |
+| `plugins.list` | Return only discoverable plugins and permitted metadata. |
+| `ui.open` | Show a permitted destination in the running app. Return activation status only. |
+
+CLI never trains history; MCP neither reads nor trains it. Add dedicated file reads and granted MCP `resource.read` with their consumers. Each mutation resolves its own declared action and exact target. No generic plugin dispatch.
+
+**Activation boundary:** Check the destination, layout hint and arguments against caller scope even on explicit CLI cold launch. Reject desktop-only destinations, session IDs, actions, approvals and simulated input. The app creates a local session and requires user interaction to act.
 
 ## Local peer identity
 
@@ -31,15 +41,15 @@ External access relying on Dwight's OS consent, including cached data, requires 
 
 Keep development [settings, endpoint and data](CONFIGURATION.md#settings-and-local-data) separate. Start development builds explicitly. Reject release/development mismatches; use test adapters for consent and confirmation until stable development identities can be verified. No setting lowers release requirements.
 
-## Session state and streaming
+<a name="session-state-and-streaming"></a>
 
-These labels describe **in-process operations and events only**. The core owns navigation, committed queries, layouts, results, previews, bindings and work cancellation. Rune owns draft text, IME composition, caret, highlight, scroll, focus and rendering.
+## Local palette session
 
-1. **Open and navigate.** `session.open` creates a `session_id` and active-view snapshot. `session.push`, `session.pop` and `session.set_layout` preserve stacked queries and assign a fresh `view_id` on every activation, even on return. `session.close` cancels reads and uncommitted actions. Discard a late open after dismissal.
-2. **Query.** Keep typing while opening. Submit the latest committed draft once when ready. Each committed edit increments `revision`; `session.query` carries the full text. In Root Search [choose one route](SEARCH.md#routing-a-query) and accept only its expected job for the current `(session_id, view_id, revision)`. Cancel obsolete reads and uncommitted actions. Keep at most one replacement query per busy sequential handler.
-3. **Publish.** The session owner serializes merges, checking grants and source generations. Phase 1a publishes complete [snapshots](CORE-DATA-MODEL.md#sessions-and-snapshots). From Phase 3 apply `view.patch` changes atomically by stable key (plugin, command, item ID), including ordering, loading state and, from Phase 5, ordered `append_text` deltas. Coalesce redraws by replacing the pending `view.snapshot` with the latest complete local snapshot. `session.snapshot` reads that state directly. Never roll back the displayed revision or drop text while coalescing.
-4. **Preview.** Render inline content immediately. After a 25 ms dwell, `preview.fetch` starts a cancellable read tied to the active identifiers, item key, generation and request ID. Discard stale or incomplete content on selection or version change.
-5. **Activate.** Phase 1a requires a fresh keypress if Enter precedes results. Phase 1b permits [pending Enter](PALETTE.md#fast-typing-and-activation) only for eligible local results after `local_complete`.
+1. **Open.** `open_session` synchronously constructs a concrete Rust `Session` from ready memory. Accept typing immediately. Load missing data asynchronously. The UI owns draft text, IME, caret, highlight, scrolling, focus and layout.
+2. **Query.** Call `query` once per committed edit. [Root Search](SEARCH.md#routing-a-query) chooses one route for nonempty text. Give every attempt a fresh `RequestStamp`, even a replacement for unchanged text. Retire obsolete attempts and cancel uncommitted work. Accept only the expected attempt with live registration, relevant source snapshots, policy and deadline.
+3. **Publish.** Publish a whole immutable [snapshot](CORE-DATA-MODEL.md#sessions-and-snapshots) and its private bindings atomically. Show exactly one of `Rows`, `Answer` or `Message`. Badges travel with rows. Coalesce redraws only; deliver each action settlement once. Defer patches and streaming until a consumer needs them.
+4. **Activate.** `activate` selects the exact displayed action by identity. [Early Enter](PALETTE.md#fast-typing-and-activation) needs a fresh press once results appear. Closing or dropping the session cancels reads and uncommitted actions.
+5. **Preview (Phase 3).** After 25 ms on a selection, start a cancellable lazy read tied to that item, version and a fresh request identity. Discard obsolete or incomplete content on selection or version change.
 
 ![The session owner rejects obsolete work and publishes the latest local snapshot.](images/search-stream.svg)
 
@@ -47,7 +57,7 @@ These labels describe **in-process operations and events only**. The core owns n
 
 ## Desktop adapters
 
-The [policy dispatcher](PLUGINS.md#typed-host-operations) calls injected adapters in the resident process. Phase 1a uses a static allowlist for app discovery, launch and calculator `CopyText` (`ui.copy_text`). Add paste, native data reads, window operations and `ui.confirm` with their first consumers. External callers cannot register adapters or invoke adapter methods directly.
+The [core](PLUGINS.md#typed-host-operations) calls injected adapters in the resident process. Phase 1a permits scoped app discovery, launch and Calculator Copy. Add Paste, native reads, window operations and confirmation with their consumers. External callers cannot register or call adapters.
 
 Check the originating desktop and target again at dispatch. Without an eligible desktop return `ui_unavailable`; never redirect to another login. Run blocking work off the input thread and schedule only short main-thread OS calls there. Never hold a session lock while awaiting an adapter.
 
@@ -55,31 +65,22 @@ Use the earlier of the parent deadline and 2 s including queueing, except for [c
 
 ## Action validation and errors
 
-**Local bindings.** On publication retain the declared action and [plugin-supplied](PLUGINS.md#view-model) opaque `target`, exact `value` and `version` where present. Local `action.execute` selects this immutable binding by session, view, revision, action ID and either `(item_key, item_generation)` or `view_generation` for view-wide and empty-view actions. The palette supplies only identifiers and validated control input. Drop obsolete bindings on replacement or departure.
+**Local bindings.** The [core](CORE-DATA-MODEL.md#actions) privately retains `Copy(text)`, scoped `Open(target)`, internal `LaunchApp(app_id, version)` or a plugin-defined `run` binding. Cosmetic updates preserve it. Withdrawal or a change in meaning invalidates it immediately. Return `stale_view` for the old binding even if identical values reappear. In Root Search, a replacement catalog item requires a fresh search and selection. Keep [file plans](plugins/FILE-MANAGER.md#review-and-apply-changes) and [GIF media](plugins/GIF-PICKER.md#media-and-session-contract) local and revalidate their versions at use.
 
-The [core data model](CORE-DATA-MODEL.md) describes the Phase 1a binding lifecycle. Later, keep [file plans](plugins/FILE-MANAGER.md#review-and-apply-changes) and [GIF media](plugins/GIF-PICKER.md#media-and-session-contract) in session memory. Bind a versioned reference and resolve it again before dispatch. Neither handle crosses the control socket.
+**Concurrency and commit.** Suppress repeats and allow one unsettled action per session (`busy` for another). Cancellation remains available while busy. Track accepted work by `OperationId` beyond dismissal. Follow [Commit exactly once](CORE-DATA-MODEL.md#commit-exactly-once): serialize invalidation with final checks of the live binding, exact target, grants, desktop, availability and deadline. Consume a single-use `CommitPermit` immediately before mutation. Independent native mutations commit at dispatch. Earlier edits, dismissal, replacement, cancellation, revocation or disconnect prevent execution. Never replay committed work. Learn only on eligible `Opened` with a current [HistoryEpoch](CORE-DATA-MODEL.md#learn-save-and-clear).
 
-Advance the relevant generation when an action, target, value, version or input contract changes. Preserve it for cosmetic changes such as moving a row. Streaming changes Copy Response's value while Stop remains bound to the same stream. Without binding fields, advance on any content change except position.
+**Confirmation.** Phase 1a excludes confirmable actions. Later, resolve the exact operation, target and arguments from the [declaration](PLUGINS.md#root-search-strategies) and binding or validated request. Deny unresolved or uncovered operations. Bind approval to the requester and request contents, revalidate before dispatch and consume it once. Never prompt mid-handler.
 
-Reject missing or superseded bindings with `stale_view`. Pass stored values unchanged to `execute`; if the handler cannot honor the exact target and version, return `stale_view`. External `command.invoke` resolves its own declared action from validated arguments without selecting a palette row.
-
-**Concurrency and commit.** Allow concurrent reads and one `action.execute` per session. Suppress repeat activation and return `busy` for another mutation. A `cancels_stream` action always has access to cancellation only. Starting a stream settles when its handle returns.
-
-- **Before commit:** Recheck grants, availability, deadline and any revision and binding immediately before the first state change. For local operations, queued work stays cancellable: the adapter or service takes a [single-use permit](CORE-DATA-MODEL.md#commit-exactly-once) immediately before the OS call or write. For an independently mutating native handler, commit at dispatch to the child. Cancellation, dismissal, supersession, revocation or external disconnect before commit prevents execution.
-- **After commit:** Never assume cancellation or replay work. Reauthorize subsequent operations. Retain [learning signals](SEARCH.md#learning-from-selections) only for eligible confirmed successes. If the result becomes uncertain, report `outcome_unknown` and let the user verify it.
-
-**Confirmation.** Phase 1a excludes confirmable actions. Later, resolve the exact operation, target and arguments from the [declaration](PLUGINS.md#host-requirements) and binding or invocation before calling the handler. Deny unresolved or uncovered operations. Bind approval to the requester and request contents, revalidate before dispatch and consume it once. Never prompt mid-handler.
-
-- **Desktop and MCP:** The app displays its own `ui.confirm` prompt and holds the request open. Neither agent nor adapter receives a confirmation ID. Allow four outstanding app prompts including one visible.
-- **Interactive CLI only:** `command.invoke` with `interactive_terminal: true` may receive `confirmation_challenge` with a single-use `confirmation_id`, summary and expiry. On approval resubmit the unchanged invocation with that ID and a fresh RPC ID on the same connection. Allow one challenge per connection. The flag proves neither identity nor approval. Unattended calls fail with `confirmation_required`.
+- **Desktop and MCP:** The app displays its own prompt and holds the request open. Neither agent nor adapter receives a confirmation ID. Allow four outstanding app prompts including one visible.
+- **Interactive CLI only:** A confirmable method with `interactive_terminal: true` may return `confirmation_challenge` with a single-use `confirmation_id`, operation, target, arguments and expiry. Nothing has run. After approval resubmit the same method and unchanged arguments with that ID and a fresh RPC ID on the same connection. Bind the challenge to the requester, connection, method, exact resolved target and arguments. Allow one per connection. The flag proves neither identity nor approval. Unattended calls fail with `confirmation_required`.
 - **Expiry:** Use the earlier of 60 s or the original deadline. Resubmission never extends it. Return `confirmation_required` without an eligible confirmation surface, `cancelled` on decline or withdrawal, and `timeout` on expiry. Close prompts and invalidate approval on cancellation, requester loss, binding replacement, revocation or expiry. Ignore late approvals.
 
 Local failures are typed. On the wire use a numeric JSON-RPC `code`, display-safe `message` and `data` with `kind` and `retryable`. Canonical kinds:
 
-`unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `not_invokable`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`, `invalid_expression`, `division_by_zero`, `numeric_limit`, `app_not_found`, `ambiguous_app`, `launch_failed`.
+`unsupported_feature`, `unsupported_layout`, `unsupported_platform`, `permission_denied`, `ui_unavailable`, `service_unavailable`, `confirmation_challenge`, `confirmation_required`, `busy`, `cancelled`, `stale_view`, `timeout`, `plugin_unavailable`, `outcome_unknown`, `rates_unavailable`, `invalid_expression`, `division_by_zero`, `numeric_limit`, `app_not_found`, `ambiguous_app`, `launch_failed`.
 
 ## Action effects and navigation
 
-The session owner serializes transitions. Validate all effects against the current source view and revision, then apply `session.effects` once with any destination snapshot. Allow a toast followed by at most one final `PushView`, `PopView`, `SetLayout`, `Refresh` or `CloseOverlay`. Refresh creates a new activation. Reject invalid destinations and discard stale effects. Report completed OS work separately.
+Navigate immediately to validated local state. Preserve stacked queries, cancel obsolete work and load destination data asynchronously. Each edit belongs to the active destination. A [layout switch](PALETTE.md#layout-resolution) preserves text and selection; request more data only if needed.
 
-Cancel pending activation on transition. Buffer edits while navigation is pending. Apply them to the destination on success or the original view on failure and submit one `session.query`. On dismissal discard the buffer.
+Apply a toast, navigation or dismissal only once and only to the still-current origin. In Phase 1a Root Search, Calculator Copy closes on clipboard acknowledgement and app launch closes on OS submission. Failure keeps the current palette open. Report completed work separately. Late replies cannot close a newer view.

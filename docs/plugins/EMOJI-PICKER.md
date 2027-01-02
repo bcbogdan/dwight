@@ -8,26 +8,26 @@ While writing a release announcement, open Dwight and type `: rocket`. Check tha
 
 The picker answers two separate questions: which character did you select, and where should it go? Browsing needs no clipboard access. Only the desktop that opened the palette can verify the paste destination.
 
-- **`plugins/emoji-picker`** is a planned Rust `Plugin` registered with `dwight-core` for [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion). It matches character metadata and returns stable items with display values and ordered action references. A single item may represent several Unicode code points.
-- **`dwight-core`** owns the committed query, resolved layout, result versions, policy and execution. It calls the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) `query` and `execute` directly, supplying current grants, available operations, deadline and cancellation token.
-- **`dwight-ui`** owns the draft, IME composition, focus, highlight, scrolling, rendering and saved destination. It calls the [embedded session](../PROTOCOL.md#session-state-and-streaming) directly.
+- **`plugins/emoji-picker`** is a planned Rust `Plugin` registered with `dwight-core` for [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion). It matches character metadata and returns ordered `Rows` with stable keys and declared actions. A single row may represent several Unicode code points.
+- **`dwight-core`** owns the committed query, private bindings, policy and execution. It calls the [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) directly, supplying current grants, available operations, deadline and cancellation token.
+- **`dwight-ui`** owns the layout, draft, IME composition, focus, highlight, scrolling, rendering and saved destination. It calls the [embedded session](../PROTOCOL.md#session-state-and-streaming) directly.
 
-**Proposed data model:** keep a local catalog of Unicode sequences, names, CLDR keywords, categories, shortcodes and supported variants. Persist explicit pins and the skin tone preference via host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) backed by [`data/<plugin-id>/`](../CONFIGURATION.md#settings-and-local-data) with atomic writes (no general `fs:write` needed), separate from the catalog. The catalog version, shortcode source and preference controls remain open.
+**Proposed data model:** keep a private catalog of Unicode sequences, names, CLDR keywords, categories, shortcodes and supported variants. Save explicit pins and the skin tone preference atomically in [`data/@builtin/emoji-picker/`](../CONFIGURATION.md#settings-and-local-data) without a general `fs:write` grant. The catalog version, shortcode source and preference controls remain open.
 
 ## Find a character
 
-1. **Start in another app.** On opening, the UI records the previous focus identity when available without blocking and starts `session.open`. Type immediately; the UI retains the draft and sends the latest committed text once the session opens. IME composition stays local.
-2. **Use the Root Search trigger.** `: rocket` uses a colon followed by a space. `dwight-core` strips `: ` and sends `rocket` only to the permitted picker, with `scope = "root"`, the root layout and remaining budget. Apply the [command minimum](../SEARCH.md#scheduling-a-command) to the remainder in grapheme clusters. A denied or unavailable prefix never falls through to another command.
-3. **Or open the picker** by selecting its command. On `session.push` the core resolves the dedicated layout, normally `grid`, and calls `query` with `scope = "command"`. Type `:rocket:` here to search by shortcode. The surrounding colons are part of the shortcode; the bare shortcode does not match the `: ` root trigger.
-4. **Try a name or keyword.** Search `rocket`, `rightwards arrow` or `euro sign`. Fuzzy matching covers Unicode names, CLDR keywords and shortcodes, including math, arrow and currency symbols. Return a read-only `View` of selectable entries. Do not query the clipboard, paste or update favorites while matching.
-5. **Refine the search.** Each committed edit calls `session.query` with the full text and a new revision. Cancel obsolete work. Only a snapshot for the current view and revision can replace the grid.
+1. **Start in another app.** Record the previous focus identity when available without blocking. `open_session` constructs a local session synchronously. Type immediately; IME composition stays local.
+2. **Use the Root Search trigger.** Register `prefix = ": "` with the [command minimum](../SEARCH.md#scheduling-a-command). Under [prefix routing](../SEARCH.md#routing-a-query), `: rocket` sends `rocket` only to the permitted picker.
+3. **Or open the picker** by selecting its command. Start in `grid` by default. Type `:rocket:` here to search by shortcode. The surrounding colons are part of the shortcode; the bare shortcode does not match the `: ` root trigger.
+4. **Try a name or keyword.** Search `rocket`, `rightwards arrow` or `euro sign`. Fuzzy matching covers Unicode names, CLDR keywords and shortcodes, including math, arrow and currency symbols. Do not query the clipboard, paste or update favorites while matching.
+5. **Refine the search.** Each committed edit calls `Session::query` with the full text. Cancel obsolete work. Publish only the current request's snapshot and bindings together.
 
 ## Browse and inspect
 
-1. **Choose a category.** The default [grid](../PALETTE.md#grid) focuses tiles. `Tab` and `Shift+Tab` move between controls and results. Model category tabs as a presentation variant of negotiated [`filters`](../PLUGINS.md#view-model): keep focus movement local and send a committed category change as a new `session.query` revision with validated filter values rather than routing read-only tab switches through `execute`. Where tab presentation is unavailable, fall back to a filter menu or labeled rows.
+1. **Choose a category.** The default [grid](../PALETTE.md#grid) focuses tiles. `Tab` and `Shift+Tab` move between controls and results. Keep focus movement local. A committed category change calls `Session::query` with a validated [filter](../PLUGINS.md#view-model). Where tab presentation is unavailable, fall back to a filter menu or labeled rows.
 2. **Move between tiles.** With results focused, arrows move by cell; vertical movement preserves the column where possible. `Ctrl+J` and `Ctrl+K` move down and up without moving the caret. In [Modal Normal mode](../PALETTE.md#vim-navigation), use `i` or `/` to resume typing. Moving the highlight needs no new query.
 3. **Inspect the selection.** Show the enlarged glyph, Unicode name, code point information and available shortcode in the inspection strip. For 🚀, show `ROCKET`, `U+1F680` and `:rocket:`. Use [system font fallbacks](../../design/dwight-ui-design.md) and expose the name and selection to accessibility APIs even when a font cannot draw the glyph.
-4. **Change layout.** `Mod+L` cycles `grid`, `list` and `compact` where supported. `session.set_layout` requeries the current text with a new view ID. Keep the selected key if present. Enlarging text reduces the grid column count; it must not change which character an action addresses.
+4. **Change layout.** `Mod+L` cycles `grid`, `list` and `compact` locally using the same rows, text and selection. Enlarging text reduces the grid column count; it must not change which character an action addresses.
 5. **Back out.** `Escape` closes the innermost control first. In Modal, leave Insert before the usual clear-query, pop-view, dismiss sequence. Dismissal cancels pending reads and discards the draft. No selection is committed by dismissal.
 
 ## Choose a variant or pin a favorite
@@ -35,31 +35,31 @@ The picker answers two separate questions: which character did you select, and w
 The product calls for a skin tone preference and **Pin Favorite**. The following interaction details are proposed:
 
 1. **Choose a preferred tone.** Apply it only to entries with a matching catalog variant. Show the actual sequence before activation. For example, 👍🏽 contains `U+1F44D` and `U+1F3FD`; the same preference leaves 🚀 unchanged. Refresh affected rows and invalidate actions whose values changed.
-2. **Select a frequently used character and press `Mod+.` → Pin Favorite.** Resolve the selected item in `execute`, save the explicit choice locally and request a refresh after success. Show pinned entries together in the picker. Pinning the same entry twice should yield one favorite. Keep the previous state on save failure.
-3. **Return to the picker.** Restore saved choices from host-scoped plugin storage without learning from searches or reading clipboard history. Automatic frequency tracking and pinning a base character versus a specific variant still need decisions. [Root ranking history](../SEARCH.md#learning-from-selections) excludes character selections.
+2. **Select a frequently used character and press `Mod+.` → Pin Favorite.** Resolve the selected item in `run`, save the explicit choice locally and request a refresh after success. Show pinned entries together in the picker. Pinning the same entry twice should yield one favorite. Keep the previous state on save failure.
+3. **Return to the picker.** Restore saved choices from the plugin directory without learning from searches or reading clipboard history. Automatic frequency tracking and pinning a base character versus a specific variant still need decisions. [Root ranking history](../SEARCH.md#learning-from-selections) excludes character selections.
 
 ## Paste or copy
 
 ![The desktop checks the original target and grants, then uses direct input or preserves clipboard formats for a temporary paste. If verification fails, offer Copy separately.](../images/plugin-paste.svg)
 
-1. **Choose a current result.** `Enter` invokes Paste into Active App when available. `Shift+Enter` invokes Copy Character. Use `Mod+.` for other actions. The picker never qualifies for [queued Enter](../PALETTE.md#fast-typing-and-activation).
-2. **Validate the selection.** `action.execute` carries session, view, revision, stable key, item generation and action ID. The core rejects a stale item, changed value or undeclared action and rechecks permissions. `execute` resolves the selected representation and calls the [typed host operation](../PLUGINS.md#typed-host-operations) through `ctx.host.call`.
+1. **Choose a current result.** Require a [fresh press](../PALETTE.md#fast-typing-and-activation) once results appear. `Enter` invokes Paste into Active App when available. `Shift+Enter` invokes Copy Character. Use `Mod+.` for other actions.
+2. **Validate the selection.** `Session::activate` selects the displayed action by identity. The core resolves the privately bound representation, rejects a stale item, changed value or undeclared action and rechecks permissions at the [desktop operation](../PLUGINS.md#typed-host-operations).
 
 | Action | Text and required grant |
 |---|---|
-| Paste into Active App | `Paste { text }` with the complete character sequence. Require `os:paste` and, for temporary clipboard use, `clipboard:read` and `clipboard:write`. |
-| Copy Character | `CopyText { text }` with the same sequence and `clipboard:write`. No paste or clipboard read. |
-| Copy Shortcode | `CopyText` with `clipboard:write` and the displayed shortcode, e.g. `:rocket:`. Omit when no shortcode is available. |
-| Copy Codepoint | `CopyText` with `clipboard:write` and the displayed code point information. Proposed format: space-separated `U+` values in sequence order, including modifiers and joiners. |
+| Paste into Active App | Send the complete character sequence. Require `os:paste` and, for temporary clipboard use, `clipboard:read` and `clipboard:write`. |
+| Copy Character | `Copy(text)` with the same sequence and `clipboard:write`. No paste or clipboard read. |
+| Copy Shortcode | `Copy(text)` with `clipboard:write` and the displayed shortcode, e.g. `:rocket:`. Omit when no shortcode is available. |
+| Copy Codepoint | `Copy(text)` with `clipboard:write` and the displayed code point information. Proposed format: space-separated `U+` values in sequence order, including modifiers and joiners. |
 
 3. **Complete the desktop operation.** `dwight-core` sends the approved request to the local desktop adapter. For Paste, the UI restores and verifies the captured target before sending input. If it must temporarily replace clipboard contents, preserve supported formats and restore them only if the clipboard is unchanged since Dwight's write. [Clipboard History](../DESKTOP.md#clipboard-history) skips these temporary writes.
-4. **Report the outcome.** Wait for the desktop acknowledgement before returning a successful `ActionOutcome`. Apply any close or feedback once via [session effects](../PROTOCOL.md#action-effects-and-navigation). A failed call returns a typed error. Offer explicit Copy when authorized; never convert a pending Paste to Copy automatically.
+4. **Report the outcome.** Wait for desktop acknowledgement before reporting success. Apply [dismissal or feedback](../PROTOCOL.md#action-effects-and-navigation) once to the current palette only. A failed call returns a typed error. Offer explicit Copy when authorized; never convert a pending Paste to Copy automatically.
 
 ## Availability and recovery
 
 - **Target lost or unsupported:** if the original window closes or the desktop cannot restore and verify it, withhold Paste. This can occur on Wayland; test X11 separately. Respect Windows foreground restrictions and macOS consent. Use [session availability](../ARCHITECTURE.md#operation-availability) to determine which actions to show.
 - **Consent or desktop lost:** invalidate pending actions. Denied consent returns `permission_denied`; a missing desktop returns `ui_unavailable`. Preserve permitted browsing. If a write may have happened, report `outcome_unknown` without replay.
-- **CLI and MCP:** no dedicated picker invocation, tool or headless schema is specified. General [CLI search](../CLI.md#planned-commands) and [`dwight_search`](../MCP.md#default-access) only match permitted catalog entries. Discovery grants no paste, clipboard or personal history access. `dwight_clipboard_copy` is separately gated and off by default.
+- **CLI and MCP:** no dedicated picker operation is specified. General [CLI search](../CLI.md#planned-commands) and [`dwight_search`](../MCP.md#default-access) only match permitted catalog entries. Discovery grants no paste, clipboard or personal history access. `dwight_clipboard_copy` is separately gated and off by default.
 
 ## Performance
 
@@ -77,6 +77,6 @@ Delay a Copy acknowledgement by 500 ms and keep navigating the grid. Verify that
 
 - Route `: rocket` at root and `:rocket:` in the picker. Both find 🚀. Disable the provider and verify no other provider receives the prefixed text.
 - Change layout and double text size with a multi-code-point character selected. Verify the same sequence is inspected and copied. Deny clipboard access and repeat navigation without an OS prompt.
-- Change the tone between keydown and dispatch. Reject the old generation. An early `Enter` before results arrive also sends no input.
+- Change the tone between keydown and dispatch. Reject the old binding. An early `Enter` before results arrive also sends no input.
 - Close the original window or revoke paste access before dispatch. No other window receives input and no automatic copy occurs. Explicit Copy still works with its own grant.
 - Replace the clipboard from another app during temporary paste. Preserve that new value. Run the [shared desktop checks](../PERFORMANCE.md#acceptance-tests) for IME, accessibility, focus and lost acknowledgements.

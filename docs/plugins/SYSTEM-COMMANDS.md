@@ -8,9 +8,9 @@ Before joining a call, switch the audio output to your headphones. Type `> volum
 
 The OS owns the current volume, devices, appearance and power state. A result describes a proposed change. Typing, highlighting a row and opening a hub never apply it.
 
-- **`dwight-ui`** owns the draft, selection, slider movement and desktop confirmation dialogs. It renders rows, controls and previews from the [SDK view model](../PLUGINS.md#view-model).
-- **`dwight-core`** owns the catalog, session, action bindings and policy. It calls `dwight-os` and the [desktop adapters](../ARCHITECTURE.md#os-ownership) directly.
-- **`plugins/system-commands`** is a linked plugin that interprets input and builds read-only views. It requests system controls through internal services. The core checks the live request, exact arguments, target, grants and confirmation before dispatch.
+- **`dwight-ui`** owns layout, draft, selection, slider movement and desktop confirmation dialogs. It renders rows, controls and previews from the [SDK view model](../PLUGINS.md#view-model).
+- **`dwight-core`** owns the catalog, session, action bindings and policy. It uses [injected adapters](../ARCHITECTURE.md#os-ownership) for OS and desktop operations, keeping the core independent of platform code.
+- **`plugins/system-commands`** is a linked plugin that interprets input and builds read-only views. It uses injected services for device and setting access. The core checks the live request, exact arguments, target, grants and confirmation before dispatch.
 
 This [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) built-in uses the [shared command and action model](../PLUGINS.md#commands-views-and-host-operations) in process. CLI and MCP use the [control API](../PROTOCOL.md#connection-and-initialization).
 
@@ -18,19 +18,19 @@ This [Phase 4](../ROADMAP.md#phase-4-mcp-and-system-integrations) built-in uses 
 
 ## Find and apply a command
 
-1. **Type `> volume 40` in Root Search.** The core [routes](../SEARCH.md#routing-a-query) `volume 40` only to System Commands. A blocked prefix never falls through. Typing `volume` without the prefix can find **Set Volume** locally; select it to enter a level.
-2. **Check the proposed setting.** `query` with `scope = "root"` uses the resolved layout, normally `compact`. Show the intended level and identifiable target. For invalid or incomplete values, explain the accepted range and withhold the change. Publish the command's [snapshot](../PROTOCOL.md#session-state-and-streaming) only for the current revision.
-3. **Press `Enter` on the current row.** The UI sends `action.execute` with session, view, revision, stable item key, generation and declared action ID. No system action qualifies for [pending Enter](../PALETTE.md#fast-typing-and-activation). The core rejects a stale target or value before calling `execute`; the host checks the resolved device again before changing it.
-4. **Check the result.** Await the host acknowledgement before returning `ActionOutcome`. Report only what the OS confirmed. For example, acceptance of a sleep request does not establish that the machine slept. Deliver validated feedback or a refreshed view once through [`session.effects`](../PROTOCOL.md#action-effects-and-navigation). A failed write returns an error and leaves the palette usable.
+1. **Type `> volume 40` in Root Search.** Register `prefix = "> "` with the [command minimum](../SEARCH.md#scheduling-a-command). The core [routes](../SEARCH.md#routing-a-query) `volume 40` only to System Commands. Typing `volume` without the prefix can find **Set Volume** locally; select it to enter a level.
+2. **Check the proposed setting.** Read-only `query` returns `Rows` showing the intended level and identifiable target, normally rendered in `compact`. For invalid or incomplete values, return a non-actionable `Message` explaining the accepted range. Publish the [snapshot](../PROTOCOL.md#session-state-and-streaming) and bindings only for the current request.
+3. **Press `Enter` on the current row.** `Session::activate` selects the displayed action by identity. Require a [fresh press](../PALETTE.md#fast-typing-and-activation) once results arrive. Reject a stale target or value. At the adapter, serialize invalidation with final checks of the binding, exact device, level, grants, desktop, confirmation and deadline. Consume one [CommitPermit](../CORE-DATA-MODEL.md#commit-exactly-once) immediately before the change.
+4. **Check the result.** Await acknowledgement and report only what the OS confirmed. For example, acceptance of a sleep request does not establish that the machine slept. Settle the operation once and apply [feedback or refresh](../PROTOCOL.md#action-effects-and-navigation) only to the current view. A failed write returns an error and leaves the palette usable.
 
 ## Audio and media
 
 - **Choose an input or output.** Open Switch Audio Input or Switch Audio Output. List permitted devices for that direction, mark the current one when known and select a specific device. Recheck its identity and direction under `system:audio`. If it disappears, refresh the list and ask for another selection. Never substitute the new default.
 - **Control playback.** Choose Play/Pause, Next Track, Previous Track, Mute or Unmute. Resolve the supported media or audio target and send the selected operation once under `system:audio`. If the service cannot identify a target, leave the action unavailable.
-- **Adjust one app.** Opening Audio Mixer requests `PushView`; `dwight-core` resolves the default `list` layout and calls `query` with `scope = "command"`. Return one row per controllable app with its current level. Keep the app identity stable across reordering.
-- **Commit or cancel.** With negotiated sliders, the UI keeps intermediate values local. A commit sends validated control input through `execute` for that app under `system:audio`. `Escape` cancels an uncommitted edit. Re-read after success; on refusal show the error and retain the last confirmed value. If sliders are unavailable, use labeled rows for supported actions. Omit per-app changes if the OS offers only master volume.
+- **Adjust one app.** Enter Audio Mixer locally in `list` by default. Load one row per controllable app with its current level asynchronously. Keep the app identity stable across reordering.
+- **Commit or cancel.** Keep intermediate slider values local. Submit the committed level for validation against the bound app and its supported range under `system:audio`. `Escape` cancels an uncommitted edit. Re-read after success; on refusal show the error and retain the last confirmed value. If sliders are unavailable, use labeled rows for supported actions. Omit per-app changes if the OS offers only master volume.
 
-Audio Mixer, Bluetooth Devices and Power Menu share the [layout rules](../PALETTE.md#layout-resolution). `Mod+L` cycles supported `compact`, `list` and `preview` layouts. Preview can show permitted details for the selected target. `Mod+[` returns to the previous query. Neither transition commits a control. If a device update changes a row's target or value, increment its generation. Render the latest local snapshot and reject actions bound to the previous generation.
+Audio Mixer, Bluetooth Devices and Power Menu share the [layout rules](../PALETTE.md#layout-resolution). `Mod+L` cycles supported `compact`, `list` and `preview` layouts locally, preserving text and selection. Request only missing permitted details for the selected target. `Mod+[` returns to the previous query. Neither transition commits a control. If a device update changes a row's target or value, invalidate the old binding immediately.
 
 ## Display, connectivity and storage
 
@@ -50,13 +50,13 @@ Audio Mixer, Bluetooth Devices and Power Menu share the [layout rules](../PALETT
 
 1. **Open Power Menu** or search for a command directly. Offer supported Lock Screen, Sleep, Sleep Display, Screen Saver, Log Out, Restart, Shut Down and Hibernate operations under `system:power`.
 2. **Choose the exact action.** For destructive actions such as Restart, the core creates a single-use confirmation bound to caller, operation, target and arguments. Show the resolved details, focus Cancel first and assign no default destructive accelerator. The plugin cannot supply approval.
-3. **Cancel or confirm.** The core requests desktop confirmation before invoking the handler. `Escape` returns `cancelled`; a missing surface returns `confirmation_required`. Recheck policy and target on approval. Expiry, requester cancellation or disconnection invalidates the prompt. A changed operation needs fresh approval.
+3. **Cancel or confirm.** The core requests desktop confirmation before dispatch. `Escape` returns `cancelled`; a missing surface returns `confirmation_required`. Recheck policy and target on approval. Expiry, requester cancellation or disconnection invalidates the prompt. A changed operation needs fresh approval.
 
 ## Terminal and agent access
 
 - **CLI:** `dwight run system-commands:dark-mode toggle` expands to `@builtin/system-commands:dark-mode`. For an explicit output use `dwight run @builtin/system-commands:audio-output --args-json '{"device":"AirPods Pro"}'`. Resolve a unique device before changing it. Reject missing or ambiguous matches.
-- **Dispatch:** Both clients use `command.invoke` with canonical IDs and schema-validated arguments. A mutation requires a declared headless `invoke_action` authorized before `invoke`. View-only commands return `not_invokable`. Return validated `ActionOutcome.data` without effects or implicit UI startup. [Interactive CLI confirmation](../CLI.md#arguments-output-and-confirmation) uses a single-use challenge before dispatch. Piped calls requiring approval fail closed.
-- **MCP:** `dwight_system_command` is off by default. Require an eligible invokable command with `expose_to_mcp = true`, explicit tool and action grants, and underlying permissions. The [default policy](../CONFIGURATION.md#example-configuration) denies `system:power` and `fs:trash` even with the tool enabled. A denial cannot be confirmed away. An otherwise permitted destructive operation needs fresh [desktop confirmation](../MCP.md#authorization-and-confirmation). No surface means `confirmation_required`; declining returns `cancelled`.
+- **Dispatch:** Map supported operations to fixed resident methods. Validate arguments and results per method, authorize the exact action and reject interactive-only commands. Return data without palette effects or implicit UI startup. [Interactive CLI confirmation](../CLI.md#arguments-output-and-confirmation) requires a single-use challenge, the same connection and unchanged arguments and target. Piped calls requiring approval fail closed.
+- **MCP:** `dwight_system_command` is off by default. Require explicit exposure of the operation, tool and action grants, and underlying permissions. The [default policy](../CONFIGURATION.md#example-configuration) denies `system:power` and `fs:trash` even with the tool enabled. A denial cannot be confirmed away. An otherwise permitted destructive operation needs fresh [desktop confirmation](../MCP.md#authorization-and-confirmation). No surface means `confirmation_required`; declining returns `cancelled`.
 
 ## Availability and recovery
 
@@ -72,7 +72,7 @@ Proposed targets only. Follow the [shared budgets](../PERFORMANCE.md#latency-and
 |---|---|---|
 | Find Mute among 500 app and command entries | Core receives query → local catalog results ready for display, including queueing | < 5 ms |
 | Type the final `0` in `> volume 40`, one available output | Input commit → first presented frame with the current proposed level | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
-| Commit one level in a 32-app mixer | Core receives `action.execute` → authorized adapter dispatch, before OS work | < 5 ms |
+| Commit one level in a 32-app mixer | Core receives `Session::activate` → authorized adapter dispatch, before OS work | < 5 ms |
 | Refresh that mixer after a successful change, 60 Hz | Core receives acknowledgement → first presented frame with the confirmed level | < 35 ms |
 
 Delay the mixer read by 500 ms, pop the view and search for Mute. The local search must retain its budget. The late mixer reply must neither replace results nor issue a write.

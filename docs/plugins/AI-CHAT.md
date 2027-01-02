@@ -14,20 +14,20 @@ Root Search can find the enabled command. It never sends search text to a model.
 | Owner | Responsibility |
 |---|---|
 | `dwight-ui` | Render a `list` of turns with stable IDs. Own the multiline draft, IME, caret, focus, selection and scroll position. Show provider and model above the composer. |
-| Rust built-in | Describe the conversation view and declared actions. Handle submissions and request generation, cancellation or copy through the host. |
-| `dwight-core` | Own the session, in-memory conversation, active request, provider authorization and ordered updates to the assistant turn. |
+| Rust built-in | Own the in-memory conversation, active generation, cancellation and ordered updates to the assistant turn. Publish turns as `Rows` with stable keys. |
+| `dwight-core` | Own the Rust session, private action bindings, provider authorization and desktop confirmation. Inject scoped provider and credential services. |
 | OS credential store | Keep provider credentials on the machine. Keep secrets out of the conversation, view data, logs and shared dotfile. |
 
-The [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in uses the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations) and the resident core’s private chat service.
+The [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in uses the [shared view and action model](../PLUGINS.md#commands-views-and-host-operations).
 The palette calls the core in process. Require multiline composer support before offering chat.
 Exclude the command, turns, previews and actions from [CLI](../CLI.md) and [MCP](../MCP.md#default-access) discovery, search, resources and invocation.
 
 ## Set up and compose
 
 1. **Enable AI Chat** in [desktop settings](../CONFIGURATION.md#settings-and-local-data). It starts off. Select a local or remote endpoint and model, configure any credential and grant `network:ai` for that provider. A local endpoint also requires the scoped grant.
-2. **Open the conversation.** Within the desktop session, `dwight-core` resolves `list` and calls read-only `query` with `scope = "command"`. The initial snapshot shows the chosen destination and an empty conversation. Opening or highlighting a row starts no generation.
-3. **Write a message.** `Shift+Enter` inserts a newline. During composition the [IME has priority](../PALETTE.md#keyboard-shortcuts), including for `Enter` and `Escape`. Plain Vim keys edit text. Draft changes remain local; they never become `session.query` requests.
-4. **Press `Enter` to send.** The UI submits the committed message via `action.execute` using a view-level target (`view_generation`). `dwight-core` [validates](../PROTOCOL.md#action-validation-and-errors) the session, view, revision, view generation, declared action and control input before calling `execute`. No queued Root Search activation can send a message.
+2. **Open the conversation.** The UI enters the `list` layout locally. Read-only `query` returns the chosen destination and an empty conversation. Opening or highlighting a row starts no generation.
+3. **Write a message.** `Shift+Enter` inserts a newline. During composition the [IME has priority](../PALETTE.md#keyboard-shortcuts), including for `Enter` and `Escape`. Plain Vim keys edit text. Draft changes remain local; they never become search queries.
+4. **Press `Enter` to send.** Require a fresh press in the composer. Use `Session::activate` to submit the committed message with the view's Send action. The core [validates](../PROTOCOL.md#action-validation-and-errors) the current binding, conversation, destination and submitted input.
 
 ### First remote send
 
@@ -40,25 +40,24 @@ Never add other chats, search history, clipboard contents, files or contacts aut
 
 ## Send and read a reply
 
-1. **Start.** `execute` requests `StartChat` through the [internal dispatcher](../PLUGINS.md#typed-host-operations). The core rechecks the chosen provider and `network:ai` grant, starts a generation task owned by the chat session and returns a `request_id`. Bind it to this conversation and assistant turn. Release the mutation slot as soon as the start is acknowledged so **Stop** can run while streaming.
-2. **Stream.** The core appends ordered text deltas to the current assistant turn. Check the conversation, `request_id`, view and revision before publishing each update. Stream only the new text to avoid repeatedly copying the whole reply.
+1. **Start.** The plugin's `run` starts generation through the [injected provider service](../PLUGINS.md#typed-host-operations). Bind a fresh `RequestStamp` to this attempt, conversation and assistant turn. At [commit](../CORE-DATA-MODEL.md#commit-exactly-once), recheck the binding, exact message, provider, model, `network:ai` grant, required approval and deadline before sending once. Settle the Send operation on start acknowledgement so **Stop** can run while the reply streams.
+2. **Stream.** The plugin appends ordered provider deltas only to the active turn. Check the attempt, conversation, registration and grants before publishing. Start with whole immutable snapshots, sharing unchanged turns. Add incremental UI delivery only if measured copying costs warrant it.
 3. **Read.** Wrap reply text and preserve the caret, pinned selection and scroll anchor. Render model output as text. A command, link or tool request in a reply never launches an app, runs a plugin or calls an MCP tool.
-4. **Recover a missing update.** Discard stale deltas. If the renderer misses an update, read the [current local snapshot](../PROTOCOL.md#session-state-and-streaming) without starting another generation.
+4. **Recover a missing update.** Discard stale deltas. If the UI coalesces redraws, read the [current local snapshot](../PROTOCOL.md#session-state-and-streaming) without starting another generation. Deliver every action settlement.
 5. **Finish.** Mark the reply complete and restore Send. A completed request cannot append more text. The next explicit submission continues this conversation.
 
 ## Stop, retry, copy or start over
 
-Stop, Retry, Copy Response and New Chat use the same validated `action.execute` path as Send—view-level target (`view_generation`) for `Send`, `Stop` and `New Chat`, and item target (`item_key`, `item_generation`) for turn-specific actions such as `Copy Response`.
-On `session.pop`, `session.close` or app shutdown, the core cancels the active generation even if the user never requested Stop.
+Bind Stop to the active generation, New Chat to the conversation and turn actions to their exact displayed content. Leaving the view, closing the session or quitting cancels the active generation even without Stop.
 
 ![An active request can update the assistant turn. Stop invalidates the request and preserves the partial reply, even if a late chunk arrives.](../images/plugin-chat.svg)
 
 | User action | What Dwight does |
 |---|---|
-| **Stop** | Declare `cancels_stream = true`. Bind to this `request_id`, invalidate that stream immediately and request `CancelChat`. Admit Stop during another mutation and after grant revocation. Ignore late events even if the provider takes time to acknowledge. |
+| **Stop** | Invalidate the active attempt immediately and signal cancellation to the provider service. Allow cancellation during another mutation and after grant revocation. Ignore late events even if the provider takes time to acknowledge. |
 | **Read an interrupted reply** | Preserve received text and label it [“Stopped · partial reply”](../../design/dwight-ui-design.md#62-later-phases). Offer Copy Response and Retry as allowed. If no text arrived, show the interruption or error without inventing a reply. |
-| **Retry** | Require a fresh explicit action and check provider access again. Start a new request with a distinct ID. Never automatically retry a potentially billable operation. |
-| **Copy Response** | Resolve the selected turn and generation again. Call `CopyText { text }` with `clipboard:write` and await the [originating desktop's acknowledgement](../ARCHITECTURE.md#os-ownership). Copy the displayed response text, excluding status labels. A denial leaves the text readable. |
+| **Retry** | Require a fresh explicit action and check provider access again. Start with a new request stamp even for identical input. Never automatically retry a potentially billable operation. |
+| **Copy Response** | Bind `Copy(text)` to the displayed response, excluding status labels. Use an immutable versioned reference for large replies. Recheck the turn, binding and `clipboard:write` at commit and await the [originating desktop's acknowledgement](../ARCHITECTURE.md#os-ownership). A denial leaves the text readable. |
 | **New Chat** | Cancel any active request, discard the old conversation and draft, and show an empty conversation. No old turn or late event can enter the new one. |
 | **Change provider** | Start a fresh conversation. Check the new provider's grant and require the first remote disclosure for that provider before sending. Never forward the previous conversation. |
 | **Leave the view or dismiss Dwight** | Cancel outstanding work, drop in-memory turns and transient input, and reject further events for the closed view. Reopening starts empty. |
@@ -80,9 +79,9 @@ Use a fake provider with a valid scoped grant, an in-memory test credential, 20 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
 | Send after any disclosure | `dwight-core` receives action → authorized request dispatched to fake provider | < 5 ms |
-| Apply one reply delta | Core receives ordered delta → current turn updated in memory | < 2 ms |
-| Present a streamed update | Core receives delta → first presented frame containing that text | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
-| Stop mid-reply | UI activates Stop → core invalidates the active request | < 5 ms |
+| Apply one reply delta | Provider service receives ordered delta → current turn updated in memory | < 2 ms |
+| Present a streamed update | Provider service receives delta → first presented frame containing that text | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
+| Stop mid-reply | UI activates Stop → plugin invalidates the active request | < 5 ms |
 
 Report credential lookup, provider dispatch to first token, generation time and cancellation acknowledgement separately.
 Delay the first token by 500 ms. During the delay, stop and start a new chat. Composition must stay responsive; a late first token must produce no visible update.
@@ -93,6 +92,6 @@ Extend the [shared acceptance tests](../PERFORMANCE.md#acceptance-tests) with a 
 
 - Compose the example using an IME, insert a newline and cancel the first remote disclosure. Observe zero provider calls. Continue on a fresh send and observe one request with exactly the submitted text.
 - Skip a render update while deltas arrive. The latest local snapshot contains the entire reply once, in order, with no second generation.
-- Stop after three deltas. Copy the partial reply, then retry. Verify a fresh request ID and no late text from the cancelled stream.
+- Stop after three deltas. Copy the partial reply, then retry. Verify a fresh request stamp and no late text from the cancelled stream.
 - Revoke `network:ai` mid-reply. Cancellation still works, Retry is denied and no further provider request starts. Revoking only `clipboard:write` blocks Copy Response independently.
 - Switch providers, then dismiss and reopen. No old text appears in either new view, the next request, logs or configuration. A reply containing a command causes no OS or tool call.

@@ -4,7 +4,7 @@
 
 Each spec follows a task from the user's first input to the result, including where state lives, which process performs an operation and how a failure reaches the user. Open **Plugin terms** at the top of a spec for its vocabulary.
 
-**SDK example:** [Hello](HELLO.md) illustrates the proposed plugin contract. The built-ins below are planned. [Root Search](../SEARCH.md#root-search) belongs to `dwight-core`; it routes an edit to one triggered command or matches the local catalog.
+**SDK example:** [Hello](HELLO.md) compares linked and native handlers. See [command registration](../PLUGINS.md#root-search-strategies) and [Root Search routing](../SEARCH.md#routing-a-query). The built-ins below are planned.
 
 ## Find a plugin
 
@@ -30,14 +30,13 @@ The [roadmap](../ROADMAP.md) stages support for additional layouts, clients and 
 
 Take the [Calculator](CALCULATOR.md). Typing `120 +` asks for a view with guidance. Completing `120 + 18%` produces `141.6`. Pressing `Enter` requests Copy for that exact result. Running `dwight calc "120 + 18%"` from a terminal asks for the value directly.
 
-![A palette query dispatches to query and updates a view. A validated row action dispatches to execute. A schema-checked headless command calls invoke and returns data.](../images/plugin-dispatch.svg)
+![The palette queries Calculator. The host copies a bound answer on selection. Pure CLI calculation calls the evaluator directly.](../images/plugin-dispatch.svg)
 
-1. **The caller names the task.** The palette calls the [local session](../PROTOCOL.md#session-state-and-streaming) with committed edits. It owns the draft, caret and selection. Pure CLI calculation runs directly. Resident-dependent CLI and MCP requests use the [control API](../PROTOCOL.md#connection-and-initialization).
-2. **The core chooses the handler.** `dwight-core` checks access and calls Calculator's [Rust trait](../PLUGINS.md#commands-views-and-host-operations) in-process. A native executable uses the [stdio adapter](../PLUGINS.md#native-transport-and-example). A lazy preview is a separate read: `preview.fetch` resolves the selected item's token for `preview`.
-3. **The host authorizes work.** The core retains the [action binding](../PROTOCOL.md#action-validation-and-errors) for the displayed result. For Copy, `execute` requests `CopyText` with that value. The core checks `clipboard:write` and routes it to the originating desktop. Only an acknowledgement establishes success. [OS ownership](../ARCHITECTURE.md#os-ownership) differs by operation.
-4. **The client sees the outcome.** The core merges current reads and sends [accepted effects](../PROTOCOL.md#action-effects-and-navigation) once. A failed copy leaves the answer visible. CLI and MCP callers get validated data or an error.
+1. **Query.** The palette sends each committed edit to its [local session](../PROTOCOL.md#session-state-and-streaming). The core checks access and calls Calculator's `query` directly. Only the current `Message` or `Answer` appears.
+2. **Copy.** `activate` identifies the displayed action. The core checks the [binding](../CORE-DATA-MODEL.md#dispatch), `clipboard:write` and the originating desktop, then writes `141.6`. Only acknowledgement dismisses the current palette. A failed write leaves the answer visible.
+3. **Calculate from a terminal.** The CLI calls the pure evaluator directly. Resident-dependent CLI requests and MCP use [fixed control methods](../PROTOCOL.md#connection-and-initialization). Both paths return data or an error.
 
-The [SDK](../PLUGINS.md#typed-host-operations) exposes general host calls (`CopyText`, `Paste`, `Open` and scoped plugin storage). Built-ins can also use private services such as scoped directory reads. All host calls pass through the same policy checks. [App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes a catalog for the core to index. [File Search](FILE-SEARCH.md#persistent-filename-index) owns its index and returns only matching rows. Both receive the selected item through `execute`.
+[App Launcher](APP-LAUNCHER.md#what-owns-the-app-list) publishes rows for local matching. [File Search](FILE-SEARCH.md#persistent-filename-index) searches its own index and returns matching rows. Both use the same [row model](../PLUGINS.md#view-model). The host handles authorized effects directly; plugin-specific work uses `run`.
 
 ## Reading the performance targets
 

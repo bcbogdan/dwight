@@ -2,13 +2,13 @@
 
 **Draft** · [Documentation by task](docs/README.md) · [Glossary](docs/domain.md) · [Feature overview](#5-core--first-party-feature-modules) · [Roadmap](docs/ROADMAP.md)
 
-**Status: Design review.** The desktop app, core, built-in plugins, CLI, MCP adapter and [Rust SDK](docs/PLUGINS.md) are proposals. Command examples describe intended behavior.
+**Design review.** The app, integrations and [Rust SDK](docs/PLUGINS.md) are planned.
 
 ## 1. Vision & Design Philosophy
 
 Dwight is a keyboard-first desktop command palette in Rust. On macOS, press **⌘ Space** in place of Spotlight, type a few characters and launch an app, preview a file or copy a calculation. The [CLI](docs/CLI.md) and [MCP adapter](docs/MCP.md) will share the same commands where policy permits.
 
-One resident desktop app embeds `dwight-core`, a Rust library for search, sessions and policy. Only the desktop UI depends on [Rune](https://github.com/anomalyco/rune). Built-ins and [custom Rust plugins](docs/PLUGINS.md) share a view and action model. Custom plugins run as native executables.
+One resident desktop app embeds `dwight-core` for search, sessions and policy. Only `dwight-ui` depends on [Rune](https://github.com/anomalyco/rune).
 
 <a name="2-clientserver-architecture--monorepo-structure"></a>
 
@@ -18,9 +18,7 @@ One resident desktop app embeds `dwight-core`, a Rust library for search, sessio
 
 ![The Rune palette calls the embedded core directly. CLI and MCP clients use a control socket for live state. Native plugins run as child processes.](docs/images/architecture.svg)
 
-The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the core catalog and enabled plugins' indexes warm when the palette is hidden. Quitting stops live search and automation. Pure calculations still work from the CLI, including over SSH.
-
-The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette). Each edit selects a command or searches the local catalog. The previous index stays searchable [during a rebuild](docs/SEARCH.md#rebuilding-an-index).
+The [resident app](docs/ARCHITECTURE.md#resident-desktop-and-shared-core) keeps the catalog and plugin indexes warm, including [during rebuilds](docs/SEARCH.md#rebuilding-an-index). Quitting stops indexed work. Pure CLI arithmetic still works over SSH.
 
 <a name="22-daemon--transport-specification-dwightd"></a>
 
@@ -28,11 +26,13 @@ The [palette accepts input immediately](docs/ARCHITECTURE.md#opening-the-palette
 
 [Startup and recovery](docs/ARCHITECTURE.md#startup-and-recovery) · [Control API](docs/PROTOCOL.md) · [Action validation and errors](docs/PROTOCOL.md#action-validation-and-errors)
 
-The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to the selected installation or the exact answer shown. Its CLI supports pure calculation and opening the palette. Phase 1b adds the control socket. Qualify OS grants [as each integration ships](docs/ROADMAP.md#macos-launch-matrix).
+[Opening](docs/ARCHITECTURE.md#opening-the-palette) calls `open_session` synchronously over ready memory. The Rust `Session` accepts `query` immediately. `activate` identifies the displayed selection; the core retains its immutable binding privately.
+
+The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) supports CLI arithmetic and native reopen. Phase 1b adds fixed, validated control methods. [Qualify OS grants](docs/ROADMAP.md#macos-launch-matrix) per integration.
 
 - <a name="os-ownership"></a>[OS ownership](docs/ARCHITECTURE.md#os-ownership): which process handles each operation.
-- [Core data model](docs/CORE-DATA-MODEL.md): how the core identifies installations, publishes search results and binds actions to them.
-- <a name="session-state-and-streaming"></a>[Session state and streaming](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
+- [Core data model](docs/CORE-DATA-MODEL.md): [committing the exact selection once](docs/CORE-DATA-MODEL.md#commit-exactly-once).
+- <a name="session-state-and-streaming"></a>[Local snapshots](docs/PROTOCOL.md#session-state-and-streaming): how the core discards stale results.
 - <a name="action-effects-and-navigation"></a>[Action effects and navigation](docs/PROTOCOL.md#action-effects-and-navigation): how a view changes after an action.
 
 ### 2.3 Monorepo Layout (Rust Cargo Workspace)
@@ -57,7 +57,11 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 [Run commands and request JSON](docs/CLI.md) from a terminal or script.
 
-### 3.3 MCP Server Adapter (`dwight-mcp` / `dwight mcp`)
+<a name="33-mcp-server-adapter-dwight-mcp--dwight-mcp"></a>
+
+### 3.3 MCP Server Adapter (`dwight-mcp`)
+
+The primary adapter is `dwight-mcp`. Package it with the CLI as `dwight mcp` only if MCP retains a distinct peer identity and policy.
 
 [Review tool defaults, grants and confirmation](docs/MCP.md) before exposing commands to an agent.
 
@@ -85,9 +89,11 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 #### [5. `grid` — Visual Tile Layout _(Supplementary)_](docs/PALETTE.md#grid)
 
-### 4.3 Plugin-Controlled Layout Resolution
+<a name="43-plugin-controlled-layout-resolution"></a>
 
-[How the core resolves layouts](docs/PALETTE.md#layout-resolution) from plugin defaults, saved preferences and explicit requests.
+### 4.3 Layout resolution
+
+The [UI chooses layouts](docs/PALETTE.md#layout-resolution) locally, preserving text and selection. Query again only for missing data, such as a folder’s parents.
 
 ## 5. Core & First-Party Feature Modules
 
@@ -95,15 +101,13 @@ The [first launcher](docs/ROADMAP.md#phase-1a-daily-driver-mvp) binds actions to
 
 ### 5.1 Root Search & App Launcher
 
-<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) checks the [command registry](docs/CORE-DATA-MODEL.md#command-registration) for literal prefixes first, then variable prefixes. `12` searches locally. `12 +` immediately selects Calculator, which guides the next input. If no prefix matches, the core searches the local catalog of commands and published items. The <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher plugin](docs/plugins/APP-LAUNCHER.md) publishes installed apps and handles launch actions.
-
-`term` queries zero plugins. Each edit produces one ordered list. Use [`dwight explain ter`](docs/CLI.md#explain-a-search-result) to inspect how text matching and local preferences affect the order.
+<a name="core-root-search-aggregator-coreroot-search"></a>[Root Search](docs/SEARCH.md#root-search) [routes each committed edit](docs/SEARCH.md#routing-a-query) through one [registry](docs/CORE-DATA-MODEL.md#command-registration). `term` searches the local catalog with zero plugin queries. <a name="app-launcher-pluginsapp-launcher--builtinapp-launcher"></a>[App Launcher](docs/plugins/APP-LAUNCHER.md) publishes installations; the host launches the selected copy. Inspect ranking with [`dwight explain ter`](docs/CLI.md#explain-a-search-result).
 
 ### 5.2 File Search (`plugins/file-search` — `@builtin/file-search`)
 
 [Search filenames and contents](docs/SEARCH.md#file-search), browse directories and <a name="switching-files-during-a-lazy-preview"></a>[switch previews](docs/SEARCH.md#switching-files-during-a-lazy-preview).
 
-File Search registers **Search Files**, **Search File Contents** and **Search Folders**. Choosing a command starts a separate search. `fs abc` directly requests names from its [persistent filename index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or an [existing OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes).
+`fs abc` searches names in a [private index](docs/plugins/FILE-SEARCH.md#persistent-filename-index) or a [qualified OS index](docs/plugins/FILE-SEARCH.md#existing-os-indexes).
 
 ### 5.3 Natural-Language Calculator (`plugins/calculator` — `@builtin/calculator`)
 
@@ -152,11 +156,13 @@ File Search registers **Search Files**, **Search File Contents** and **Search Fo
 
 ### 6.1 Public API and deployment
 
-[Use the SDK](docs/PLUGINS.md#public-api-and-deployment) in-process or over stdio.
+`dwight-sdk` initially owns shared types for [linked plugins and supervised native executables](docs/PLUGINS.md#public-api-and-deployment).
 
 ### 6.2 Commands, views and host operations
 
-[Plugin handlers](docs/PLUGINS.md#commands-views-and-host-operations) · <a name="view-model"></a>[View model](docs/PLUGINS.md#view-model) · <a name="typed-host-operations"></a>[Typed host operations](docs/PLUGINS.md#typed-host-operations)
+[Register commands](docs/PLUGINS.md#root-search-strategies) once. Published and queried items share `Row`. Each <a name="view-model"></a>[snapshot](docs/PLUGINS.md#view-model) contains exactly one of ordered `Rows`, an `Answer` or a non-actionable `Message`. Offer an `Answer` action only when available and granted. A valid calculation remains visible even when Copy is denied.
+
+The host handles `Copy(text)`, scoped `Open(target)` and internal `LaunchApp(app_id, version)`. Reserve [`run`](docs/PLUGINS.md#commands-views-and-host-operations) for plugin work. Plugins own feature state and use injected <a name="typed-host-operations"></a>[typed services](docs/PLUGINS.md#typed-host-operations).
 
 ### 6.3 Native transport and example
 

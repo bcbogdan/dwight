@@ -30,11 +30,11 @@
     <rect x="432.5" y="34" width="180" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="522.5" y="60" fill="#f1f5f9" font-size="14" font-weight="500">Remote ICS or CalDAV</text>
     <rect x="59" y="134" width="177" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
-    <text x="147.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">UI: os:calendar:read</text>
+    <text x="147.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">os:calendar:read</text>
     <rect x="266" y="134" width="146" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
-    <text x="339" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Core: fs:read</text>
+    <text x="339" y="160" fill="#f1f5f9" font-size="14" font-weight="500">fs:read</text>
     <rect x="442" y="134" width="215" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />
-    <text x="549.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">Core: network:calendar</text>
+    <text x="549.5" y="160" fill="#f1f5f9" font-size="14" font-weight="500">network:calendar</text>
     <rect x="293" y="234" width="130" height="58" rx="8" fill="#0a2335" stroke="#2b829d" />
     <text x="358" y="260" fill="#f1f5f9" font-size="14" font-weight="500"><tspan x="358">Group allowed</tspan><tspan x="358" dy="15">occurrences</tspan></text>
     <rect x="34" y="348" width="175" height="44" rx="8" fill="#0a2335" stroke="#2b829d" />

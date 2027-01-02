@@ -1,6 +1,6 @@
 # AI Chat
 
-The [AI Chat spec](../AI-CHAT.md) covers asking a model a question and reading its reply in the palette. See [Dwight terminology](../../domain.md) for search providers and view generations.
+The [AI Chat spec](../AI-CHAT.md) covers asking a model a question and reading its reply in the palette. See [Dwight terminology](../../domain.md) for search providers and request lifetimes.
 
 ## Language
 

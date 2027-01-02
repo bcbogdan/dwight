@@ -12,7 +12,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 - **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks in Phase 0. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
 - **Headless Verification Mode:** Drive scripted input against the embedded core with real or test adapters, inspect the Rune element tree, and compare PNGs under fixed rendering conditions. Test OS shortcuts, accessibility and focus separately on real desktops.
-- **Rendering and input:** Map the SDK's [`View` data](PLUGINS.md#view-model) and core updates to Rune elements, manage local focus, selection, scrolling and animations, and dispatch actions by ID. Only `dwight-ui` depends on Rune.
+- **Rendering and input:** Render each [whole snapshot](PLUGINS.md#view-model) as ordered `Rows`, one `Answer` or a non-actionable `Message`. Published and queried items share `Row`. Badges travel with the snapshot. Coalesce redraws only; deliver every action settlement. Only `dwight-ui` depends on Rune.
 
 ## Opening the palette
 
@@ -20,7 +20,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
-The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input while the core opens the local session. Keep edits in the focused field, including IME composition. In Phase 1a, pressing `Enter` without a current result always requires a fresh press once results appear. From Phase 1b the [100 ms activation window](#fast-typing-and-activation) applies only to a query already in flight.
+`open_session` constructs a Rust `Session` synchronously over ready memory. The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input. Keep focus, caret and IME composition local while data loads asynchronously. [Early Enter](#fast-typing-and-activation) requires a fresh press.
 
 ## Keyboard shortcuts
 
@@ -65,16 +65,18 @@ In **Insert**, type and edit normally, including literal `h`, `j`, `k` and `l`. 
 
 Keep mode local to `dwight-ui`. In Modal, fresh Root Search always focuses search in Insert, overriding layout defaults. Other views start in the mode matching their initial focus. Preserve mode across layout switches and restore it with focus when returning to a view. IME composition, dialogs, inline controls and the Action Panel retain priority. Arrows, modified shortcuts and explicit activation remain available.
 
-Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on focus or view changes, or before handling a different key. Never send navigation keys as query text.
+Discard a pending `g` after 500 ms, on focus or view changes, or before handling a different key. Never send navigation keys as query text.
 
 ### Fast typing and activation
 
-![Pressing Enter before Root Search has results: an eligible local match can run once within 100 ms. A timeout requires another press, and further typing cancels the pending action.](images/pending-enter.svg)
+**Press `Enter` on a displayed, current selection.** In 1a an early press does nothing. Press again when the result appears. In 1b review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
 
-1. A committed edit clears the previous selection pin. Stale rows may remain visible while loading and are logically non-executable immediately on edit; debounce visual dimming, highlight-rail removal and “Updating…” indicators by ~50–100 ms so rapid typing does not strobe at 60–120 Hz. [Route the edit once](SEARCH.md#routing-a-query). Highlight the first result when the ordered list arrives. Keep the order and highlight stable until user input. Remove revoked data immediately and clear a stale selection without activating its neighbor.
-2. With a current result, capture its key, generation and action on keydown. If its [action binding](PROTOCOL.md#action-validation-and-errors) changes or disappears, cancel activation. Never substitute the next row. Ignore key repeat and suppress further mutations while one is in flight. Keep stream cancellation available.
-3. **From Phase 1b:** If there are no current results **and the query is pending**, retain at most one plain `Enter` for that session, view and revision for **100 ms**. Never queue secondary actions.
-4. Queue activation only for a catalog or Calculator search. Wait for [`local_complete`](CORE-DATA-MODEL.md#running-a-query). Capture the top visible item once and dispatch only if it has an explicitly eligible primary action ([`allow_pending_enter`](PLUGINS.md#host-requirements)). Never queue destructive, confirmation-required or fallback actions. Cancel on further input, navigation, focus loss, a dialog, revision change, dismissal, an ineligible result, completed empty results or timeout. On timeout, leave results selectable and show “Press Enter to run” when ready.
+![Type term and press Enter before results arrive: nothing launches. When Terminal is highlighted, press Enter again to request launch.](images/pending-enter.svg)
+
+1. **Edit.** Clear the selection and disable stale rows immediately. [Route each committed edit once](SEARCH.md#routing-a-query) through `query`. Delay dimming, rail removal and “Updating…” by ~50–100 ms to avoid flicker at 60–120 Hz.
+2. **Display.** Highlight the first result or answer for the [current request](CORE-DATA-MODEL.md#running-a-query). Keep order stable. Cosmetic updates preserve selection. Withdrawal or replacement clears it, even if identical values return. Never substitute a neighbor.
+3. **Activate.** On keydown call `activate` by identity. The core privately binds [declared effects](PROTOCOL.md#action-validation-and-errors) such as `Copy(text)` and scoped `Open(target)`; reserve `run` for plugin work. Ignore repeats and suppress further mutations until settlement. Keep cancellation available.
+4. **Settle.** Under the core’s [commit rules](CORE-DATA-MODEL.md#commit-exactly-once), edits, dismissal, binding replacement and revocation cancel uncommitted actions. If the originating request is still current, dismiss after clipboard acknowledgement for Calculator’s Copy or OS launch submission for App Launcher. Never replay an uncertain action.
 
 ## Focus, recovery and accessibility
 
@@ -82,8 +84,8 @@ Cancel pending `Enter` on mode changes. Discard a pending `g` after 500 ms, on f
 - **Placement:** Where supported, choose the pointer display, falling back to the primary display. Clamp to its [usable area](#responsive-sizing). Keep the palette there until dismissal or display removal. Otherwise accept compositor placement. Phase 1a needs no previous-window inspection. From 1b, [defer inspection](ARCHITECTURE.md#opening-the-palette) for target-dependent actions and withhold them if the target is unresolved.
 - **Dismiss:** Close the session and discard transient input. Restore prior focus when possible, except when the user has switched apps or an action has opened another target. Dismiss on external focus loss by default; owned dialogs and OS permission prompts do not count.
 - **Paste:** Temporarily hide the overlay during focus handoff without ending the session. Restore and verify the intended target before sending input. If temporary clipboard use is required, request read/write access, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it. Dismiss on success. On definite failure, restore the same view and offer authorized Copy only if the session is current and the user has not switched apps or dismissed it. If delivery is uncertain, report `outcome_unknown`. Never paste elsewhere or retry automatically.
-- **Updates:** In Root Search, remove revoked data immediately and clear the highlight if its item disappears. In dedicated views, preserve selection, scroll anchor and caret during streaming. If a highlighted item disappears, close its preview and follow that view's selection rules. Never activate a neighbor automatically.
-- **Feedback:** Distinguish loading, no matches, a failed search and permission denial. A failed trigger stays on the chosen command. Offer Retry for failed reads and a settings link for missing permissions. While retrying, keep the draft editable and stale rows disabled. Never present an error as an empty result.
+- **Updates:** Remove revoked data immediately. In dedicated views, preserve selection, scroll anchor and caret across snapshots. If a highlighted item disappears, close its preview and follow that view’s selection rules.
+- **Feedback:** Distinguish loading, no matches, a failed search and permission denial. A [plugin failure](PLUGINS.md#host-requirements) stays on the chosen command. Offer Retry for failed reads and a settings link for missing permissions. While retrying, keep the draft editable and stale rows disabled. Never present an error as an empty result.
 - **Accessibility:** Expose names, roles, selection, focus and control values through platform accessibility APIs. Announce result counts and errors without moving focus. Provide visible focus that is distinct from the [result highlight](../design/dwight-ui-design.md#41-highlight-and-focus), complete keyboard traversal, scalable text, high contrast and non-color status cues. Honor reduced motion by skipping spring transitions and animated scrolling.
 
 ## Layouts
@@ -102,7 +104,7 @@ When space is limited or text is enlarged, Miller drops its parent column first.
 
 Use single-line rows for quick scanning. The examples show Phase 1b with secondary actions available.
 
-When `120` becomes `120 +`, replace catalog matches with Calculator's prompt, “Enter a number to add”. Keep focus in the field. The prompt has no highlight, Copy or Paste hint. Cancel any pending `Enter`. Once the answer arrives for a complete expression, show it in the same space:
+When `120` becomes `120 +`, replace catalog matches with Calculator's prompt, “Enter a number to add”. Keep focus in the field. The prompt has no highlight, Copy or Paste hint. Show the completed answer in the same space:
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -227,38 +229,8 @@ Responsive multi-column tile grid with 2D keyboard navigation and a footer metad
 
 ## Layout resolution
 
-Plugins specify layouts both **declaratively at registration** and **dynamically on action execution**:
+`dwight-ui` owns layout, focus, selection and scrolling. A command may suggest supported layouts. A layout change never grants access to more data.
 
-1. **Registration Default (`plugin.toml`):**
-   ```toml
-   [[commands]]
-   name = "search-files"
-   title = "Search Files"
-   kind = "view"
-   capabilities = ["fs:index"]
-   default_layout = "preview"
-   supported_layouts = ["preview", "miller", "list", "compact"]
-   split_ratio = [40, 60]
-   ```
-2. **Action-Time Dynamic Layout Selection:**
-   An `ActionOutcome` can request a view change. `dwight-core` validates the target command and layout before updating the session. Ratios come from command metadata or client defaults.
-   ```rust
-   // Example: Selecting a folder in Compact or Preview mode transitions into Yazi-style Miller columns
-   ViewEffect::PushView {
-       plugin_id: "@builtin/file-search".into(),
-       command: "browse-dir".into(),
-       args: json!({ "path": entry.path }),
-       layout: Some(LayoutMode::Miller),
-   }
-   ```
-   ```rust
-   // Example: Mutating layout in place on the active view
-   ViewEffect::SetLayout { layout: LayoutMode::Preview }
-   ```
-
-**Resolution and transitions:**
-
-1. On entry, use an explicit request (`--layout` or `PushView.layout`), then a saved command override, plugin override, manifest default, or first supported layout, in that order. Intersect `supported_layouts` with client support. Skip unavailable defaults; reject invalid explicit requests or an empty intersection with `unsupported_layout`.
-2. Resolve **before** calling `query`. Pass the result in [`Query.layout`](PLUGINS.md#commands-views-and-host-operations). The core owns the layout; a returned snapshot cannot switch it.
-3. After entry, the latest valid explicit change wins, whether from the user or a `SetLayout` effect for the current activation. Discard effects from older activations. Requery with the new layout and existing text, preserving the selected key when present. For Miller, return the parent column and current rows, using an empty parent only at the hierarchy root.
-4. Preserve the layout across edits and restore it on pop. Cycling is temporary. “Save as default” writes a [local per-command preference](CONFIGURATION.md#settings-and-local-data); an explicit command override in `config.toml` takes precedence over that preference.
+1. **Enter a view.** Choose among layouts the client can render for the data, respecting any supported set. Use an explicit request (`--layout`), command override, saved command preference, plugin override, command hint or first supported layout, in that order. Skip unavailable defaults. Reject unsupported explicit requests or an empty intersection with `unsupported_layout`.
+2. **Switch locally.** `Mod+L` changes presentation while preserving text, caret, focus and selected key where possible. Changing list density or rearranging existing rows needs no [query](PLUGINS.md#commands-views-and-host-operations). Ask only for missing data, such as a selected file’s preview or hierarchy and parent entries for Miller. An empty parent means hierarchy root.
+3. **Navigate.** Opening a folder enters its validated local view immediately. Load contents asynchronously and apply edits directly to the new view. Preserve layout across edits and restore it on pop. Cycling is temporary; “Save as default” writes a [local per-command preference](CONFIGURATION.md#settings-and-local-data) below an explicit `config.toml` command override.

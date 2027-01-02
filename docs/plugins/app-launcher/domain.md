@@ -12,10 +12,10 @@ The identity of a particular installation. On macOS, two copies can share a bund
 _Avoid_: Bundle ID
 
 **Installation version**:
-The particular copy and release observed at an installation's location. An update in place can keep the app ID but invalidate a launch chosen before the update.
+The file identity and release observed at an installation’s location. An in-place update can keep the app ID while invalidating a launch selected before the update.
 
 **Running indicator**:
-A mark showing that the desktop can associate a running app with this installation. A missing mark can mean the running state is unknown.
+A badge for a verified running instance. Changing the badge preserves the selection. A missing badge can mean the state is unknown.
 
 **Open/Focus**:
-A request to open the selected installation or bring its running instance forward. The desktop may accept the launch without giving the app keyboard focus.
+A request to open the selected installation or bring its running instance forward. [Submission, opening and focus](../APP-LAUNCHER.md#launch-handoff) are separate events.

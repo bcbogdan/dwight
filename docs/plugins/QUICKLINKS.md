@@ -14,7 +14,7 @@ Only the definition and its search preference survive dismissal.
 | Owner | Responsibility |
 |---|---|
 | Rust built-in | Keep definitions in the plugin's [local data directory](../CONFIGURATION.md#settings-and-local-data). Match titles and keywords, validate templates and resolve submitted values. |
-| `dwight-core` | Own the desktop session, visible catalog, current item generations, action validation and access to host operations. |
+| `dwight-core` | Own the desktop session, visible catalog, private action bindings and access to host operations. |
 | `dwight-ui` | Render the list, fields and destination. Keep drafts, IME composition, focus and selection local. Perform approved clipboard writes on this desktop. |
 
 This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) built-in implements the proposed [`Plugin` handlers](../PLUGINS.md#commands-views-and-host-operations). `dwight-ui` links the plugin and registers it with `dwight-core`.
@@ -23,10 +23,10 @@ Without field support, omit editing and parameterized links; a fixed link can st
 
 ## Save a destination
 
-1. **Open Quicklinks.** Enter the dedicated view from Root Search. `dwight-core` [resolves the layout](../PALETTE.md#layout-resolution) and calls read-only `query` with `scope = "command"`. The UI receives a snapshot with stable rows for saved links and a view-level **Create** action (`view_generation` target in `action.execute`) that works even when the list is empty.
+1. **Open Quicklinks.** Enter the dedicated view from Root Search. The UI [chooses the layout](../PALETTE.md#layout-resolution), normally `list`. Read-only `query` returns ordered `Rows` with stable keys for saved links. Offer **Create** as a view-level action even when the list is empty.
 2. **Enter a title, optional keyword and template.** For example, save **Dwight issues**, `issues` and `https://github.com/bcbogdan/dwight/issues?q={query}`. Choose whether the title and keyword may appear in desktop Root Search.
-3. **Save.** The UI submits committed fields through `action.execute`. After [validating the action](../PROTOCOL.md#action-validation-and-errors), the core passes the input to `execute`. Show errors beside the offending field. On validation or storage failure, preserve the last saved definition and let the user correct the draft.
-4. **Find it again.** After a successful save, refresh the dedicated list and eligible desktop matches. Removing the opt-in removes those matches. Cancelling the editor discards the draft without changing the catalog.
+3. **Save.** The UI submits committed fields through `Session::activate`. After [validating the action](../PROTOCOL.md#action-validation-and-errors), the core passes the input to the plugin's `run` for template validation and atomic storage in `data/@builtin/quicklinks/`. Show errors beside the offending field. On validation or storage failure, preserve the last saved definition and let the user correct the draft.
+4. **Find it again.** Refresh the dedicated list after a successful save. At startup and after saves, replace the plugin's contribution via `PublishCatalog`. The host accepts only opted-in IDs, titles and keywords for desktop matching. Opt-out immediately withdraws the match and its bindings. Cancelling the editor discards the draft without changing the catalog.
 
 ### Template rules
 
@@ -44,23 +44,23 @@ Use the same validated serialization for review, Open and Copy URL. Never pass a
 
 ![A parameterized link encodes each value locally and checks the HTTPS origin. A changed origin blocks the link. A valid destination can be opened, copied or discarded.](../images/plugin-links.svg)
 
-1. **Search for `issues`.** In the dedicated view, `session.query` filters saved links. In [Root Search](../SEARCH.md#root-search), match only opted-in titles and keywords. The keyword selects the link; it does not turn the rest of a search into a parameter. [Pending Enter](../PALETTE.md#fast-typing-and-activation) cannot run Quicklinks.
+1. **Search for `issues`.** In the dedicated view, `Session::query` filters saved links. In [Root Search](../SEARCH.md#root-search), match only opted-in titles and keywords. The keyword selects the link; it does not turn the rest of a search into a parameter. Require a [fresh press](../PALETTE.md#fast-typing-and-activation) once the match appears.
 2. **Select the row.** Resolve the definition by stable key. A fixed URL goes straight to review without a field prompt. For a template, show the saved host and labeled fields. Keep Open disabled while any required field is empty.
-3. **Fill the fields.** The [focused control](../PALETTE.md#keyboard-shortcuts) owns typing, including plain Vim keys. The IME handles composition first. Send submitted values through `execute`, outside `session.query`. Never send the values to search providers or ranking history.
+3. **Fill the fields.** The [focused control](../PALETTE.md#keyboard-shortcuts) owns typing, including plain Vim keys. The IME handles composition first. Resolve committed values locally, outside search. Never send the values to search providers or ranking history.
 4. **Check the destination.** Show the host and [full, untruncated URL](../../design/dwight-ui-design.md#62-later-phases) before enabling Open or Copy URL. Changing an input invalidates the old result immediately. Discard a late resolution for an earlier submission.
 5. **Cancel.** `Escape` closes the innermost prompt and restores prior focus. Drop the temporary values and destination on cancellation or dismissal. Saving, typing, reviewing and cancelling make no request to the destination, including for an icon or page title.
 
-**Storage and preview:** Use `list` for the dedicated view and persist definitions through host-scoped KV/blob storage (`StoreGet`/`StorePut`/`StoreDelete`) with atomic writes. Publish opted-in titles and keywords through the [internal metadata snapshot](../SEARCH.md#root-search). Use the same [form capability](../PLUGINS.md#view-model) as Snippets to show the resolved URL locally on every field edit.
+**Preview:** Use the same [labeled fields and local previews](../PLUGINS.md#view-model) as Snippets to show the resolved URL on every field edit.
 The field submission format and command/action IDs remain open. No new search prefix or filesystem grant is assumed.
 
 ## Open or copy
 
-`action.execute` identifies the session, view, revision, item key, generation and declared action. Submit the committed fields and the destination shown for comparison. `dwight-core` checks the bound template version and resolves the destination independently before any required confirmation. A changed definition or mismatched URL requires fresh review. `execute` requests the validated operation through [`ctx.host.call`](../PLUGINS.md#typed-host-operations). Check the exact destination and grants again at dispatch.
+The plugin resolves the saved template and committed fields before review. Publish the validated URL and private [effect bindings](../PLUGINS.md#typed-host-operations) together. `Session::activate` selects one by identity. Recheck the definition version and exact scoped destination before any required confirmation and again with grants at commit. A changed definition or URL requires fresh review.
 
 | Choice | Operation and result |
 |---|---|
-| **Open** (`Enter` on review) | `Open { target }` requires `os:open` and any grants for the resolved target. Hand the URL to the default browser. Report handoff acceptance separately from focus or page load. Never repeat an accepted open to gain focus. |
-| **Copy URL** (Action Panel) | `CopyText { text }` requires `clipboard:write`. Await acknowledgement from the originating [desktop adapter](../ARCHITECTURE.md#os-ownership). No browser handoff occurs. |
+| **Open** (`Enter` on review) | `Open(target)` requires `os:open` and any grants for the resolved target. Hand the URL to the default browser. Report handoff acceptance separately from focus or page load. Never repeat an accepted open to gain focus. |
+| **Copy URL** (Action Panel) | `Copy(text)` requires `clipboard:write`. Await acknowledgement from the originating [desktop adapter](../ARCHITECTURE.md#os-ownership). No browser handoff occurs. |
 
 `dwight-core` routes browser handoff through the OS adapter, delegating any window-dependent step to the originating UI.
 Use [per-session availability](../ARCHITECTURE.md#operation-availability), including separate Wayland and X11 checks on Linux.

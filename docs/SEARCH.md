@@ -6,7 +6,7 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 ## Root Search
 
-**One edit, one search.** The core checks registered prefixes locally. A match routes to one command. Otherwise Dwight searches its own index, even if the user pauses or nothing matches. Ordinary typing starts zero plugin searches.
+**One edit, one route.** The core [selects one command or searches locally](#routing-a-query). Ordinary typing starts zero plugin searches.
 
 | Input or action | What runs | What appears |
 |---|---|---|
@@ -25,62 +25,51 @@ Start in [Root Search](#root-search). Type `term` to [find an app](#app-launcher
 
 ### How the core index works
 
-Root Search uses two in-memory structures:
+`@core/root-search` uses one [command registry](CORE-DATA-MODEL.md#command-registration) and one in-memory catalog. The registry reserves prefixes. The catalog indexes enabled commands and their permitted items by stable ID:
 
-| Structure | Contents | Example |
-|---|---|---|
-| [Command registry](CORE-DATA-MODEL.md#command-registration) | Command ID, owner, handler, actions, required permissions and optional prefix rules | Search Files registers `fs `. Calculator has `= ` and a number followed by an operator. |
-| Local search catalog | Searchable fields, display metadata and stable references to the owning command and optional item | **Search Files** is a command. **Terminal** is an installation published by App Launcher. |
+- **Static discovery:** Index titles, aliases and keywords from manifests without starting native plugins. [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only command metadata. File Search keeps its [filename index](plugins/FILE-SEARCH.md#persistent-filename-index) private.
+- **Published items:** Approved linked sources [replace their own rows atomically](CORE-DATA-MODEL.md#app-catalog) via [`PublishCatalog`](PLUGINS.md#typed-host-operations), independently of typing. App Launcher publishes installations. Never index `query` replies, previews or submitted text.
+- **Desktop metadata:** For Snippets and Quicklinks the host restricts the same operation to opted-in IDs, titles and keywords, visible only on desktop. Replace at startup and after saved changes. Withdraw immediately on opt-out or disable. Exclude templates, bodies and field values.
 
-At startup the core indexes enabled declarations. Approved sources can [replace their own items](CORE-DATA-MODEL.md#app-catalog) in the background. A worker prepares the searchable fields, then the core swaps in the validated snapshot. Searches can continue reading the previous permitted snapshot during a rebuild.
-
-For an ordinary edit, `@core/root-search` filters rows by caller permissions, scores titles, aliases and keywords with `nucleo`, applies eligible [ranking history](#learning-from-selections) and keeps the best matches. SQLite persists ranking history off the input path. File Search maintains its [own filename index](plugins/FILE-SEARCH.md#persistent-filename-index) separately.
-
-- **Default Layout:** `compact` (user-overridable to `list` or `preview`).
-- **Static discovery:** Index enabled command titles, aliases and keywords from manifests without launching plugins. Selecting a command opens its view or asks for the declared invocation inputs. A search match alone never executes a mutation.
-- **Published items:** A linked plugin with an approved [catalog source](CORE-DATA-MODEL.md#app-catalog) can publish stable, actionable rows. Index them by command and item ID, apply caller scope before matching and route actions back to the owner. App Launcher uses this path. Never add arbitrary `query` replies, previews or submitted text to the index.
-- **Desktop command matches:** [File Manager](plugins/FILE-MANAGER.md) and [GIF Picker](plugins/GIF-PICKER.md) contribute only static command metadata. Never forward a root edit to either plugin, prefill their filters or search a GIF provider from root.
-- **Desktop metadata:** Snippets and Quicklinks use [`PublishMetadata`](PLUGINS.md#typed-host-operations) to replace their snapshot of opted-in IDs, titles and keywords at startup and after saved definitions change. Match locally, keep the snapshots out of CLI and MCP results, and invalidate entries immediately on opt-out or disable. No template, body, field value or palette query crosses this interface.
+Check caller scope before discovery, matching, dispatch and delivery, including cache hits. Root Search defaults to `compact`; users can choose `list` or `preview` where supported.
 
 ### Routing a query
 
-The core chooses one route for each committed edit. Ignore unfinished IME composition. Empty input has no search job; optional widgets can run only while it stays empty.
+For each nonempty committed Root Search edit, take the first matching route below. Ignore unfinished IME composition. Empty input clears the search; optional widgets can run only while it stays empty.
 
-1. **Literal prefix.** Match a [registered token and one ASCII space](PLUGINS.md#root-search-strategies) at the start, including case: `fs ` files, `= ` calculator, `: ` emoji or `> ` system commands. Strip a matching prefix once and preserve the rest verbatim. `fs` and `fsharp` are catalog text. `fs ` and `fs a` select the file route but need more input. Never parse an argument as another trigger.
-2. **Variable prefix.** If no literal matched, check for a leading number, optional spaces and one of `+`, `-`, `*`, `/`. Stop at the operator. This prefix selects [Calculator](plugins/CALCULATOR.md#how-expression-recognition-works) immediately, even before a second operand exists. Keep the **entire input** because the prefix is part of the calculation. The core neither parses the remaining text nor calls Calculator to decide whether to route.
-3. **Local catalog.** For everything else, match only permitted command metadata and published items. No plugin receives text, even after a miss. Selecting a command starts a separate operation with its own view and permissions. Its filter starts empty unless the user explicitly passes an argument.
+1. **Literal prefix.** Match a [registered token](PLUGINS.md#root-search-strategies) case-sensitively at the start, followed by one ASCII space: `fs `, `= `, `: ` or `> `, for example. Strip that prefix once. Preserve the rest verbatim, including extra spaces. Never route the argument again. `fs` and `fsharp` are catalog text; `fs ` and `fs a` select File Search but need more input.
+2. **Variable prefix.** The resident’s [Calculator rule](plugins/CALCULATOR.md#how-expression-recognition-works) matches a leading decimal number (optional sign, ASCII digits, optional `.` and fractional digits), zero or more ASCII spaces and one of `+`, `-`, `*`, `/`. Stop at the operator without evaluating anything. Send the **whole input**, even `12 +`. A leading sign belongs to the number: `-42` stays local.
+3. **Local catalog.** Match permitted command metadata and published items only. Even after a pause or miss, no plugin receives the text. Selecting a command opens its view or prompts for inputs. Start its filter empty unless the user explicitly passes an argument.
+
+A reserved prefix stays exclusive on disable, denial, incomplete input, failure, timeout or zero results. Show that state without trying another route.
 
 ### Scheduling a command
 
-Check registration, approval, grants, availability and `min_chars` in grapheme clusters before dispatch. A recognized route stays exclusive on denial, disable, failure, timeout or no matches. Show the corresponding state. Never try another command or the catalog with that argument.
+Before dispatch, check the live registration, grants, availability and `min_chars` on the routed argument in grapheme clusters. Third-party routes require separate local approval per command and prefix. Call only the selected read-only `query` with the argument, limit and remaining budget. Host defaults are two graphemes, ten rows and 50 ms including queueing, subject to caps.
 
-For a trigger, send one read-only `query` with `scope = "root"`, the root layout, the argument determined above and remaining budget. Default to two graphemes, ten rows and 50 ms including queueing, subject to host caps. A selected command opens its own view with `scope = "command"` and its own layout. These interactive reads are separate from headless `invoke`.
-
-Cancel obsolete jobs on edit. Publish one ordered result set for the active revision, after checking the [expected job](CORE-DATA-MODEL.md#running-a-query). Never append or reorder rows because another search finished. Catalog additions and new ranking signals take effect on the next edit or explicit refresh. Immediately remove revoked data and invalidate unsafe actions without substituting a neighbor. Dedicated views may still page, update previews or reflect their own changes.
+Cancel obsolete reads. Give [each attempt](CORE-DATA-MODEL.md#running-a-query) a fresh `RequestStamp`, including replacements for unchanged text within the original deadline. Validate registration, source snapshots and policy independently before publication. Defer catalog additions and reordering until the next edit or explicit refresh. Immediately withdraw revoked data and invalidate changed bindings. A replacement becomes selectable only after a fresh search.
 
 ### Ranking and fallback actions
 
-| Source | Ordering |
-|---|---|
-| `host` | Match titles, aliases and keywords with `nucleo`. Apply [local ranking history](#learning-from-selections) only to eligible app and command matches. |
-| `provider` | Preserve the selected command's order without re-filtering. |
-| `answer` | Show the command's guidance while input is incomplete, then one actionable answer once the expression is valid. |
+Score catalog titles, aliases and keywords locally with [eligible ranking history](#learning-from-selections). Break ties by canonical command and item ID. Preserve a command’s row order without re-filtering, or show its answer or non-actionable message directly.
 
-Break catalog ties by canonical command and item ID. When there is no strong local match, an optional **Search Files for “abc”** fallback is a locally constructed command row. Only activating it supplies `abc` to File Search. Never start a search on highlight or automatically after a pause.
+When the catalog has no strong match, the core may offer a local **Search Files for “abc”** row. Only explicit activation supplies `abc` to File Search.
 
 ### Matching a large catalog
 
-Benchmark stock `nucleo` before adding a custom pre-filter. Use 500 app and command rows in the core and 100,000 indexed paths inside File Search. If a pre-filter is needed, normalize searchable fields and precompute inexpensive character filters at index time, and at query time discard only candidates that cannot match under the exact same normalization rules as `nucleo`. If a filter cannot decide, keep the candidate. Score surviving candidates once and retain the best results in a bounded collection sized to the requested page. Check for cancellation between batches.
+Use the [Phase 0 benchmarks](PERFORMANCE.md#phase-0-two-independent-decisions) to choose where to run `nucleo-matcher`.
 
-Apply the same approach to indexed filenames. Keep file contents, media decoding and remote lookups out of this pass. Verify the optimized order against an exhaustive match on the [benchmark fixtures](PERFORMANCE.md#benchmark-protocol), including accents, mixed case and non-Latin text.
+For larger catalogs and 100,000 indexed paths in File Search, score candidates once, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
 
 ### Learning from selections
 
 For example, someone who regularly chooses Terminal for `ter` may prefer it over another matching app. Track two independent signals: **frecency** combines frequency and recency across queries; **query affinity** reflects which result the user chooses for a particular prefix. Both decay over time. An explicit alias match takes precedence over learned preferences.
 
-Only learn from successful, explicit desktop selections of installed apps and non-sensitive static commands. For affinity, store the matched catalog field ID and normalized prefix length, scoped to the selected item. Forget that association if the field changes. Skip free-form fuzzy input that cannot be represented this way. Do not retain raw queries, paths, arguments or private content. Keep ranking inputs in memory and persist updates to local SQLite off the input path.
+Learn at most once per eligible, explicit desktop selection. For installed apps, wait for confirmed `Opened`. When non-sensitive static commands become eligible, require equivalent confirmation that the command opened. Submission alone never trains the ranker.
 
-The local CLI receives personalized results for permitted catalog entries without training the ranker. MCP neither reads nor updates history. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes both signals from ranking. Clearing history also erases both stores and discards queued writes.
+From 1b, store affinity as the matched field ID and normalized prefix length per item. Forget it on field change. Skip unrepresentable fuzzy input. Never retain raw queries, paths, arguments or private content. Rank in memory and persist to SQLite off the input path.
+
+The local CLI receives personalized results for permitted entries but never trains. MCP neither reads nor trains. [Disabling history](CONFIGURATION.md#settings-and-local-data) removes both signals from ranking. Disabling or clearing history [invalidates pending learning](CORE-DATA-MODEL.md#learn-save-and-clear) via `HistoryEpoch`. Clearing also erases persisted data and prevents queued writes from restoring it.
 
 ### Explaining a ranking
 
@@ -95,7 +84,7 @@ Press `Enter` to open the selected app or switch to it.
 `plugins/app-launcher` — `@builtin/app-launcher` · [App Launcher spec](plugins/APP-LAUNCHER.md)
 
 - **Default Layout:** `compact` (in Root Search); dedicated command supports `list` and `preview` (showing bundle metadata, memory, PID, version).
-- **Index:** App Launcher discovers installations through `dwight-os` on startup and on changes. It publishes a [replacement snapshot](#rebuilding-an-index) of stable IDs, searchable metadata and versioned actions. The core matches the permitted index locally. Root Search never forwards keystrokes to App Launcher.
+- **Index:** App Launcher discovers installations through `dwight-os` at startup and on changes. Each [replacement snapshot](#rebuilding-an-index) binds the internal `LaunchApp(app_id, version)` to an exact installation. Recheck it on disk before launch.
 - **Capabilities:** `os:apps:read`, `os:apps:launch`, `os:process:manage`, `os:open`, `clipboard:write`.
 - **Behavior:** Discover apps through the [platform adapters](ARCHITECTURE.md#desktop-integrations). On Linux, resolve `.desktop` entries by desktop file ID in XDG precedence order, honor visibility rules for the active desktop and launch through a desktop-entry-aware API. Show running indicators only when the OS can establish that state.
 - **Actions:** Open/Focus (`Enter`) in 1a, Reveal in file manager (`Shift+Enter`) from 1b. Later actions include Quit, Force Quit, Hide, Restart, Copy Path and Copy Bundle/App ID. Offer only operations available for that app and desktop.
@@ -120,19 +109,18 @@ Search by name, browse a directory or opt into content search.
 
 ### Rebuilding an index
 
-The core owns the searchable generation of App Launcher's published items. File Search owns its filename generations privately. Each owner follows the same replacement rules. A query reads one consistent snapshot per source. A rescan must leave the current permitted generation searchable.
+Each query reads one permitted snapshot per source. Keep it searchable while a worker builds a replacement. Show initial indexing progress without blocking input.
 
-1. A worker builds a replacement from the current roots and exclusions. Track changes that arrive during the scan in a bounded queue. Coalesce repeated rescan requests.
-2. Reconcile queued additions, renames and deletions before publishing. If the queue overflows, the scan fails or the scope changes, discard the incomplete replacement and schedule a fresh scan with backoff. Keep serving the last valid data under current permissions.
-3. Atomically replace the published generation and apply subsequent events to it. Drop late results from retired generations and invalidate stale paging cursors. Refresh dedicated views as needed. Keep visible Root Search order stable until the next edit or explicit refresh. Reclaim old snapshots when readers finish.
+- **Small catalogs:** App Launcher marks a scan dirty on changes and rescans before publishing. Add incremental reconciliation only if churn delays publication or makes rescans too costly.
+- **Private filename index:** File Search reconciles a bounded queue of changes before publication. On overflow, scan failure or scope change discard the incomplete replacement and retry with backoff.
 
-Revocation takes effect immediately, even during a scan. Remove affected rows and cached previews, cancel pending actions and recheck targets on dispatch. If the chosen index is still building, show its progress. Keep the palette available for another search.
+Recheck registration and scope at atomic handoff. Drop late results and stale cursors. Even mid-scan, revocation immediately removes affected rows and cached previews and cancels uncommitted actions. Recheck targets at dispatch and [commit](CORE-DATA-MODEL.md#commit-exactly-once).
 
 ### Switching files during a lazy preview
 
-When the highlight moves from file A to file B, the palette immediately stops accepting chunks for A. Cancellation saves work, but a chunk may already be in transit. The [preview request ID](PROTOCOL.md#session-state-and-streaming) lets the palette discard it even if B is still loading.
+Moving from A to B retires A’s [preview request](PROTOCOL.md#session-state-and-streaming) immediately. Cancel the read and discard late results even if B is still loading. After 25 ms on B, request one bounded preview. In Phase 3 deliver it whole, checking the current request, selection, file version and grants even on cache hits. Defer chunks until media size or measured cost requires them.
 
-![After 25 ms on file B, the palette requests preview 42. A late chunk for file A’s cancelled request 41 is discarded. Only the ordered chunks for B appear in the preview.](images/preview-selection.svg)
+![Selecting B cancels preview 41 for A. After 25 ms, request 42 starts. A’s late preview is discarded and only B appears.](images/preview-selection.svg)
 
 ## Calculator
 

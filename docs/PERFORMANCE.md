@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Targets and planned tests
 
-These are proposed budgets. No desktop results have been measured yet. [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility) establishes reference measurements; record any target changes with the workload and rationale.
+Proposed budgets, unmeasured. Establish baselines in [Phase 0](ROADMAP.md#phase-0-rune-and-platform-feasibility). Document workloads and reasons for target changes.
 
 ## Latency and resource targets
 
@@ -22,7 +22,7 @@ These are proposed budgets. No desktop results have been measured yet. [Phase 0]
 
 ## Plugin budgets
 
-These are proposed P95 limits for warm runs. Each link opens the plugin's full workload, timing boundaries and failure checks. The table highlights one measurement per plugin so a slow operation can be traced to the right part of Dwight.
+Warm runs. Follow each plugin’s link for all workloads, timing boundaries and failure checks.
 
 | Plugin | Workload | Timed interval | Proposed P95 |
 |---|---|---|---|
@@ -35,39 +35,48 @@ These are proposed P95 limits for warm runs. Each link opens the plugin's full w
 | [Calendar](plugins/CALENDAR.md#performance) | `review`, 1,000 occurrences | Query submission to filtered agenda ready for display | < 15 ms |
 | [Emoji and symbols](plugins/EMOJI-PICKER.md#performance) | First 20 matches in the picker | Query submission to results ready for display | < 10 ms |
 | [GIF Picker](plugins/GIF-PICKER.md#performance) | `wave`, 1,000 local GIF names, first 24 matches | Dedicated query submission to metadata ready, including queueing and policy, excluding decode | < 10 ms |
-| [Clipboard History](plugins/CLIPBOARD-HISTORY.md#performance) | Filter 100 entries of 1 KiB each | Desktop adapter receives filter to matching rows ready for display | < 5 ms |
+| [Clipboard History](plugins/CLIPBOARD-HISTORY.md#performance) | Filter 100 entries of 1 KiB each | Filter receipt to matching rows ready for display | < 5 ms |
 | [Snippets](plugins/SNIPPETS.md#performance) | Fill one field used 20 times | Committed input to presented expansion | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | [Quicklinks](plugins/QUICKLINKS.md#performance) | Resolve `a&b` in a URL query value | Open action submission to validated destination ready for dispatch | < 2 ms |
-| [AI Chat](plugins/AI-CHAT.md#performance) | Stop a streaming reply | Stop activation to request invalidation in `dwight-core` | < 5 ms |
+| [AI Chat](plugins/AI-CHAT.md#performance) | Stop a streaming reply | Stop activation to active request invalidation | < 5 ms |
 | [Hello example](plugins/HELLO.md#performance) | `HOL`, preview, choose over stdio | Start encoding query to decoded action outcome | < 3 ms |
 
-**Separate dispatch from completion.** A fast handoff can still leave the user waiting. Record adapter acknowledgement, observed focus, provider time to first token and other external delays separately where applicable. Measure confirmations from approval onward and report time in the prompt separately. For intervals spanning processes, use a shared monotonic timebase or report the spans separately. Never subtract timestamps from unrelated clocks.
+**Separate dispatch from completion.** Report adapter acknowledgement, observed focus, time to first token and other external delays separately. Measure from approval onward; report prompt time separately. Use one monotonic clock across processes or report separate spans.
 
-**Exercise failure paths.** Use synthetic calendar events, messages and clipboard data. Simulate destructive actions and remote model calls with isolated adapters. Record the fixture and delay profile alongside results. Recheck responsiveness with a slow adapter, revoked access and a newer request in flight. A stale result, leaked value or duplicate action fails the scenario regardless of timing.
+**Failure paths.** Use synthetic calendar, message and clipboard data. Simulate destructive actions and remote calls. Record fixtures and delays. Repeat with slow adapters, revoked access and superseded requests. Any stale result, leak or duplicate action fails.
 
 ## Benchmark protocol
 
-Use release builds on a named reference machine. Record CPU, GPU, RAM, OS, display refresh rate, scale, Rune revision, enabled plugins and index sizes. For each millisecond latency case, collect **at least 1,000 measured iterations after warm-up** per platform and refresh rate. Report sample counts, median, nearest-rank P95 and failures separately. Label smaller exploratory runs as preliminary. Use synthetic adapters for repeated actions with external effects.
+Use release builds. Record machine, CPU, GPU, RAM, OS, refresh rate, scale, build and Rune revisions, enabled plugins, fixture and query set versions, index sizes and history state. Fix the clock for ranking. Use recording adapters for repeated external effects.
 
-Use a fixed query set against 500 app/command entries, then repeat with 100,000 indexed paths when file search ships. Use 64 KiB local UTF-8 files for previews. Measure cold core startup, initial indexing, uncached reads and simultaneous provider load separately.
+Warm each case, exclude warm-up and collect **at least 1,000 measured iterations** per latency case, variant, load, platform and refresh rate. Report counts, median, nearest-rank P95 and failures separately. Label smaller runs preliminary. Measure end to end directly; never sum percentiles. Mark unavailable presentation timing unmeasured.
 
-**Separate startup costs.** Measure pure CLI calculation without contacting the desktop. For `dwight search term --json`, include process launch, connection setup, peer verification, policy, ranking, output and exit against a warm resident app. Report first execution after install or update separately.
+**Trace each edit.** Measure input delay from the OS event timestamp to handler start. Trace input commit, routing, query submission, queue delay, publication, render wake, GPU submission and presentation. Distribute edits across the refresh interval, including just after vsync. Count lookups, plugin queries and child starts per `RequestStamp`, including replacements at unchanged text. Exclude query and result contents. Separate catalog and triggered latencies. Only current results count; an empty shell qualifies only for opening. Count timeouts and stale frames as failures.
 
-**Trace a keystroke.** Use queries with known local matches. Record input commit, routing, core submission, result publication, render wake, GPU submission and presentation using a monotonic clock. Distribute edits across the refresh interval and include edits just after vsync. Count catalog searches, plugin queries and child starts per revision. Keep query text and result contents out of traces. Report catalog and triggered latencies separately.
+### Phase 0: two independent decisions
 
-**Phase 0: compare local matching strategies.** Run the same 500-entry fixture on a real Mac with catalog matching in the edit handler and on the bounded worker pool. Include filtering, ranking and in-memory history in both. Keep calculator work and I/O off the input thread. Replay `term` with `Enter` at 0, 5, 10 and 25 ms after the final edit, with pending activation disabled. Repeat during refresh. Report input-to-presentation latency, missed frames, presses requiring a second keypress and wrong launches. Any stale activation fails. Keep workers unless inline matching improves response without delaying input or missing frame targets. Recheck with larger catalogs before extending that choice.
+On a real Mac at **60 and 120 Hz**, compare inline execution with a bounded worker for each workload separately. Hold the other path, renderer, fixtures and input timings fixed. Run idle and during catalog refresh. Keep arbitrary plugin handlers, slow queries, I/O and decoding asynchronous.
 
-**If [service extraction](ARCHITECTURE.md#when-to-extract-a-service) becomes necessary:** Compare the embedded app with a separate worker receiving queries over local RPC. Hold renderer, ranking code, history and edit timings fixed. Compare presentation latency, cold startup, aggregate RSS, idle wakeups and recovery after killing the worker or app. Repeat under simultaneous external search. This comparison is outside the Phase 0 gate.
+1. **Catalog.** Run synchronous `nucleo-matcher` over 500 apps and commands with identical policy filtering, scoring, in-memory history and tie-breaking. Compare against exhaustive ranking. Measure higher-level `nucleo` separately to isolate its scheduling costs. Include broad matches, long Unicode fields and larger catalogs.
+2. **Arithmetic.** Compare only the [shared pure bounded evaluator](plugins/CALCULATOR.md#phase-1a-arithmetic). Measure guidance (`120 +`), complete answers (`120 + 18%`) and worst-case valid and rejected expressions separately. Check exact digits, guidance and errors.
 
-The RPC and ranking budgets help locate delays. Measure end-to-end percentiles directly; adding stage percentiles cannot predict them. Only a result for the latest revision counts. A cached shell can satisfy the opening target but cannot satisfy a search target. If presentation timing is unavailable, mark it unmeasured. Count timeouts, lost input and stale frames as failures.
+Replay `term` with `Enter` **0, 5, 10 and 25 ms** after the final edit event, pending activation off. Schedule input independently of handler progress. Report input delay, missed frames, required repeat presses, wrong launches and end-to-end presentation per condition. Measure uninterrupted presentation separately if activation dismisses the palette.
+
+**Decide per workload.** Prefer inline only with measured responsiveness gains, no input delay regression or missed frames under stress, and P95 under 5 ms to rank or produce guidance/answers, 12 ms to GPU submission and 35/25 ms to presentation at 60/120 Hz respectively. Any lost input, stale activation, wrong launch, ranking or arithmetic mismatch fails. Move expensive cases to bounded workers. Never truncate valid input or skip candidates to meet a budget.
+
+### Additional measurements
+
+- Separate cold startup, first run after install or update, indexing, uncached reads and concurrent provider load. Repeat file tests with 100,000 paths and 64 KiB local UTF-8 previews.
+- Measure pure CLI calculation with the app stopped. Time `dwight search term --json` against a warm app from process launch through connection, peer checks, policy, ranking, output and exit.
+- Only if considering [service extraction](ARCHITECTURE.md#when-to-extract-a-service), compare embedded and local RPC with identical rendering, ranking, history and edits. Measure presentation, cold startup, total RSS, idle wakeups and recovery after killing either process. Repeat during external search.
 
 ### Responsiveness under load
 
-Run each case separately against the same idle baseline. Report absolute P95, change from baseline, missed frames and failures. The opening and local Root Search targets still apply during refreshes, provider delays and index replacement. Measure cold startup and full rebuild duration separately.
+Compare each case with idle. Report P95, change from baseline, missed frames and failures. Opening and local search budgets still apply. Time full rebuilds separately.
 
 | Case | Procedure | Required observation |
 |---|---|---|
-| Delayed session | Delay `session.open` by 250 ms and type `term` immediately after the shortcut. | Opening stays within budget. The focused field receives all four characters once. Report first results separately from warm search. |
+| Delayed source | Stall a source for 250 ms. Open and immediately type `term`. | `open_session` returns synchronously. Opening stays within budget. Focus, caret and IME work; all four characters arrive once. Time delayed data separately. |
 | Slow launch | Submit immediately and delay completion by five seconds. Reopen Dwight before delivering success or failure. | One dispatch, dismissal within budget, no false timeout and no change to the reopened palette. Measure OS submission and actual startup separately. |
 | Unresponsive foreground app | In 1a assert zero window inspections. From 1b stall inspection for two seconds. Open Dwight, type, dismiss and reopen over a different window. | Opening and typing stay within budget. After 250 ms the target stays unresolved. No late result enables Paste, moves the palette or redirects placement. |
 | Busy adapter | Saturate preview delivery and compute workers, then cancel a read and issue a permitted Copy using a test adapter. | Input and cancellation progress. Record adapter queue delay and action completion independently. Withhold the Copy acknowledgement: at the default 2 s deadline return `outcome_unknown` without replay. |
@@ -77,7 +86,7 @@ Run each case separately against the same idle baseline. Report absolute P95, ch
 | Exclusive routing | Submit `fs 2+2`, then `term`. Deliver the file page late and add a new matching app. Repeat with a disabled prefix, a timeout and an empty file result. | One filename request when authorized, zero calculator calls. No secondary search on failure. The local list and highlight stay fixed; the new app appears on the next search. Revocation still removes affected rows immediately. |
 | Rapid navigation | Move every 15 ms across 64 KiB text previews while another provider responds late, then stop. | Selection tracks input locally. Only the final stable selection triggers a lazy fetch. Measure from that selection, including dwell. |
 
-Use the [test adapters](ARCHITECTURE.md#shared-code-and-native-adapters) for repeatable correctness checks. Measure latency on real desktop builds with the same workloads. Record the fixture revision, query set, history state and sample count so a regression can be reproduced.
+Use [test adapters](ARCHITECTURE.md#shared-code-and-native-adapters) for correctness and real desktop builds for latency.
 
 ## Acceptance tests
 
@@ -86,30 +95,32 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | Scenario | Expected result |
 |---|---|
 | Reopen after viewing clipboard history; leave all live sources unchanged | First frame contains no prior private content. An unchanged refresh schedules no extra frame. |
-| Type before session creation, dismiss, then receive the late open reply | Discard the draft and close the abandoned session. No text or action reaches a later session. |
+| Replace a query without changing the text, then dismiss and reopen | Each attempt gets a fresh `RequestStamp`. Discard late snapshots. Never replay input. |
 | Compare optimized and exhaustive ranking with a fixed clock, catalog and history | Result order and tie-breaks match, including Unicode queries. `dwight explain` accounts for the order without changing it. |
-| Choose one app repeatedly for `ter`, then disable and clear history | Affinity changes only eligible matches. Disabling restores unpersonalized order. Clearing survives restart. MCP results never change from this learning. |
+| Train `ter` affinity, then disable or clear history with launches and SQLite writes outstanding | Only eligible matches change. Both invalidate outstanding learning via `HistoryEpoch`. Disable restores unpersonalized order; clear survives queued writes and restart. CLI never trains; MCP neither reads nor trains. |
 | Revoke a root during a rescan or overflow the watcher queue | No revoked rows or previews survive. Never publish an incomplete generation. Unaffected searches continue. |
-| Type `term` then `Enter` before local results arrive | Phase 1a requires a fresh keypress. From 1b, launch the eligible top local match once within the pending window. Further typing, expiry or a destructive match cancels it. |
-| Activate Terminal twice before submission; lose focus on launch | One dispatch. The UI suppresses repeats; a concurrent action in the session returns `busy`. Only confirmed success can train ranking, once. A late callback cannot close a new view. |
+| Press `Enter` before current results appear | Require a fresh press in 1a. Review repeat counts in 1b; never queue activation. |
+| Activate Terminal twice before submission; lose focus on launch | Suppress repeats; concurrent activation returns `busy`. Dismiss on submission. Track settlement by `OperationId` after dismissal. Only eligible desktop `Opened` trains, once. Late callbacks cannot close a new view. |
+| Race edit, dismissal, withdrawal, replacement, revocation or expiry against [commit](CORE-DATA-MODEL.md#commit-exactly-once) | Serialize invalidation with final binding, target, grant, desktop and deadline checks and consumption of one `CommitPermit`. Invalidation first prevents mutation. Commit first permits one dispatch. Expiry before commit gives `timeout`; uncertain execution gives `outcome_unknown`. Never replay. |
 | Press `Shift+Enter` on an app or calculation in 1a | No activation, clipboard write or misleading hint. In 1b verify Reveal selects the installed bundle and Paste requires a verified target. |
 | Run the [arithmetic vectors](plugins/CALCULATOR.md#phase-1a-arithmetic) in 1a and repeat on the CLI after Quit | Hero, copied text, plain output and serialized JSON digits agree. Errors leave the clipboard untouched. |
-| Refresh rates after publishing a calculator result; separately update only a running indicator | Reject the changed copy target. The unchanged launch target remains eligible. |
+| Change a Copy target, withdraw and restore an identical app, or update only its badge | Reject changed and withdrawn bindings. A restored installation needs a fresh search. A badge in a whole snapshot preserves the binding. |
 | Place the caret inside `term`, then press `Ctrl+J` and `Ctrl+K` with search or results focused under each Vim setting | Move down one result and back up. Preserve focus, text and caret. Issue no new query. |
 | Type `j` with results focused under each setting | Off inserts `j` in search. Results only and Modal move down without issuing a query. |
 | In Modal, type `hjkl`, press `Esc`, `j`, `gg`, `G`, then `/` | Keep `hjkl` intact, move through the loaded results and return to the saved caret in Insert. |
 | Press `Esc` during IME composition or in the Action Panel | Only the active surface handles the key. Preserve the underlying mode and query. |
 | Press `l` on a folder, then on a leaf in Normal | Enter the folder once. The leaf stays selected without executing an action. |
 | Commit `120`, `120 +`, then `120 + 18%` | Zero Calculator calls for the number alone. Exactly one Calculator query and zero catalog lookups per subsequent edit. The hint cannot be copied. Copying `141.6` requires an acknowledged host operation. Headless calculation makes no clipboard call. |
-| An unapproved provider registers a trigger or updates its manifest | No query text or execution until approval. Revocation also invalidates outstanding grants and tokens. |
-| Cancel a slow preview during a concurrent invocation | The invocation and its host reply complete. Late preview content cannot replace the selection. |
-| Switch to Miller, type during the transition and receive a duplicate effect | Apply buffered input once. Show the latest local snapshot and ignore stale updates from the old view. |
+| Approve an executable but withhold prefix consent, then change its manifest | No automatic dispatch without both approvals. Manifest changes require reapproval. Revocation invalidates outstanding grants and tokens. |
+| Lose contact after dispatching an independent native mutation | Dispatch commits the operation. Report `outcome_unknown` without replay. |
+| Cancel a slow native request with the handler blocked | The reader accepts cancellation independently. Enforce one active request per child, deadlines and restart limits. Discard late results. |
+| Change list density, then switch to Miller and type while hierarchy loads | Preserve selection and text locally. Query only for missing data or edits. Ignore superseded results. Coalesce redraws only; deliver every action settlement. |
 | Request five confirmations on one adapter from independent callers | One visible, three waiting, fifth returns `busy`. Expire at 60 s or an earlier parent deadline. `timeout` executes nothing. |
 | Cancel a requester or revoke a grant, then deliver approval | Zero handler invocations and zero OS changes. A fresh request needs its own approval. |
 | Try a CLI challenge on a different connection, with changed arguments or after consumption | No dispatch. An unchanged, live challenge on its original connection authorizes exactly one invocation. |
-| Grant File Search a protected root while headless consent is off, then enable consent and revoke it during a lookup | No protected results or counts escape before approval or after revocation, including through cached Root Search. |
-| Disable App Launcher during a catalog refresh, then deliver the old batch after re-enabling it | No stale apps or actions return. Calculator still answers. Only a fresh publication can restore app rows. |
-| Request `action.execute` or `session.open` over the control socket | Refuse both. No external caller can create a palette session or act as the local UI. |
+| Fail a qualified peer check on either end; separately revoke headless consent mid-lookup | Reject failed checks without downgrade. Protected results and counts require verified peers, caller and OS grants and current consent, including cache hits. |
+| Disable App Launcher during refresh, re-enable and deliver the old batch | Use a 1a test hook or 1b reload. Reject retired registrations and stale source snapshots independently. Calculator stays usable. Only fresh publication restores apps. |
+| Request a palette session, activation of a selection or arbitrary command over the control socket | Reject methods outside the fixed controls. No external caller can impersonate the UI. |
 | Request a desktop-only command through `ui.open` or attach an action to an activation request | Reject the request before showing the view or dispatching work. Apply the same checks to CLI startup arguments. |
 | Stop Dwight and request MCP calculation, CLI arithmetic and CLI currency conversion | Only CLI arithmetic succeeds. The other requests return `service_unavailable`. With Dwight running but no cached rates, conversion returns `rates_unavailable`. |
 | Lose the UI during confirmation or the connection after a mutation | Fail closed before approval; report an unknown outcome after uncertain execution. Never replay a mutation. |
@@ -117,7 +128,7 @@ Pin fonts, locale, scale, fixture data and animation clock for headless tree and
 | From 1b hide the palette, search and launch via CLI, quit Dwight and repeat | The hidden app serves the warm catalog and submits exactly one authorized launch. After quit both requests fail with `service_unavailable`. Only one owner writes history after relaunch. |
 | Disable the control listener in a test build, then type `term` and copy a calculation | Both interactive flows work. No edit, preview, confirmation or clipboard request needs a control connection. |
 | Start Wayland without a shortcut portal, or revoke the binding | Manual launch still works. The UI shows the actual binding or setup instructions. |
-| Lose paste support while a result is highlighted | Invalidate pending activation. Copy remains available when authorized and requires explicit selection. |
+| Lose paste support while a result is highlighted | Withdraw Paste. Authorized Copy still requires explicit selection. |
 | Copy excluded text, pause capture, then revoke access | Excluded and paused writes never appear. Revocation clears all entries and pins. |
 | Stage a move, resolve a conflict and replace the source during confirmation | No replacement moves or existing file is overwritten. Report each entry separately. Reopening never replays a move. |
 | Search at root, then type in GIF Picker with an approved provider | No provider request until explicit submission. Revoking approval cancels reads, removes previews and prevents export. |

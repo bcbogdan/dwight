@@ -14,7 +14,7 @@ This [Phase 5](../ROADMAP.md#phase-5-utilities-and-platform-expansion) feature i
 | Owner | Responsibility |
 |---|---|
 | Linked Rust plugin | Own definitions in the module’s [local data directory](../CONFIGURATION.md#settings-and-local-data), validate templates, match metadata and produce the final plain text. Keep bodies out of `config.toml`. |
-| `dwight-core` | Own navigation, committed search, result keys and generations, action validation and policy. Call [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) in process. There is no native plugin subprocess. |
+| `dwight-core` | Own the Rust session, request stamps, private action bindings and policy. Call [SDK handlers](../PLUGINS.md#commands-views-and-host-operations) in process. |
 | `dwight-ui` | Own editor drafts, field values, IME composition, live preview, selection and focus. Record the original window identity without blocking when available. Perform authorized clipboard work for this desktop. |
 
 The palette calls the embedded core directly. Check support for [text fields](../PLUGINS.md#view-model) before offering flows that need them.
@@ -22,42 +22,42 @@ Explain missing support and withhold affected actions. Never use a search box to
 
 ## Create and maintain definitions
 
-Open **Snippets** on the desktop. Offer **Create** as a view-level action (`view_generation` target in `action.execute`) so it remains available even when the collection is empty. For a selected definition, open the Action Panel with `Mod+.`. Keep destructive actions last and give them no default shortcut.
+Open **Snippets** on the desktop. Offer **Create** as a view-level action so it remains available even when the collection is empty. For a selected definition, open the Action Panel with `Mod+.`. Keep destructive actions last and give them no default shortcut.
 
 | User step | What happens internally |
 |---|---|
-| **Create** → enter a name, body and optional keyword | The UI keeps an unsaved draft. On Save, send submitted controls through `action.execute` to `execute`. Validate the name, template and keyword against the current collection before writing. |
+| **Create** → enter a name, body and optional keyword | The UI keeps an unsaved draft. On Save, submit committed fields via `Session::activate`. The plugin's `run` validates the name, template and keyword against the current collection before writing. |
 | Save `Hi {name` or reuse `follow` | Show the error below the body or keyword field, announce it and preserve the draft. No partial definition or search entry is published. Several snippets can omit a keyword. |
 | **Edit** → change the saved reply | Recheck the exact selected definition. On success retain its identity, invalidate stale actions and refresh matches. Remove obsolete names and keywords from desktop Root Search. |
 | **Duplicate** → customize the copy | Start a separate draft. Proposed default: leave the keyword empty to avoid a collision. Saving creates a distinct item. Cancelling leaves the original intact. |
 | **Delete** → remove a saved reply | Resolve the specific definition again. Honor any host-required [confirmation](../../design/dwight-ui-design.md#45-action-panel-and-confirmation), focusing Cancel first. After successful deletion, remove its matches and invalidate open prompts for that definition. |
 
-`Escape` cancels the innermost editor or dialog once composition ends. A failed save keeps the last valid definition searchable and shows a correctable error. Publish changes only after storage succeeds. The core validates any [refresh or navigation effect](../PROTOCOL.md#action-effects-and-navigation) and delivers it once through `session.effects`.
+`Escape` cancels the innermost editor or dialog once composition ends. A failed save keeps the last valid definition searchable and shows a correctable error. Publish changes only after storage succeeds. Apply [refresh or navigation](../PROTOCOL.md#action-effects-and-navigation) once to the current view.
 
-**Storage contract:** Persist definitions through the host-scoped KV/blob storage operations (`StoreGet`/`StorePut`/`StoreDelete`) backed by `data/<plugin-id>/` with atomic writes, requiring no general `fs:write` grant. Save conflict handling remains to be detailed before implementation.
+**Storage contract:** The plugin writes definitions atomically in `data/@builtin/snippets/` without a general `fs:write` grant. Recheck the collection version at commit. Save conflict handling remains to be detailed before implementation.
 
 ## Find and fill a reply
 
 ![Fill each field once and review the expansion. Cancel discards input. Before Copy or Paste, recheck the saved definition and grants.](../images/plugin-snippets.svg)
 
-1. **Search by name or keyword.** `session.open` starts the palette session. Entering Snippets activates a dedicated view. Each committed edit sends the full search text via `session.query` with a new revision. `dwight-core` calls read-only `query` with `scope = "command"` and returns matching rows keyed by definition. Never match body text.
-2. **Optionally make a snippet findable from [Root Search](../SEARCH.md#root-search).** Only opted-in names and keywords appear there, only on the desktop. Selecting a match explicitly opens the snippet. Never include a body, field or expanded preview in the root result. Withdrawing opt-in removes that match while keeping the definition in Snippets.
+1. **Search by name or keyword.** Enter Snippets locally. Each committed edit calls `Session::query` with the full search text. The plugin returns ordered `Rows` keyed by definition. Never match body text.
+2. **Optionally make a snippet findable from [Root Search](../SEARCH.md#root-search).** At startup and after saves, replace the plugin's contribution via `PublishCatalog`. The host accepts only opted-in IDs, titles and keywords for desktop matching. Selecting a match explicitly opens the snippet. Never include a body, field or expanded preview in the root result. Opt-out immediately withdraws the match and its bindings while keeping the definition in Snippets.
 3. **Select the definition.** Open a [breadcrumb and labeled fields](../../design/dwight-ui-design.md#62-later-phases) with a live preview. A fixed body goes straight to the finished preview. For `Hi {name}. Is {name} correct?`, show one `name` field. Substituting `Sam` updates both occurrences.
-4. **Type the values.** Edit locally, including literal `hjkl` under every Vim setting. The IME gets first use of `Enter` and `Escape`. Show errors directly below the relevant control. Field edits never issue `session.query`, update ranking or touch the clipboard.
+4. **Type the values.** Edit locally, including literal `hjkl` under every Vim setting. The IME gets first use of `Enter` and `Escape`. Show errors directly below the relevant control. Field edits never issue search queries, update ranking or touch the clipboard.
 5. **Review or cancel.** Expand plain text only. Never evaluate code or treat input as another template. After composition, `Escape` cancels the prompt and restores previous focus and selection where possible. Drop the values and expanded preview on cancellation, completion or dismissal. Reopening starts with empty fields.
 
-**Shared form and live-preview contract:** Use the negotiated [form capability](../PLUGINS.md#view-model) shared with Quicklinks. Declare labeled fields and a template preview. Keep draft values in the UI for immediate feedback; `dwight-core` revalidates and expands the saved definition in `execute` on submission. Publish opted-in names and keywords through the [internal metadata snapshot](../SEARCH.md#root-search). The control payload, placeholder grammar beyond `{name}`, escaping and empty-value rules remain open.
+**Shared form and live-preview contract:** Share [labeled fields and local previews](../PLUGINS.md#view-model) with Quicklinks. Use the same plugin expansion rules for preview and submission. The control payload, placeholder grammar beyond `{name}`, escaping and empty-value rules remain open.
 
 ## Copy or paste the finished text
 
-1. **Choose the destination action.** With the finished preview active, `Enter` means Copy. Offer Paste through Actions only when the original target can be verified. Neither action accepts [pending Enter](../PALETTE.md#fast-typing-and-activation). Never turn a missing action into another action.
-2. **Validate the submission.** `action.execute` binds submitted controls to the session, view, revision, item key, generation and registered action. The core [checks them again](../PROTOCOL.md#action-validation-and-errors) and calls `execute`. Expand the bound template version using the same rules as the preview. If the definition changed or the expansion differs from the text reviewed, require fresh review before any write.
-3. **Wait for the desktop.** The plugin uses `ctx.host.call`. The core checks grants and current availability, then routes the operation to the originating [desktop adapter](../ARCHITECTURE.md#os-ownership). Only an acknowledgement permits success feedback or dismissal.
+1. **Prepare the review.** The plugin resolves the current definition and committed fields outside search. Publish the exact finished preview and its private bindings together. An edit invalidates them immediately. If the template or expansion changed, [require fresh review](../PROTOCOL.md#action-validation-and-errors) before any write.
+2. **Choose the destination action.** With the finished preview active, [press `Enter`](../PALETTE.md#fast-typing-and-activation) for Copy. Offer Paste through Actions only when the original target can be verified. `Session::activate` selects the reviewed action by identity. Never queue a press or substitute another action.
+3. **Wait for the desktop.** The core rechecks the binding, grants and availability at commit and routes the operation to the originating [desktop adapter](../ARCHITECTURE.md#os-ownership). Only an acknowledgement permits success feedback or dismissal of the current view.
 
 | Action | Required behavior |
 |---|---|
-| Copy | `CopyText { text }` requires `clipboard:write`. A denied write keeps the finished preview available and explains the missing permission. |
-| Paste | `Paste { text }` requires `os:paste`. [Restore and verify the saved window](../PALETTE.md#focus-recovery-and-accessibility) before sending input. Temporary clipboard use also requires `clipboard:read` and `clipboard:write`. Preserve supported formats and restore only if Dwight’s write is still current. |
+| Copy | Bind `Copy(text)` directly to the finished expansion. Require `clipboard:write`. A denied write keeps the finished preview available and explains the missing permission. |
+| Paste | Require `os:paste` for the same expansion. [Restore and verify the saved window](../PALETTE.md#focus-recovery-and-accessibility) before sending input. Temporary clipboard use also requires `clipboard:read` and `clipboard:write`. Preserve supported formats and restore only if Dwight’s write is still current. |
 
 On target loss or refusal, offer an explicit authorized Copy. Never send input to a different window. Follow the [shared paste flow](EMOJI-PICKER.md#paste-or-copy) and [probe Paste independently](../ARCHITECTURE.md#operation-availability) on macOS, Wayland and X11; a compositor may prevent target recovery. Windows is a future target.
 
@@ -75,7 +75,7 @@ Ten names contain `follow`; opt in those ten for the root case. Keep the remaini
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|
-| Find `follow` in Snippets, metadata already loaded | Core receives `session.query` → matching rows ready for display, excluding drawing | < 5 ms |
+| Find `follow` in Snippets, metadata already loaded | Core receives `Session::query` → matching rows ready for display, excluding drawing | < 5 ms |
 | Find the opted-in replies in Root Search | UI commits `follow` to GPU submission of the first frame with current matches | < 12 ms |
 | Same Root Search edit | Input commit to actual presentation of that frame | < 35 ms at 60 Hz; < 25 ms at 120 Hz |
 | Fill `name` in a 1 KiB reply containing 20 occurrences | UI commits `Sam` to first presented preview with all substitutions | < 35 ms at 60 Hz; < 25 ms at 120 Hz |

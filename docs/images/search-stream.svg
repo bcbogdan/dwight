@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="604" viewBox="0 0 960 604"
      role="img" aria-labelledby="title description" text-anchor="middle">
   <title id="title">Exclusive search routing</title>
-  <desc id="description">A file query is superseded by a local search. The palette drops the late file reply. Activation uses the selected key and generation.</desc>
+  <desc id="description">A local search replaces a file query. The core drops the late file reply. A badge preserves the selected binding. Activation names the displayed action by identity.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 17px; fill: #c4d2e3 }
     .title { font-size: 22px; font-weight: 700; fill: #f1f5f9 }
@@ -32,34 +32,32 @@
   </g>
   <circle cx="144" cy="155" r="4" fill="#67e8f9"/>
   <path d="M144 155H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="143" class="note">session.query  ·  “fs abc”  ·  revision 7</text>
+  <text x="480" y="143" class="note">query(“fs abc”)  ·  RequestStamp 7</text>
   <text x="888" y="160" class="tag" style="fill:#6ee7b7">Search</text>
   <circle cx="816" cy="214" r="4" fill="#6ee7b7"/>
   <path d="M816 214H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="202" class="note">Searching files  ·  revision 7</text>
+  <text x="480" y="202" class="note">Message  ·  searching files  ·  stamp 7</text>
   <text x="72" y="219" class="tag" style="fill:#67e8f9">Show</text>
   <circle cx="144" cy="273" r="4" fill="#67e8f9"/>
   <path d="M144 273H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="261" class="note">session.query  ·  “term”  ·  revision 8</text>
+  <text x="480" y="261" class="note">query(“term”)  ·  RequestStamp 8</text>
   <text x="888" y="278" class="tag" style="fill:#6ee7b7">Search</text>
   <circle cx="816" cy="332" r="4" fill="#6ee7b7"/>
   <path d="M816 332H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="320" class="note">Local matches  ·  revision 8</text>
+  <text x="480" y="320" class="note">Rows  ·  local matches including Terminal  ·  stamp 8</text>
   <text x="72" y="337" class="tag" style="fill:#67e8f9">Show</text>
-  <circle cx="816" cy="391" r="4" fill="#6ee7b7"/>
-  <path d="M816 391H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="379" class="note">Late file reply  ·  revision 7</text>
-  <text x="72" y="396" class="tag" style="fill:#fcd38b">Discard</text>
+  <path d="M816 368H865V396H822" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="480" y="389" class="note" style="fill:#fcd38b">Core discards late file reply  ·  stamp 7 retired</text>
   <circle cx="816" cy="450" r="4" fill="#6ee7b7"/>
   <path d="M816 450H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="438" class="note">Same list  ·  revision 8  ·  Terminal selected</text>
+  <text x="480" y="438" class="note">Rows  ·  new badge, same Terminal binding  ·  stamp 8</text>
   <text x="72" y="455" class="tag" style="fill:#67e8f9">Show</text>
   <circle cx="144" cy="509" r="4" fill="#67e8f9"/>
   <path d="M144 509H810" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="497" class="note">Enter  ·  launch by key and generation  ·  revision 8</text>
+  <text x="480" y="497" class="note">Enter  ·  activate the displayed launch action  ·  stamp 8</text>
   <text x="888" y="514" class="tag" style="fill:#6ee7b7">Validate</text>
   <circle cx="816" cy="568" r="4" fill="#6ee7b7"/>
   <path d="M816 568H150" fill="none" stroke="#9eb3ce" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="480" y="556" class="note">Submitted to OS  ·  dismiss before startup completes</text>
+  <text x="480" y="556" class="note">Submitted to OS  ·  dismiss if still current</text>
   <text x="72" y="573" class="tag" style="fill:#67e8f9">Close</text>
 </svg>

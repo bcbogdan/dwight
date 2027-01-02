@@ -1,12 +1,8 @@
 # Dwight documentation
 
-**Status: Design review.** The repository contains planning documents and visual references. Commands, manifests and API examples illustrate the proposed design.
+**Design review.** Commands, manifests and APIs are proposals.
 
-These guides contain the detailed requirements for the [product and technical specification](../spec.md). The [roadmap](ROADMAP.md) covers delivery order and acceptance criteria.
-
-Use the [glossary](domain.md) to distinguish a command from an action or a revision from a generation. The [core data model](CORE-DATA-MODEL.md) shows how those concepts fit together when you search and select a result.
-
-For a step-by-step account of each feature, open the [plugin specifications](plugins/README.md). Each pairs user actions with internal calls and includes [performance targets](PERFORMANCE.md#plugin-budgets).
+[Product and technical specification](../spec.md) · [Glossary](domain.md) · [Plugin walkthroughs](plugins/README.md) · [Performance targets](PERFORMANCE.md#plugin-budgets)
 
 ## Planned features
 
@@ -40,22 +36,24 @@ These commands and their private data are [excluded from CLI and MCP access](DES
 ## Configuration and automation
 
 - [Configuration](CONFIGURATION.md): set shortcuts, change plugin defaults and separate dotfiles from private data.
-- [Command line](CLI.md): invoke a command, get JSON or open the palette from a script.
+- [Command line](CLI.md): calculate locally, open the palette or request scoped operations from the resident app.
 - [MCP](MCP.md): review default tools, scope access and confirm protected actions.
 
 ## Permissions
 
-Each feature lists the capabilities it can request. The core checks only those needed for the current operation. For example, searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
+Check caller scope before discovery, matching, dispatch and delivery, including caches. Searching filenames needs `fs:index`, reading content needs `fs:read`, renaming needs `fs:write` and trashing needs `fs:trash`. Denying a mutation leaves permitted reads available.
 
 Opening or revealing a resource uses `os:open`. Copying uses `clipboard:write`; [temporary clipboard-based paste](PALETTE.md#focus-recovery-and-accessibility) also requires `clipboard:read` and `os:paste`. Platform operations require [OS support and consent](ARCHITECTURE.md#operation-availability). [MCP policy](MCP.md#authorization-and-confirmation) adds further restrictions.
 
 ## Building Dwight
 
-`dwight-core` owns Root Search, the command registry, the local search catalog and policy. [App Launcher](plugins/APP-LAUNCHER.md) publishes app rows. [File Search](plugins/FILE-SEARCH.md) owns its filename index. Built-ins and custom plugins share the same [view model](PLUGINS.md#view-model). Built-ins can be disabled individually. A custom plugin can offer an alternative using [public host operations](PLUGINS.md#typed-host-operations); it cannot replace an internal service or inherit a built-in's permissions.
+`dwight-core` owns one command registry, one local catalog and [query routing](SEARCH.md#routing-a-query). [App Launcher](plugins/APP-LAUNCHER.md) publishes rows. [File Search](plugins/FILE-SEARCH.md) keeps its index private. For [desktop-only metadata](SEARCH.md#how-the-core-index-works), the host limits `PublishCatalog` to opted-in IDs, titles and keywords, withdrawing them immediately on opt-out.
 
-- [Rust plugin SDK](PLUGINS.md): review handlers, host operations and native transport.
+Built-ins can be disabled individually. Custom plugins share the [view model](PLUGINS.md#view-model) and need their own grants for [public operations](PLUGINS.md#typed-host-operations).
+
+- [Rust plugin SDK](PLUGINS.md): review [registration](PLUGINS.md#root-search-strategies), handlers and native transport.
 - [Architecture](ARCHITECTURE.md): see which process owns each operation and how platform support varies.
-- [Core data model](CORE-DATA-MODEL.md): trace a result from a catalog snapshot through action dispatch and ranking history.
+- [Core data model](CORE-DATA-MODEL.md): trace a selection through [commit](CORE-DATA-MODEL.md#commit-exactly-once) and ranking history.
 - [External control and local sessions](PROTOCOL.md): distinguish CLI and MCP requests from interactive view updates.
 - [Performance and verification](PERFORMANCE.md): check latency targets, test scenarios and platform qualification.
 - [Roadmap](ROADMAP.md): review the six phases and their planning PRs.
