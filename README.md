@@ -4,7 +4,7 @@
 
 Dwight is a keyboard-first desktop command palette in Rust. The goal is to press **⌘ Space** in place of Spotlight, type a few characters, and launch an app, copy a calculation, or preview a file without leaving the keyboard.
 
-**Status: Design review.** This repository contains specifications, diagrams and visual references. The application and Rust SDK are planned.
+**Status: In development.** There is no app to run yet. The repository holds the specifications and the first Rust crates, built in the order of the [implementation stack](docs/implementation/core-ui-app-launcher.md#stack-overview).
 
 ## Planned features
 
@@ -32,6 +32,17 @@ The [current objective](docs/roadmap.md#current-objective) is the macOS UI, core
 ## Plugin design
 
 The [Rust SDK](docs/plugins.md) lets linked built-ins and supervised native executables describe results and actions such as Copy. [Hello](docs/plugin-hello.md) compares direct Rust calls with stdio.
+
+## Building from source
+
+Install [rustup](https://rustup.rs), which fetches the toolchain pinned in `rust-toolchain.toml`. Then run the [checks](docs/implementation/core-ui-app-launcher.md#checks) CI runs on macOS and Linux:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+scripts/check-boundaries.sh
+```
 
 ## Documentation
 

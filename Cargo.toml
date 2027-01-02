@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+# New crates under a listed directory join by themselves. Cargo rejects a pattern that matches
+# nothing, so add "apps/*" and "plugins/*" with their first crate.
+members = [
+    "crates/*",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+repository = "https://github.com/bcbogdan/dwight"
+publish = false
+
+[workspace.dependencies]
+dwight-sdk = { path = "crates/dwight-sdk" }
+
+[workspace.lints.rust]
+unsafe_code = "deny" # Crates that call native APIs allow it on the modules that need it.
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"

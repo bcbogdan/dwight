@@ -1,0 +1,7 @@
+//! Decides what a search shows, what the user may run and whether it runs.
+//!
+//! Builds without a UI, OS adapters or any plugin. `scripts/check-boundaries.sh` enforces that.
+
+mod action_id;
+
+pub use action_id::ActionId;

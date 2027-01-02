@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # A system that cannot build some crates excludes them here: --workspace --exclude <crate>
+          - os: macos-15
+            packages: --workspace
+          - os: ubuntu-24.04
+            packages: --workspace
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Format
+        run: cargo fmt --all -- --check
+      # Before compiling, so a forbidden dependency is reported by name rather than as a build error.
+      - name: Dependency boundaries
+        run: scripts/check-boundaries.sh
+      - name: Clippy
+        run: cargo clippy ${{ matrix.packages }} --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test ${{ matrix.packages }} --locked
