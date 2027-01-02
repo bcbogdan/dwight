@@ -12,6 +12,8 @@ workspace = true
 
 [dependencies]
 dwight-sdk.workspace = true
+# Channels only. They work without a Tokio runtime.
+tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
 dwight-sdk = { workspace = true, features = ["testing"] }

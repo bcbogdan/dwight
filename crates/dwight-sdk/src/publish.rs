@@ -100,6 +100,8 @@ pub enum InvalidRows {
     RepeatedAction,
     /// A row would launch a different app from the one it identifies.
     MismatchedTarget,
+    /// There are too many rows, or too much text in one field or in all of them.
+    LimitExceeded,
 }
 
 impl fmt::Display for InvalidRows {
@@ -109,6 +111,7 @@ impl fmt::Display for InvalidRows {
             Self::UndeclaredAction => "a row offers an action its command did not declare",
             Self::RepeatedAction => "a row offers the same action twice",
             Self::MismatchedTarget => "a row would launch a different app",
+            Self::LimitExceeded => "the batch has too many rows or too much text",
         })
     }
 }

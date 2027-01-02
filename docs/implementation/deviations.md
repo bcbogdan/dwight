@@ -28,6 +28,13 @@ No deviations.
 - **Why:** App Launcher's only command is a publisher whose title must not be searchable, so nothing in this stack would read one.
 - **Affects:** The first searchable command adds the title, along with its alias rank ([D10](core-ui-app-launcher.md#d10)).
 
+### Rows carry no icon reference
+
+- **Spec:** [Catalog publication](../plugin-app-launcher.md#catalog-publication) listed an “icon reference” among the contents of each row.
+- **Built:** `Row` has no icon, and that phrase was removed from the spec.
+- **Why:** [D9](core-ui-app-launcher.md#d9) shows initials until there is a design for real app icons.
+- **Affects:** A later icon task adds the field and its loading together.
+
 **Gaps filled**
 
 - **How adapters are called.** The specs required work off the input path but named no interface. Traits return boxed futures that never block, and the SDK needs no async runtime. See [Typed host operations](../plugins.md#typed-host-operations).
@@ -37,3 +44,14 @@ No deviations.
 - **The publisher handle.** `publish` takes a token from the start of the scan. The core compares it with a change counter in the step that makes rows visible, which serializes the final dirty check with publication without running plugin code under the core's lock. `fail` reports a failed scan, so the core can tell a [failed first load](../core.md#app-catalog) from an empty one. `next_request` delivers the coalesced refresh from [D8](core-ui-app-launcher.md#d8), and tells the source to stop when it is retired.
 - **Item IDs.** They were only “opaque”. They are now 1 to 128 ASCII letters, digits, `.`, `_` or `-`, so they cannot contain a path separator. Ranking history stores them, so this too can only be relaxed.
 - **Missing read grant.** A plugin is not registered while a publisher lacks a read grant it needs, matching what happens when the grant is lost later.
+
+## LAUNCH-06
+
+No deviations.
+
+**Gaps filled**
+
+- **Where builds run.** The specs asked for a bounded worker. The core takes a `Worker` from the host that runs one job after another, and includes one backed by a thread. A live source has at most one job queued, and its waiting batch stays in the source, so disabling frees it at once. A batch already prepared is freed when its job next runs, which then does nothing else. A build is two jobs: validate and prepare without the lock, then recheck and swap.
+- **What the swap rechecks.** That the source is still live, that the batch is the latest submitted and that its scan is clean. Losing the read grant retires the source in the same step, so the first check covers both.
+- **Publication limits.** [D14](core-ui-app-launcher.md#d14) as proposed: 5,000 rows and 4 MiB of text per source, and 64 KiB per field.
+- **Invalid first batch.** It counts as a failed first load, so it cannot look like indexing that never ends. A refresh request clears the failure.

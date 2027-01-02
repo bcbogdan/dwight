@@ -6,6 +6,7 @@ use dwight_sdk::{
     capability::Capability::{self, AppsLaunch, AppsRead},
     declaration::PluginDeclaration,
     publish::InvalidRows,
+    row::{Effect, Row},
     testing::demo,
 };
 
@@ -264,4 +265,59 @@ fn one_bad_row_rejects_the_whole_batch() {
     let mut rows = demo::rows();
     rows[0].actions = rows[1].actions.clone();
     assert_eq!(open.validate(&rows), Err(InvalidRows::MismatchedTarget));
+}
+
+#[test]
+fn batches_are_limited_in_rows_and_text() {
+    let open = Registry::default()
+        .register(Origin::Linked, demo::app_launcher(), &all())
+        .unwrap()
+        .remove(0);
+    let row = |number: usize, title: usize| {
+        let mut row = demo::rows().remove(0);
+        row.id = format!("row-{number:04}").parse().unwrap();
+        row.actions.clear();
+        row.title = "x".repeat(title);
+        row
+    };
+    let rows = |count: usize, title: usize| (0..count).map(|n| row(n, title)).collect::<Vec<_>>();
+
+    assert_eq!(open.validate(&rows(5_000, 1)), Ok(()));
+    assert_eq!(
+        open.validate(&rows(5_001, 1)),
+        Err(InvalidRows::LimitExceeded)
+    );
+
+    assert_eq!(open.validate(&rows(1, 64 * 1024)), Ok(()));
+    assert_eq!(
+        open.validate(&rows(1, 64 * 1024 + 1)),
+        Err(InvalidRows::LimitExceeded)
+    );
+
+    // Each ID takes 8 bytes of the 4 MiB. Every other field must count towards it as well.
+    let full = rows(128, 4 * 1024 * 1024 / 128 - 8);
+    assert_eq!(open.validate(&full), Ok(()));
+    let add: [fn(&mut Row); 4] = [
+        |row| row.title.push('x'),
+        |row| row.subtitle = Some("x".into()),
+        |row| row.keywords.push("x".into()),
+        |row| row.actions = demo::rows().remove(0).actions,
+    ];
+    for add in add {
+        let mut over = full.clone();
+        add(&mut over[127]);
+        assert_eq!(open.validate(&over), Err(InvalidRows::LimitExceeded));
+    }
+
+    // An action counts its name and its target: here 6 bytes and 8.
+    let mut exact = full;
+    let mut action = demo::rows().remove(0).actions.remove(0);
+    let Effect::LaunchApp(target) = &mut action.effect;
+    target.id = exact[127].id.clone();
+    exact[127].actions.push(action);
+    let title = exact[127].title.len();
+    exact[127].title.truncate(title - 14);
+    assert_eq!(open.validate(&exact), Ok(()));
+    exact[127].title.push('x');
+    assert_eq!(open.validate(&exact), Err(InvalidRows::LimitExceeded));
 }
