@@ -64,12 +64,17 @@ pub fn rows() -> Vec<Row> {
             subtitle: (app.name == "Demo Editor").then_some(app.location),
             title: app.name,
             keywords: app.keywords,
-            actions: vec![RowAction {
-                name: "launch".parse().expect("the name is valid"),
-                effect: Effect::LaunchApp(app.target),
-            }],
+            actions: vec![open(app.target)],
         })
         .collect()
+}
+
+/// [`app_launcher`]'s action for one app.
+pub(super) fn open(target: AppTarget) -> RowAction {
+    RowAction {
+        name: "launch".parse().expect("the name is valid"),
+        effect: Effect::LaunchApp(target),
+    }
 }
 
 /// Starts at 2026-01-01 00:00 UTC.
