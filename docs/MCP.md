@@ -2,7 +2,7 @@
 
 [Dwight docs](README.md) · [Glossary](domain.md) · Planned
 
-Launch `dwight-mcp` to expose selected commands to an agent. The [adapter configuration](CONFIGURATION.md#example-configuration) controls which tools, resources and actions the agent can use. Offer `dwight mcp` only if packaging preserves the adapter's distinct caller identity and policy.
+Launch `dwight-mcp` to expose selected commands to an agent. The [adapter configuration](CONFIGURATION.md#example-configuration) controls which tools, resources and actions the agent can use. Keep `dwight-mcp` as a separate signed executable from `dwight` (CLI) so OS-level `verified` peer verification can bind executable and code signature to the `mcp` vs. `cli` role without trusting self-reported `initialize`.
 
 ## Transport and trust
 
@@ -16,7 +16,7 @@ Keep optional Streamable HTTP disabled. Any future adapter listener requires loo
 
 **Trust boundary:** One `[mcp]` policy applies to all agents using the adapter. Use the strongest qualified peer checks in both directions. Reject failures without downgrade. At `uid_only`, same-user software can impersonate either endpoint or claim the CLI context. Even a verified adapter identifies only the program; anyone with shell access can run it. Policy constrains agents confined to MCP. [Native plugins](PLUGINS.md#host-requirements) retain the user's OS privileges.
 
-**OS consent:** External access relying on Dwight's OS grants, including cached results, requires mutually [verified peers](PROTOCOL.md#local-peer-identity) and a [headless consent grant](CONFIGURATION.md#headless-consent) for MCP and the data class. Keep access disabled until [the relevant qualification checks](ROADMAP.md#qualification-by-capability) establish peer identity and OS attribution. Tool grants and confirmation cannot override these checks.
+**OS consent:** External access relying on Dwight's OS grants, including cached results, requires mutually [verified peers](PROTOCOL.md#local-peer-identity) and a [headless consent grant](CONFIGURATION.md#headless-consent) for MCP and the data class. On Linux, `SO_PEERCRED` (`uid_only`) keeps OS-consent headless reads `unsupported_platform` until race-free executable verification (such as `SO_PEERPIDFD` plus verified binary identity) is qualified. Keep access disabled until [the relevant qualification checks](ROADMAP.md#qualification-by-capability) establish peer identity and OS attribution. Tool grants and confirmation cannot override these checks.
 
 ## Default access
 

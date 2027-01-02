@@ -15,7 +15,7 @@ Use `dwight` from a terminal or script. Hiding the palette keeps Dwight running.
 
 Only `dwight ui open` may start the desktop app. It returns activation status and gives the caller no control of a palette session. Exclude [desktop-only commands](DESKTOP.md) and their data from discovery, search, execution and targeted opens.
 
-If the CLI and the running app use different protocol versions, return `incompatible_version` and suggest restarting Dwight.
+On macOS, resolve the [control socket](PROTOCOL.md#connection-and-initialization) via `confstr(_CS_DARWIN_USER_TEMP_DIR)` rather than `$TMPDIR` alone so SSH sessions match LaunchServices' `/var/folders/...` directory instead of splitting onto `/tmp`; enforce macOS's 104-byte `sockaddr_un.sun_path` limit, falling back to `/tmp/dwight-$UID/control.sock` (or `/tmp/dwight-dev-$UID/control.sock` for development builds) with `0700` and `O_NOFOLLOW` if the `confstr` path would exceed `sun_path`. If the CLI and the running app use different protocol versions, return `incompatible_version` and suggest restarting Dwight.
 
 Use the strongest qualified [mutual peer checks](PROTOCOL.md#local-peer-identity) without downgrade. Access relying on Dwight's OS consent, including cached data, requires verified peers, current permissions and [headless consent](CONFIGURATION.md#headless-consent) for `cli` and the data class.
 

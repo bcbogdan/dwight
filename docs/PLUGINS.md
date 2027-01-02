@@ -10,7 +10,7 @@ Start with [command registration](#root-search-strategies), follow [Hello](plugi
 
 ### Planned deployment
 
-`dwight-ui` registers linked plugins and injects services. `dwight-core` owns one command registry and its local search catalog. It calls linked handlers directly. The resident supervises approved native executables over [stdio](#native-transport-and-example). The [control API](PROTOCOL.md) is separate.
+`dwight-ui` links first-party built-in modules (`app-launcher`, `file-search`, etc.), which consume typed `dwight-os` adapters directly while sharing `dwight-sdk` view, row and action types. `dwight-core` owns one command registry and its local search catalog and calls linked handlers directly. The resident supervises approved third-party native executables over [stdio](#native-transport-and-example). The [control API](PROTOCOL.md) is separate.
 
 ### SDK consumers
 
@@ -111,9 +111,9 @@ Later keep form drafts and dragging local. Revalidate committed fields and resol
 
 ### Typed host operations
 
-Inject narrow typed services into linked plugins. Keep feature state, watchers, private indexes and caches in the plugin, with its own [data directory](CONFIGURATION.md#settings-and-local-data) for persistence. Start with a dirty flag and rescan before publishing a small catalog if changes arrived during a scan. Introduce incremental reconciliation only if churn warrants it.
+First-party linked built-in modules (`app-launcher`, `file-search`, etc.) consume typed `dwight-os` adapters directly (still injected as traits so tests can supply fake adapters) while sharing `dwight-sdk` view, row and action types. Keep feature state, watchers, private indexes and caches in the module, with its own [data directory](CONFIGURATION.md#settings-and-local-data) for persistence. Start with a dirty flag and rescan before publishing a small catalog if changes arrived during a scan (debouncing and coalescing watcher events first). Introduce incremental reconciliation only if churn warrants it.
 
-All work Dwight performs passes through core policy. Bind services to a live operation or scoped, cancellable job with a deadline. Enforce declarations, availability, resource scope, grants, consent and external [peer checks](PROTOCOL.md#local-peer-identity) before discovery, matching, dispatch and delivery, including cached results. Resolve [confirmation](PROTOCOL.md#action-validation-and-errors) before any handler runs. A plugin cannot grant approval or prompt mid-handler.
+Concentrate capability and policy enforcement at real trust boundaries—OS/TCC permissions, user-configured roots and exclusions, external CLI/MCP callers over `control.sock`, destructive confirmations and future unsandboxed third-party native plugins—rather than capability-checking trusted first-party Rust code against itself. Bind operations to a live request or scoped, cancellable job with a deadline. Enforce declarations, availability, resource scope, grants, consent and external [peer checks](PROTOCOL.md#local-peer-identity) at those boundaries, including cached results. Resolve [confirmation](PROTOCOL.md#action-validation-and-errors) before any destructive handler runs. A plugin cannot grant approval or prompt mid-handler.
 
 | Effect or service | Authority and result |
 |---|---|
@@ -122,7 +122,7 @@ All work Dwight performs passes through core policy. Bind services to a live ope
 | Paste | `os:paste` and necessary clipboard grants; verify the original destination. |
 | Internal `ListApps`, `WatchApps` | `os:apps:read`; scoped records and cancellable change notifications. |
 | Internal `PublishCatalog` | Registered linked source and current read grants; atomically replace [that source's rows](CORE-DATA-MODEL.md#app-catalog) under host visibility and size limits. |
-| Internal `PublishStatus` | The same source and grants; replace running badges by item and version without touching the catalog, matching data or bindings. |
+| Internal `PublishStatus` | The same source and grants; replace running badges by item and version without touching the catalog, matching data or bindings (skips UI snapshot updates while hidden). |
 | Internal `LaunchApp(app_id, version)` | `os:apps:launch`; verify the exact installation on disk just before [commit](CORE-DATA-MODEL.md#commit-at-most-once), without a lock. Acknowledge [OS submission](plugins/APP-LAUNCHER.md#launch-handoff) separately from completion and focus. |
 | Internal `RevealApp` | `os:open` plus grants for the verified installation; report submission to the file manager, which may not confirm the selection. |
 | Internal `ListNames(roots, exclusions, kinds, limits)` | `fs:index`; stream file and folder names under approved roots. |
@@ -163,7 +163,7 @@ A native query returns a row with a declared `Copy(text)` action. The resident k
 - **Discovery:** Load `plugin.toml` from the [local plugin directory](CONFIGURATION.md#settings-and-local-data). Select a compatible `[targets]` build by Rust target triple, including Linux libc ABI. Keep command IDs and protocol consistent across builds. Missing builds affect only that plugin.
 - **Trust:** Native code runs unsandboxed with the user's OS privileges and may exercise the app's OS consent. Warn on approval. Keep hosting disabled until [attribution and launch integrity](ROADMAP.md#qualification-by-capability) are qualified. Bind approval to plugin ID, executable and manifest contents. Changes require reapproval except executable rebuilds in explicit local development mode. Manifest changes always require approval. On expiry stop the process and revoke grants.
 - **Launch:** Only the resident's supervisor starts children. Execute the exact approved bytes with the reviewed manifest; fail closed if either can be substituted. Use a minimal environment, `data/<plugin-id>/` as working directory and only protocol and diagnostic descriptors. Never inherit a control connection or app credentials. Independent connections face the same [peer checks and limits](PROTOCOL.md#local-peer-identity). Development builds use separate development data.
-- **Isolation:** Bound restarts, deadlines and idle lifetime. A failed child leaves other providers available. Linked handlers cooperate with cancellation on [bounded workers](ARCHITECTURE.md#keeping-work-off-the-input-path). Only measured, bounded local matching and pure arithmetic are candidates for inline evaluation.
+- **Isolation:** Bound restarts, deadlines and idle lifetime. A failed child leaves other providers available. Linked I/O and async handlers cooperate with cancellation on [bounded workers](ARCHITECTURE.md#keeping-work-off-the-input-path). Local catalog matching (within the inline threshold, e.g. ≤ 2,000 rows) and pure bounded arithmetic run synchronous inline by default on `query`, offloading to a bounded worker only above that threshold or if real-Mac stress profiling breaches budget.
 - **Development:** `dwight plugins new <name>` scaffolds Cargo and a manifest. `dwight plugins dev` rebuilds and restarts the selected binary while the palette stays open.
 
 ### Example manifest

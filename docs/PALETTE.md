@@ -12,7 +12,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 - **Frameless Overlay Window:** Keep the renderer warm. Use the active desktop and full-screen spaces where the OS permits. Document platform fallbacks during platform qualification. Opening, dismissal and focus rules are defined under [focus and recovery](#focus-recovery-and-accessibility).
 - **Headless Verification Mode:** Drive scripted input against the embedded core with real or test adapters, inspect the Rune element tree, and compare PNGs under fixed rendering conditions. Test OS shortcuts, accessibility and focus separately on real desktops.
-- **Rendering and input:** On wake read the latest [whole snapshot](PLUGINS.md#view-model) for the current request. Render `Loading`, `Partial`, `Complete` or `Failed` alongside `Rows`, `Answer` or an inert `Message`. Give recovery controls their own focus and handles. Drain action settlements separately, including after dismissal. Only `dwight-ui` depends on Rune.
+- **Rendering and input:** On wake read the latest [whole snapshot](PLUGINS.md#view-model) for the current request. Render `Loading`, `Partial`, `Complete` or `Failed` alongside `Rows`, `Answer` or an inert `Message`. Virtualize result lists by default—shaping and rendering only visible rows plus a small overscan—paired with a Root Search catalog display cap (e.g., top 50 rows). Give recovery controls their own focus and handles. Drain action settlements separately, including after dismissal. Only `dwight-ui` depends on Rune.
 
 ## Opening the palette
 
@@ -20,7 +20,7 @@ The `dwight-ui` client uses [Rune](https://github.com/anomalyco/rune) for GPU re
 
 The global shortcut is configurable and can be disabled. Windows and Linux retain `Ctrl+Shift+K` as the suggested binding. On Wayland display the binding granted by the portal. Reject conflicting bindings in overlapping contexts and show the active shortcut in live hints. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere.
 
-`open_session` constructs a Rust `Session` synchronously over ready memory. The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input. Keep focus, caret and IME composition local while data loads asynchronously. [Early Enter](#fast-typing-and-activation) requires a fresh press.
+`open_session` constructs a Rust `Session` synchronously over ready memory. The [first frame](ARCHITECTURE.md#opening-the-palette) accepts input. Local catalog matching (≤ 2,000 rows) and pure bounded arithmetic run synchronously inline by default; keep focus, caret and IME composition local while async routes (initial discovery, File Search, I/O views, native plugins and oversized catalogs) load off the input thread. [Early Enter](#fast-typing-and-activation) on async routes or unseen frames requires a fresh press.
 
 ## Keyboard shortcuts
 
@@ -69,12 +69,12 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 
 ### Fast typing and activation
 
-**Press `Enter` on a displayed, current selection.** The UI must have adopted the selection and shown it in a frame. A queued snapshot alone cannot change what the key activates. An early press does nothing. Press again when the result appears. Review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
+**Press `Enter` on a displayed, current selection.** The UI must have adopted the selection and shown it in a frame. Local catalog matching (≤ 2,000 rows) and pure bounded arithmetic run synchronously inline by default, eliminating local worker races on `term + Enter` once the frame is presented. A queued snapshot alone still cannot change what the key activates: on async routes (File Search, I/O views, native plugins, oversized catalogs) or any unseen frame, an early press does nothing—press again when the result appears. Review [rapid typing measurements](PERFORMANCE.md#benchmark-protocol) before considering any change.
 
 ![Type term and press Enter before results arrive: nothing launches. When Terminal is highlighted, press Enter again to request launch.](images/pending-enter.svg)
 
-1. **Edit.** Clear the selection and disable stale rows immediately. [Route each committed edit once](SEARCH.md#routing-a-query). Delay dimming and “Updating…” by ~50–100 ms to avoid flicker. Show filename listing progress by 50 ms.
-2. **Display.** Initially highlight the first current result or answer. Completed catalog order stays fixed. Initial indexing and [file discovery](plugins/FILE-SEARCH.md#macos-picker) may update rows automatically. Call `hold(sequence)` on the first user selection, scroll, page request, Actions or Quick Preview. Keep the displayed order and selection on cosmetic updates and page append. Withdrawal or replacement of a selected binding clears it, even if identical values return. Never substitute a neighbor.
+1. **Edit.** Clear the selection and disable stale rows immediately. [Route each committed edit once](SEARCH.md#routing-a-query). On async routes (File Search, I/O views, native plugins, oversized catalogs), delay dimming and “Updating…” by ~50–100 ms to avoid flicker and show filename listing progress by 50 ms; inline local catalog and bounded arithmetic routes publish immediately without entering a dimmed wait state.
+2. **Display.** Initially highlight the first current result or answer. Completed catalog order stays fixed. Initial indexing and [file discovery](plugins/FILE-SEARCH.md#macos-picker) may update rows automatically. Call `hold(sequence)` on the first user selection, scroll, page request, Actions or Quick Preview. Keep the displayed order and selection on cosmetic updates and page append. Withdrawal or replacement of a selected binding clears it, even if identical values return; opaque per-offer `SelectionHandle`s make withdrawn selections inert automatically without extra value-revival tracking. Never substitute a neighbor.
 3. **Activate.** On keydown pass only the displayed action's `SelectionHandle` to `activate`. If the selection has changed since that frame, require a fresh press. Never switch to a newer unseen row. The core privately binds [declared effects](PROTOCOL.md#action-validation-and-errors). Ignore repeats and suppress further mutations until settlement. Keep cancellation available.
 4. **Settle.** Under the core’s [commit rules](CORE-DATA-MODEL.md#commit-exactly-once), edits, dismissal, binding replacement and revocation cancel uncommitted actions. If the originating request is still current, dismiss after clipboard acknowledgement for Calculator’s Copy or OS launch submission for App Launcher. Never replay an uncertain action.
 
@@ -92,7 +92,7 @@ Discard a pending `g` after 500 ms, on focus or view changes, or before handling
 
 Choose [compact](#compact) for quick answers, [list](#list) for structured rows, [preview](#preview) for detail alongside results, [Miller](#miller) for folders or [grid](#grid) for visual pickers.
 
-All layouts share a top input and breadcrumb header and a bottom action and status footer. Keep the search bar anchored. Apply result-driven height changes immediately; reserve window animation for explicit layout switches.
+All layouts share a top input and breadcrumb header and a bottom action and status footer. Keep the search bar anchored. Apply result-driven height changes immediately: render `compact` inside a fixed max-bounds transparent overlay surface and update only the drawn SDF panel height on result changes, resizing the native window/swapchain only on explicit layout switches or display changes. Reserve window animation for explicit layout switches.
 
 ### Responsive sizing
 
@@ -135,7 +135,7 @@ The answer is the highlighted item, so `Enter` copies it. Searching `te` instead
 └────────────────────────────────────────────────────────────────┘
 ```
 
-- **Dimensions:** ~680px wide × up to 440px tall (shrinks to fit results).
+- **Dimensions:** ~680px wide × up to 440px tall (the drawn SDF panel shrinks immediately to fit results inside a fixed max-bounds transparent overlay surface, avoiding per-keystroke window/swapchain resizes).
 - **Best For:** Root Search, App Launcher, inline Calculator hero answers, quick System Commands.
 
 ### List
@@ -187,7 +187,7 @@ This two-pane layout takes inspiration from Telescope. Search results appear on 
 ```
 
 - **Dimensions:** ~1040px × 620px ([responsive](#responsive-sizing)), configurable split ratio (default `40% / 60%`).
-- **Native Preview Renderers (in `dwight-ui`):** Syntax-highlighted code (Tree-sitter / Syntect), rendered Markdown, GPU-textured images, PDF page previews, structured metadata cards, directory summaries, and archive manifests.
+- **Native Preview Renderers (in `dwight-ui`):** Syntax-highlighted code (Tree-sitter / Syntect) using viewport-first highlighting and text shaping—highlighting and shaping the visible ~80–120 lines immediately to stay within the 75 ms P95 preview budget (including 25 ms dwell) and lazily highlighting the remainder of the 64 KiB excerpt on scroll or off-thread—plus rendered Markdown, GPU-textured images, PDF page previews, structured metadata cards, directory summaries, and archive manifests.
 - **Best For:** File Search (names and contents), Calendar event detail, Git/Doc plugins.
 
 ### Miller

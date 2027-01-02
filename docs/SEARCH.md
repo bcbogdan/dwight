@@ -53,15 +53,19 @@ Finish catalog matching on the captured snapshot. Check live registration, polic
 
 ### Ranking and fallback actions
 
-Rank explicit alias matches first. Within each class order by matcher score plus [frecency](#learning-from-selections) descending, then canonical stable key ascending. Preserve a command’s row order without re-filtering, or show its answer or non-actionable message directly.
+Rank explicit alias matches first. Within each class order by matcher score plus [frecency](#learning-from-selections) descending, then normalized display title (and subtitle for duplicates) ascending, then canonical key (`CommandId` / `ItemKey`) ascending as the final deterministic tie-breaker (avoiding pseudo-random `mac-<sha256>` ordering). Preserve a command’s row order without re-filtering, or show its answer or non-actionable message directly.
 
 When the catalog has no strong match, the core may offer a local **Search Files for “abc”** row. Only explicit activation supplies `abc` to File Search.
 
 ### Matching a large catalog
 
-Use the [scheduling benchmarks](PERFORMANCE.md#scheduling-decisions) to choose where to run `nucleo-matcher`.
+Run local catalog matching synchronously inline by default on `query` within an inline threshold (e.g., ≤ 2,000 rows), offloading to a bounded worker only above that threshold or if real-Mac [scheduling benchmarks](PERFORMANCE.md#scheduling-decisions) under stress breach budget. Follow these `nucleo-matcher` hot-path rules:
 
-For larger catalogs, score candidates once, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
+- Pre-encode `Utf32String` haystacks when building immutable catalog snapshots.
+- Reuse a single `Matcher` instance across queries to avoid per-query DP scratch buffer reallocation.
+- Score candidates with `fuzzy_match`, cap displayed Root Search catalog rows (e.g., top 50), and compute `fuzzy_indices` only for those top-K displayed rows.
+
+Above the inline threshold, score candidates once on a bounded worker, keep the best page and check cancellation between batches. Add a pre-filter only if measured costs justify it. Reject only impossible matches under identical normalization. Verify order against exhaustive matching, including accents, mixed case and non-Latin text.
 
 ### Learning from selections
 
@@ -75,7 +79,7 @@ The local CLI receives personalized results for permitted entries but never trai
 
 ### Explaining a ranking
 
-The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same scoring pass as local catalog search. Show each row's stable ID, matched field, match class, lexical score, frecency bonus, final score and tie-break key. Include the catalog generation. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
+The planned [`dwight explain ter --json`](CLI.md#explain-a-search-result) command uses the same scoring pass as local catalog search. Show each row's stable ID, matched field, match class, lexical score, frecency bonus, final score and tie-break keys. Include the catalog generation. For a fixed snapshot, clock and history, the explanation must reproduce the displayed catalog order.
 
 Calculate these details from the actual catalog scoring pass. Do not call plugins, reveal filtered candidates, expose stored history or record an explanation in logs.
 
@@ -100,7 +104,7 @@ Search by name, browse a directory or opt into content search.
 
 - **Layouts:** `compact` for `fs ` in Root Search. Dedicated search supports `preview` (default), `list` and `compact`. Directory browsing supports [`miller`](PALETTE.md#miller) and `list`.
 - **Capabilities:** `fs:index`, `fs:read`, `fs:write`, `fs:trash`, `os:open`, `clipboard:write`.
-- **Engine:** The plugin uses [platform-specific search tools](plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once for the active picker. Nucleo matches names on each edit. Only explicit content search starts ripgrep. The core receives bounded, verified results. Keep direct browsing available if a tool fails.
+- **Engine:** The plugin uses [platform-specific search tools](plugins/FILE-SEARCH.md#system-search-providers). On macOS, `fd` lists files and folders once into a warm `fd` + Nucleo picker that matches names on each edit and may remain warm across dismissals for a short idle TTL (e.g., 5 minutes; disposed immediately on revocation, root/exclusion change, Rescan or quit). Only explicit content search starts ripgrep. Verify only the top-K displayed candidates (no per-entry `stat`/`realpath` on the raw `fd` stream) so the core receives bounded, verified results. Keep direct browsing available if a tool fails.
 - **Modes & Filters:** Search names by default, contents explicitly. A path starting with `~/` or `/` in the dedicated name view enters directory browsing. Show supported [filters](../design/dwight-ui-design.md#44-badges-and-filters) (`All`, `Folders`, `Code`, `Documents`, `Images`).
 - **Root Search Integration:** Register [three file commands](plugins/FILE-SEARCH.md#command-registration). `fs ` needs two graphemes. Show up to 20 names with parent folders or listing progress within 50 ms. Update automatically until user interaction freezes order. With results focused, `Space` opens Quick Preview; `→` on a folder enters browsing with `fs:read`.
 - **Actions:** Open (`Enter`, or descend into folder in `miller`), Reveal in file manager (`Shift+Enter`), Open With…, Open in Terminal/Editor, Copy Path, Copy File, Quick Rename, Move to Trash, Cycle supported layouts (`Mod+L`). If selection in the file manager is unsupported, offer “Open containing folder” by name.
@@ -129,7 +133,7 @@ Type `12 +` for guidance, then `3` and press `Enter` to copy `15`. Deleting the 
 - **Default Layout:** Inline Root Hero Card in `compact`; dedicated history/breakdown view in `list` or `preview`.
 - **Supported Layouts:** `compact`, `list`, `preview`
 - **Capabilities:** `clipboard:read`, `clipboard:write`, `os:paste`, `network:rates` (optional background rate refresh).
-- **Parser & Evaluator (Pure Rust):**
+- **Parser & Evaluator (Pure Rust, synchronous inline by default):**
   - **Arithmetic & Scientific:** Precedence, parentheses, exponents, roots, trig, logs, constants, bitwise & radix conversions (`0xff to dec`, `42 in bin`).
   - **Percentages:** `32% of 540`, `120 + 18%`, `85 is what % of 200`.
   - **Units:** Length, mass, temperature, volume, area, speed, data sizes (`10ft in m`, `72F to C`, `250MB in GiB`).

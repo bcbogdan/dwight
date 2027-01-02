@@ -10,7 +10,7 @@ The [current objective](ROADMAP.md#current-objective) uses App Launcher publicat
 
 ## Data boundaries
 
-`dwight-ui` assembles the [resident app](ARCHITECTURE.md#shared-code-and-native-adapters), injecting plugins and adapters. `dwight-core` depends on `dwight-sdk` for shared types, with no dependency on Rune, `dwight-os` or a particular plugin. Pure `dwight calc` calls the shared evaluator directly.
+`dwight-ui` assembles the [resident app](ARCHITECTURE.md#shared-code-and-native-adapters), linking first-party built-in modules (`app-launcher`, `file-search`, etc.) and injecting typed `dwight-os` adapters. Built-in modules consume typed `dwight-os` adapters directly while sharing `dwight-sdk` view, row and action types; `dwight-core` depends on `dwight-sdk` for shared types, with no dependency on Rune, `dwight-os` or a particular plugin. Capability and policy enforcement concentrates at real trust boundaries (OS/TCC permissions, user-configured roots and exclusions, external CLI/MCP over `control.sock`, destructive confirmations and future unsandboxed third-party native plugins) rather than capability-checking trusted first-party Rust code against itself. Pure `dwight calc` calls the shared evaluator directly.
 
 | Boundary | What crosses it |
 |---|---|
@@ -79,10 +79,10 @@ Grants can change independently. Recheck live policy even for cached results.
 | Local search catalog | Discoverable command fields, source snapshots, matching data and a separate running-status map | Resident app, including while hidden |
 | Linked App Launcher | Installations, watchers, observed running status and rescans | While enabled and authorized |
 | File Search picker | One listing and its match state | One view entry, until pop, dismissal, leaving the route, a scope change or revocation |
-| Core `Session` | Live view entries, current request, latest snapshot, private bindings and one action slot | `open_session` until close or drop |
+| Core `Session` | Live view entries (validated view stack), current request, latest snapshot, private bindings and one action slot | `open_session` until close or drop |
 | Core operation tracker | Accepted operations, late completions and undelivered outcomes | Until settled and any completion observed, or quit |
 | History owner | Frecency, epoch and pending writes | Resident app |
-| `dwight-ui` | Navigation, layout, draft, IME, caret, highlight, scroll and focus | [Defined by the palette](PALETTE.md) |
+| `dwight-ui` | Per-view presentation and input state (layout, draft, IME, caret, highlight, scroll and focus) | [Defined by the palette](PALETTE.md) |
 
 Owners publish immutable snapshots (`Arc`). Old snapshots live until their last reader exits; retaining one confers no right to publish or execute. Hold no lock across an `await`, plugin call, scan, filesystem check, OS call or SQLite write.
 
@@ -104,11 +104,11 @@ Disable retires the registration. Stop producers, cancel reads, withdraw discove
 App Launcher publishes into the local catalog independently of typing. The core holds only rows needed for matching, display and binding.
 
 1. **Register.** Give the linked producer a private `PublishCatalog` handle scoped to its source and command. The host sets visibility, grants, item and byte limits.
-2. **Prepare.** [Watch before scanning](plugins/APP-LAUNCHER.md#catalog-publication). Mark a small catalog dirty on changes during a scan and rescan before publishing. Serialize the final dirty check with publication. Consider incremental reconciliation if churn delays publication or makes scans expensive. Keep one build and the latest pending replacement per source. [Validate the full batch](#when-a-row-changes-meaning) and build matching data on a bounded worker.
+2. **Prepare.** [Watch before scanning](plugins/APP-LAUNCHER.md#catalog-publication). Debounce and coalesce watcher events before starting a rescan. Mark a small catalog dirty on changes during a scan and rescan before publishing. Serialize the final dirty check with publication. Consider incremental reconciliation if churn delays publication or makes scans expensive. Keep one build and the latest pending replacement per source. [Validate the full batch](#when-a-row-changes-meaning) and build matching data (including pre-encoded `Utf32String` haystacks) on a bounded worker.
 3. **Publish.** Recheck registration, read grants and latest submission. Atomically swap changed content and matching data, invalidating affected bindings before exposure. On failure retain the last permitted snapshot. Distinguish initial indexing, a successful empty batch and a failed first load.
 4. **Withdraw.** On disable or lost read access retire the source and remove its rows and badges immediately. Loss of launch permission alone leaves authorized search available.
 
-**Running status** lives in a separate map from `ItemKey` and version to badge. Join it when publishing a view snapshot. A change never rebuilds the catalog or matching data, restarts a search or retires a binding. Drop status for an unknown item or version.
+**Running status** lives in a separate map from `ItemKey` and version to badge. Join it when publishing a view snapshot. `PublishStatus` updates the map in memory and skips UI snapshot updates while the palette is hidden (zero idle wakeups). A change never rebuilds the catalog or matching data, restarts a search or retires a binding. Drop status for an unknown item or version.
 
 ## Sessions and snapshots
 
@@ -124,7 +124,7 @@ App Launcher publishes into the local catalog independently of typing. The core 
 | `activate(selection)` | [Accept one action](#dispatch) by its `SelectionHandle`. |
 | `pop(destination)` | Release a view entry with its reads and picker. |
 
-These calls never wait for I/O, a worker or an adapter. Catalog matching may run inline only if [measurements](PERFORMANCE.md#scheduling-decisions) support it. Opening a command or folder creates a validated view entry; navigate to it immediately and load its data asynchronously. Returning to an entry repeats its last `ViewRequest` with a fresh stamp and handles. Its picker, if any, is still available.
+These calls never wait for I/O, a worker or an adapter. Local catalog matching (within an inline threshold, e.g. ≤ 2,000 rows) and pure bounded arithmetic run synchronous inline by default on `query`, offloading to a bounded worker only above that threshold or if real-Mac [stress profiling](PERFORMANCE.md#scheduling-decisions) breaches budget. Opening a command or folder creates a validated view entry; navigate to it immediately and load its data asynchronously. Returning to an entry repeats its last `ViewRequest` with a fresh stamp and handles. Its picker, if any, is still available.
 
 ### Snapshot contents
 
@@ -156,10 +156,10 @@ Give each attempt a fresh `RequestStamp`, cancellation token and monotonic deadl
 
 In [Root Search](SEARCH.md#routing-a-query), empty input clears results. Route each nonempty committed edit once:
 
-- **Catalog:** filter sources, items and searchable fields by caller scope before matching. Rank locally with permitted snapshots, history and a fixed clock. No plugin receives text.
+- **Catalog:** filter sources, items and searchable fields by caller scope before matching. Reuse a single `Matcher` instance over `Utf32String` haystacks pre-encoded when building catalog snapshots, score candidates with `fuzzy_match`, cap displayed Root Search catalog rows (e.g., top 50), and compute `fuzzy_indices` only for those top-K displayed rows. Rank locally with permitted snapshots, history and a fixed clock; run synchronously inline within the threshold (e.g., ≤ 2,000 rows) and offload to a bounded worker only above it or if real-Mac stress profiling breaches budget. No plugin receives text.
 - **Command:** check registration, prefix approval, scope, availability and minimum length before dispatch. Send the routed argument and bounded data requirements to that command alone. Preserve its order or display its answer directly. A blocked or incomplete route stays exclusive.
 
-Serialize publication with invalidation, checking the stamp, route, registration, policy, deadline and any history epoch used in scoring. Discard obsolete successes and errors. `Enter` without a current actionable result requires a [fresh press](PALETTE.md#fast-typing-and-activation).
+Serialize publication with invalidation, checking the stamp, route, registration, policy, deadline and any history epoch used in scoring. Discard obsolete successes and errors. Synchronous inline matching eliminates the artificial local worker race on `term` + `Enter`; for async routes (File Search, I/O views, native plugins, oversized catalogs) and unseen frames, `Enter` without a displayed actionable result requires a [fresh press](PALETTE.md#fast-typing-and-activation).
 
 **Progressive results.** A linked command may publish several snapshots under one stamp with rising sequences. The route still runs once. For filename search:
 
@@ -186,7 +186,7 @@ Apply [SDK validation](PLUGINS.md#view-model) to the whole contribution. Check e
 
 Keep a binding only while the same registration continuously offers the same item, action, shortcut assignment, input contract and exact payload, including any target version. A badge, position change, appended page or unrelated catalog update preserves it. If no payload identifies the work, compare all noncosmetic content.
 
-Withdrawal ends the binding and cancels uncommitted use. Even identical values returning between redraws cannot revive it. In Root Search, clear an invalidated pin and wait for a fresh search to offer a replacement. Never transfer selection to a neighbor.
+Withdrawal ends the binding and cancels uncommitted use. Because opaque per-offer `SelectionHandle`s are never reused across withdrawals, withdrawal invalidates old handles naturally without extra value-revival tracking—even if identical values return between redraws. In Root Search, clear an invalidated pin and wait for a fresh search to offer a replacement. Never transfer selection to a neighbor.
 
 ## Actions
 
@@ -232,6 +232,8 @@ stateDiagram-v2
 - **Invalidation wins:** an edit, navigation, dismissal, request or binding replacement, disable, revocation, cancellation or caller disconnect closes affected open operations before the change is visible. It never waits for a target check. A queued adapter cannot start them.
 - **Commit wins:** later invalidation cannot undo the operation. Track its outcome.
 
+**Lean vs. full commit path.** Keep simple non-destructive effects (`Copy`, `LaunchApp`, `Open`) on a lean commit path: verify the live `SelectionHandle`, perform the off-lock target check and run the brief zero-I/O `Open -> Committed` transition immediately before calling the OS. Reserve full two-phase reviewed plans, confirmation prompts and per-entry `CommitPermit` machinery for genuinely destructive or multi-step mutations (File Manager batches, Trash, Rename, Force Quit, Power).
+
 **What this cannot prevent.** Another process can replace a target after the check. Use parent-relative operations on verified handles for file changes where possible, and withhold an operation if its safety depends on a guarantee the OS lacks. Launch, Open, Reveal and Trash may accept only a path or URL. Keep that gap short, compare the reported result with the binding where available and never claim the gap is closed.
 
 Never replay a mutation. Reauthorize subsequent work separately.
@@ -266,40 +268,43 @@ The answer to `= 32% of 540` binds `Copy("172.8")`. Press `Enter`, then type `0`
 
 ## Ranking history
 
-Store [frecency](SEARCH.md#learning-from-selections) as one decaying number per item, with no list of past launches.
+Store [frecency](SEARCH.md#learning-from-selections) as one decaying number per entry, with no list of past launches.
 
 ```text
 weight(now) = weight × 0.5 ^ (max(0, now − updated_at) / 14 days)
 on success:   weight = weight(now) + 1, updated_at = now
-bonus       = floor(32 × weight(now) / (weight(now) + 3))
+bonus       = floor(64 × weight(now) / (weight(now) + 3))
 sort by       explicit alias match first;
               then matcher score + bonus, descending;
-              then ItemKey, ascending
+              then normalized display title (and subtitle for duplicates), ascending;
+              then canonical key (CommandId / ItemKey), ascending
 ```
 
-An explicit alias match means the whole query equals a declared alias after the matcher's normalization. History never outranks it. The 14-day half-life and both bonus constants are *proposed*. An unseen item gets zero, one launch just now adds 8, and the bonus is capped at 31. Add it in a widened integer type. Keep the alias class, score and tie-break key for [`dwight explain`](SEARCH.md#explaining-a-ranking).
+An explicit alias match means the whole query equals a declared alias after the matcher's normalization. History never outranks it. The 14-day half-life and both bonus constants are *proposed* and calibrated empirically against `nucleo-matcher`'s raw score scale (`16+` per matched character plus consecutive and boundary bonuses). An unseen entry gets `0`, one launch just now adds `16`, and the bonus is capped at `63`. Add it in a widened integer type. Sorting ties by normalized display title (and subtitle for duplicates) before the canonical key avoids pseudo-random `mac-<sha256>` ordering while keeping the final tie-break deterministic. Keep the alias class, score and tie-break keys for [`dwight explain`](SEARCH.md#explaining-a-ranking).
 
 ### Schema
 
 ```sql
 -- history.sqlite3
 CREATE TABLE ranking_item (
+  entry_kind    TEXT    NOT NULL CHECK (entry_kind IN ('command', 'item')),
   command_id    TEXT    NOT NULL,
   item_id       TEXT    NOT NULL,
   weight        REAL    NOT NULL CHECK (weight > 0.0),
   updated_at_ms INTEGER NOT NULL,            -- Unix time
-  PRIMARY KEY (command_id, item_id)
+  CHECK ((entry_kind = 'command' AND item_id = '') OR (entry_kind = 'item' AND item_id != '')),
+  PRIMARY KEY (entry_kind, command_id, item_id)
 ) STRICT, WITHOUT ROWID;
 ```
 
-The primary key is the `ItemKey`. Store no app name, path, query or launch log. Bundle SQLite so `STRICT` is always available. Use WAL with `synchronous = NORMAL` and `secure_delete = ON`. Create the file with user-only permissions.
+`entry_kind` keeps static `CommandId` entries structurally distinct from published `ItemKey` entries in SQLite. Store no app name, path, query or launch log. Bundle SQLite so `STRICT` is always available. Use WAL with `synchronous = NORMAL` and `secure_delete = ON`, accessed exclusively through a **single dedicated SQLite connection/worker** (no lingering open readers) so `PRAGMA wal_checkpoint(TRUNCATE)` succeeds without `busy = 1` contention. Create the file with user-only permissions.
 
 ### Learn, save and clear
 
-1. **Capture a ticket** with the `ItemKey` and current `HistoryEpoch` when a launch is accepted. Only explicit desktop selections while history is enabled can create one.
+1. **Capture a ticket** with the entry key (`ItemKey` or eligible `CommandId`) and current `HistoryEpoch` when a launch is accepted. Only explicit desktop selections while history is enabled can create one.
 2. **On `Opened`,** consume the ticket once. [`Opened`](plugins/APP-LAUNCHER.md#launch-handoff) covers a new launch and a verified existing instance. Discard the ticket if history is off or the epoch has changed. Otherwise update memory and publish a new history snapshot for the next search.
-3. **Save asynchronously.** Keep one pending batch: a `clear` flag plus the latest complete row per key. Write it in one transaction, deletion first. On failure merge it under any newer batch; a newer `clear` discards the older rows. A crash may lose the last few updates.
-4. **Clear** by advancing the epoch immediately, which makes every older ticket, pending load and snapshot invalid. Rerank active searches without history. Replace pending rows with `clear`. Serialize deletion behind any in-flight write. Report success only after the deletion commits and `wal_checkpoint(TRUNCATE)` returns a zero busy flag. On failure keep ranking unpersonalized, keep the flag pending and offer Retry.
+3. **Save asynchronously.** Keep one pending batch: a `clear` flag plus the latest complete row per key. Write it in one transaction on the dedicated SQLite worker, deletion first. On failure merge it under any newer batch; a newer `clear` discards the older rows. A crash may lose the last few updates.
+4. **Clear** by advancing the epoch immediately, which makes every older ticket, pending load and snapshot invalid. Rerank active searches without history. Replace pending rows with `clear`. Serialize deletion behind any in-flight write on the dedicated SQLite worker. Report success only after the deletion commits and `PRAGMA wal_checkpoint(TRUNCATE)` returns a zero busy flag. On failure keep ranking unpersonalized, keep the flag pending and offer Retry.
 
 On startup, load off the input path and rank without history until ready. Serialize learning with the load so a late load cannot overwrite a new success. Drop rows whose decayed weight is below 0.05 (*proposed*; one launch lasts about 60 days). If the file is corrupt or the schema is unrecognized, leave it untouched, run without history and report it. Allow Clear to recreate it.
 

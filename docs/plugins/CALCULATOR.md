@@ -10,7 +10,7 @@ You’re adding 18% to a budget of 120. Type `120` and Dwight searches the catal
 
 Calculation is a local read. Copy and Paste require separate choices.
 
-- **`plugins/calculator`** registers `@builtin/calculator:calculate`. Its read-only [`query`](../PLUGINS.md#commands-views-and-host-operations) returns one `Answer` or `Message`. The CLI calls the same pure Rust arithmetic evaluator directly. The plugin owns later rate caches and private calculator history.
+- **`plugins/calculator`** registers `@builtin/calculator:calculate`. Its read-only [`query`](../PLUGINS.md#commands-views-and-host-operations) returns one `Answer` or `Message`. The shared pure bounded Rust arithmetic evaluator runs synchronously inline by default in Root Search (and is called directly by the CLI); later rate-cache lookups, history reads and non-pure handlers remain asynchronous on bounded workers. The plugin owns later rate caches and private calculator history.
 - **`dwight-core`** routes the request, checks policy, publishes the result with private action bindings and dispatches approved effects.
 - **`dwight-ui`** owns input, layout, focus and the previous window. Its adapter performs approved clipboard and paste work.
 
@@ -71,14 +71,14 @@ These examples show Calculator input. In Root Search, use `= ` when an expressio
 
 ## Copy or paste the displayed answer
 
-`activate` identifies the displayed answer and action. The host resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) without recalculating or consulting rates or the clock. [Early Enter](../PALETTE.md#fast-typing-and-activation) requires a fresh press on the answer.
+`activate` identifies the displayed answer and action. The host resolves the [private immutable binding](../PROTOCOL.md#action-validation-and-errors) without recalculating or consulting rates or the clock. [Early Enter](../PALETTE.md#fast-typing-and-activation) requires a fresh press on the answer for async routes and unseen frames.
 
 1. **Copy Result (`Enter`).** `@builtin/calculator:calculate:copy` binds `Copy("141.6")` in the budget example. Require `clipboard:write`. On clipboard acknowledgement dismiss only the current palette and restore prior focus unless the user switched apps. Denial or failure keeps the answer visible.
 2. **Copy Full Expression or Copy Raw Value (later).** Open `Mod+.` and choose the expression with its answer or the canonical numeric text. Bind each representation separately to `Copy(text)`. Define nonnumeric formats before enabling them.
 3. **Paste into Active App (`Shift+Enter`).** Await `Paste { text }` with `os:paste`. The originating UI restores and verifies the window captured when the palette opened before sending input. If temporary clipboard use is necessary, require `clipboard:read` and `clipboard:write`, preserve supported formats and restore only if the clipboard is unchanged since Dwight wrote it.
 4. **If Paste is unavailable or fails,** offer explicit Copy when permitted. A Wayland compositor may prevent target verification even when copying works. Never paste into a substitute window, copy automatically or report success before acknowledgement. A missing required desktop returns `ui_unavailable`; denied consent returns `permission_denied`. [Desktop operation availability](../ARCHITECTURE.md#operation-availability)
 
-Copy and Paste follow the [core commit rules](../CORE-DATA-MODEL.md#commit-exactly-once). A withdrawn answer stays invalid even if the same value returns. See [typing while copying](../CORE-DATA-MODEL.md#example-type-while-copying).
+Copy and Paste follow the [core commit rules](../CORE-DATA-MODEL.md#commit-at-most-once). Because each offered action carries a unique opaque `SelectionHandle`, withdrawing an answer invalidates its old handle cleanly even if the same value returns, without extra value-revival tracking. See [typing while copying](../CORE-DATA-MODEL.md#example-type-while-copying).
 
 ## Review a calculation
 
@@ -96,7 +96,7 @@ Copy and Paste follow the [core commit rules](../CORE-DATA-MODEL.md#commit-exact
 
 ## Performance
 
-Use the [arithmetic benchmark](../PERFORMANCE.md#scheduling-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets). The proposed evaluation budget is separate from the host deadline.
+Pure bounded arithmetic runs synchronously inline by default and uses the real-Mac 60/120 Hz [scheduling benchmark](../PERFORMANCE.md#scheduling-decisions) and [shared targets](../PERFORMANCE.md#latency-and-resource-targets) to verify zero input-delay or missed-frame regressions under stress. The proposed evaluation budget is separate from the host deadline.
 
 | Workload | Measurement | Proposed P95 |
 |---|---|---|

@@ -18,18 +18,18 @@ The [architecture](../ARCHITECTURE.md#opening-the-palette), [local session](../P
 | Turning a key into an intent for the exact item on screen | Deciding whether that intent may run, then running it |
 | Local desktop adapters, added only by host and Linux tasks | Catalogs, file access, plugin calls, OS policy |
 
-**The port** is a plain Rust interface in `dwight-ui` ([UI-002](#ui-002)). The UI sends intents and receives updates. Two adapters in `dwight-ui` implement it: a fixture host and, later, a bridge to the embedded core. Only the bridge imports `dwight-core`. The core never imports the app. Only `dwight-ui` links Rune.
+**The port** is a thin `SessionPort` trait in `dwight-ui` ([UI-002](#ui-002)) over the shared Rune-free `dwight-sdk` display/snapshot types (`ViewRequest`, `Snapshot`, `SelectionHandle`, settlements). `dwight-ui` consumes those immutable `dwight-sdk` types directly rather than maintaining a duplicate parallel UI display struct layer or per-keystroke cloning translation bridge. Two adapters in `dwight-ui` implement `SessionPort`: a fixture host ([UI-002](#ui-002)) and, later, a zero-translation pass-through to `dwight-core::Session` ([UI-151](#ui-151)). Only that pass-through adapter imports `dwight-core`. `dwight-sdk` and the core never import Rune or the app. Only `dwight-ui` links Rune.
 
 ```mermaid
 flowchart LR
     K[Keys, pointer, IME] --> UI[dwight-ui views]
-    UI -->|intent| P{{Rune-free port}}
-    P -->|update| UI
+    UI -->|ViewRequest / SelectionHandle| P{{SessionPort over dwight-sdk}}
+    P -->|Arc Snapshot / settlement| UI
     P --- F[Fixture host: now]
-    P --- C[Embedded core: host tasks]
+    P --- C[dwight-core::Session pass-through: host tasks]
 ```
 
-Fixtures return canned replies for exact input. `term` returns a stored Terminal row; nothing is matched, ranked or evaluated. Keep the fixture build independent of the core and plugin crates. Normalize the chosen host's updates to immutable display data in the bridge. Views should never need to know about a transport, private bindings or patch formats.
+Fixtures return canned `dwight-sdk` snapshots for exact input. `term` returns a stored Terminal row; nothing is matched, ranked or evaluated. Keep the fixture build independent of `dwight-core` and plugin crates (depending only on `dwight-sdk`). Views read shared immutable `dwight-sdk` display/snapshot data directly and never need to know about transports, private bindings or patch formats.
 
 ## Decisions and gates
 
@@ -47,17 +47,17 @@ G1 applies to the whole backlog. After approval, use the defaults below for fixt
 | G8 | What fills an empty Root Search, and which choices follow a miss? | No rows when empty. After a miss, show only fallbacks supplied by the host. | Extra prompts only |
 | G9 | The design asks for `11 / 16` labels and monospace icon initials. The preview draws `12 / 16` headings and line icons. | Follow the design document | None |
 | G10 | How should very long answers fit? The preview adds digit grouping, which conflicts with the [number format](../plugins/CALCULATOR.md#arithmetic). | Wrap the exact text. Never group or shorten it. | None |
-| G11 | How should height track changing results? | Apply the latest height immediately. Measure against animated resizing. | None |
+| G11 | How should height track changing results? | Apply the latest SDF panel height immediately inside a fixed max-bounds transparent overlay surface (no per-keystroke native window/swapchain resize). Measure against animated resizing. | None |
 | G12 | Which syntax highlighter, PDF renderer and image limits? | Plain text and metadata | [UI-403](#ui-403), [UI-406](#ui-406) |
 | G13 | Sliders, forms, widget, chat, calendar and emoji controls have [open contracts](../PLUGINS.md#view-model). | Build with fixture shapes | The matching host task |
 | G14 | Which GIF provider, if any, passes the [admission gate](../plugins/GIF-PICKER.md#search-online-deliberately)? | Local GIFs only | [UI-609](#ui-609) |
 
 ## Parallel work
 
-The **Needs** line on each task lists the required PRs. Numbers are identifiers only. **Fixture** tasks use a scripted host. **Host** tasks exercise the desktop, the core bridge or both. A screen reader, IME or signing identity may still require a real machine.
+The **Needs** line on each task lists the required PRs. Numbers are identifiers only. **Fixture** tasks use a scripted host. **Host** tasks exercise the desktop, the embedded core or both. A screen reader, IME or signing identity may still require a real machine.
 
 - After [CORE-001](engine-tasks.md#core-001), start [UI-001](#ui-001) independently of the SDK. Build input and rows separately after [UI-007](#ui-007).
-- Run the signed upstream launcher in [UI-010](#ui-010) as soon as the Rune revision is pinned. Resolve desktop feasibility before integration. The bridge in [UI-151](#ui-151) can proceed independently with fake adapters.
+- Run the signed upstream launcher in [UI-010](#ui-010) as soon as the Rune revision is pinned. Resolve desktop feasibility before integration. The `dwight-core::Session` pass-through in [UI-151](#ui-151) can proceed independently with fake adapters.
 - Connect [app launch](#ui-155) and [filename search](#ui-453) independently. Use the [signed bundle](#ui-154) for file integration. Add [Reveal](#ui-252), [live settings](#ui-251), [file browsing](#ui-456) and [reviewed mutations](#ui-452) as their own prerequisites land.
 - Review preview formats independently after [UI-402](#ui-402). Keep plain text and metadata available while optional renderers await qualification.
 
@@ -91,7 +91,7 @@ Scenes are named `group/state`. Use one demo set: Terminal, TextEdit and two cop
 
 ### Checks
 
-- **Every code PR (`STD`):** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. From UI-002 check imports and the dependency graph in CI; build fixtures with the real bridge disabled. From UI-003 compare images and trees for affected scenes.
+- **Every code PR (`STD`):** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. From UI-002 check imports and the dependency graph in CI; build fixtures with the core pass-through adapter disabled. From UI-003 compare images and trees for affected scenes.
 - **Manual accessibility (`A11Y`):** finish the task by keyboard alone. Repeat at 200% text, in High Contrast and with reduced motion. On macOS, listen with VoiceOver; on Linux, Orca.
 - **Explain each result:** give the environment, action, expected result, actual result and any difference. “Tests pass” is not an explanation. A reviewer should be able to repeat it and notice a failure.
 
@@ -173,14 +173,14 @@ Fixture · Needs: [CORE-001](engine-tasks.md#core-001) · Gate G1 · Sources: [w
 ### UI-002: Define the port and fixture host
 Fixture · Needs: [UI-001](#ui-001), [CORE-004](engine-tasks.md#core-004) · Gate G2 · Sources: [data boundary](../CORE-DATA-MODEL.md#data-boundaries), [snapshots](../CORE-DATA-MODEL.md#sessions-and-snapshots), [view model](../PLUGINS.md#view-model)
 
-- **Scope:** Mirror the [session calls](../CORE-DATA-MODEL.md#sessions-and-snapshots), including `hold(sequence)`, `recover(control)`, `pop(destination)` and `activate(SelectionHandle)`. On wake read the latest stamp, sequence, phase, content and recovery controls. Drain settlements separately. Give `port/term` a controlled clock, delays, reordering, failures and an intent log.
-- **Not here:** Matching, arithmetic, permission checks, or unused types.
-- **Outcome:** UI work can proceed with no core, and failures can be replayed exactly.
-- **Done when:** CI rejects any Rune import in the port and any core or plugin import in a view. Check for transitive Rune dependencies in core and plugin crates as they land. A stalled source cannot delay opening. An unknown query returns the fixture's declared miss.
+- **Scope:** Define a thin `SessionPort` trait in `dwight-ui` consuming the shared Rune-free `dwight-sdk` display/snapshot types directly—eliminating any duplicate parallel UI display struct layer or translation bridge—and mirroring the [session calls](../CORE-DATA-MODEL.md#sessions-and-snapshots): `query(ViewRequest)`, `hold(sequence)`, `load_more(cursor)`, `preview(selection)`, `recover(control)`, `pop(destination)` and `activate(SelectionHandle)`. On wake read the latest shared `Snapshot` (`stamp`, `sequence`, `phase`, `content`, `recovery`). Drain settlements separately. Implement `SessionPort` with a fixture host giving `port/term` a controlled clock, delays, reordering, failures and an intent log.
+- **Not here:** Duplicate UI display structs, matching, arithmetic, permission checks, or unused types.
+- **Outcome:** UI work proceeds directly against the shared `dwight-sdk` contract with no `dwight-core` dependency, and failures can be replayed exactly.
+- **Done when:** CI rejects any Rune import in `SessionPort` or `dwight-sdk` and any `dwight-core` or plugin import in views. Check for transitive Rune dependencies in `dwight-sdk`, core and plugin crates as they land. A stalled source cannot delay opening. An unknown query returns the fixture's declared miss.
 - **Review:** Run `port/term` with replies in order, reversed and dropped. Read the intent log.
 - **Screens:** Debug window showing the current fixture and intent log for `term`.
 - **Clip:** Type `term` while the source stalls for 250 ms; show one intent per committed edit and no draft replay.
-- **Perf:** Count allocations and wakes per update as a baseline.
+- **Perf:** Count allocations (expect zero display-struct cloning across `SessionPort`) and wakes per update as a baseline.
 - **Test:** *Functional:* vary reply delays; expect identical input intents. *Automated:* unit tests for ordering and duplicate settlement, plus the import check; expect no display access. *Manual:* read the types against the specs and list each G2 field.
 
 <a name="ui-003"></a>
@@ -325,14 +325,14 @@ Fixture · Needs: [UI-007](#ui-007) · Sources: [shortcuts](../PALETTE.md#keyboa
 ### UI-102: Show compact result rows
 Fixture · Needs: [UI-007](#ui-007) · Gate G2, G9 · Sources: [compact](../PALETTE.md#compact), [sizes](../../design/dwight-ui-design.md#51-layout-sizes), [badges](../../design/dwight-ui-design.md#44-badges-and-filters)
 
-- **Scope:** Draw section headings and 40 px rows with icon tile, title, type label, running dot and aligned dividers. Show a location subtitle value when two apps share a name.
+- **Scope:** Draw section headings and virtualized 40 px rows (shaping and rendering only visible rows plus a small overscan by default, paired with the host's Root Search catalog display cap, e.g., top 50 rows) with icon tile, title, type label, running dot and aligned dividers. Show a location subtitle value when two apps share a name.
 - **Not here:** Selection, icons fetched from disk or ranking.
 - **Outcome:** Matching apps are quick to scan, and duplicates can be told apart.
-- **Done when:** Host order is preserved. Long titles end with an ellipsis and keep their full accessible name. “Running” is available without color.
+- **Done when:** Host order is preserved. Mandatory list virtualization shapes and draws only visible rows plus a small overscan regardless of total row count. Long titles end with an ellipsis and keep their full accessible name. “Running” is available without color.
 - **Review:** Open `root/te`, `root/duplicates` and `root/long-names`.
 - **Screens:** Each scene; rows with and without headings.
 - **Clip:** A running dot changes while row order and text stay fixed.
-- **Perf:** Render time for 10 and 500 supplied rows. Draw only visible rows if 500 costs more.
+- **Perf:** Render time and shaped-row count for 10, 50 and 500 supplied rows; confirm constant `O(viewport)` shaping/draw cost via mandatory virtualization.
 - **Test:** *Functional:* compare labels with fixture data. *Automated:* tree test; expect unique row IDs and unchanged order. *Manual:* `A11Y`; expect duplicate locations to be read.
 
 <a name="ui-103"></a>
@@ -370,14 +370,14 @@ Fixture · Needs: [UI-006](#ui-006), [UI-103](#ui-103) · Sources: [ivory rule](
 ### UI-105: Mark matched characters
 Fixture · Needs: [UI-102](#ui-102) · Gate G2 · Sources: [gold text](../../design/dwight-ui-design.md#22-ink-accents--semantic-status), [rendering boundary](../PALETTE.md#native-desktop-client)
 
-- **Scope:** Style host-supplied match ranges with `gold_text` and extra weight.
+- **Scope:** Style host-supplied match ranges with `gold_text` and extra weight inside the virtualized row viewport (visible rows plus small overscan only).
 - **Not here:** Finding matches in the UI. Show plain text when no range is supplied.
 - **Outcome:** Users can see why a result appeared.
 - **Done when:** Ranges respect grapheme boundaries, truncated text and right-to-left titles. Invalid ranges are ignored and logged without content.
 - **Review:** Open `root/matches` with prefix, separated, emoji and Hebrew ranges, then `root/no-ranges`.
 - **Screens:** Each range type, selected and unselected.
 - **Clip:** Replies for `t`, `te`, `ter` update ranges without moving text.
-- **Perf:** Shaping cost for 500 marked rows against [UI-102](#ui-102).
+- **Perf:** Shaping cost for visible marked rows in 50-row and 500-row virtualized lists against [UI-102](#ui-102); confirm offscreen rows are not shaped.
 - **Test:** *Functional:* compare styled characters with fixture ranges. *Automated:* boundary cases; expect no split grapheme or panic. *Manual:* `A11Y`; expect titles read as whole words.
 
 <a name="ui-107"></a>
@@ -445,7 +445,7 @@ Fixture · Needs: [UI-107](#ui-107) · Sources: [opening](../ARCHITECTURE.md#ope
 ### UI-111: Scroll and point without accidental actions
 Fixture · Needs: [UI-103](#ui-103) · Gate G6 · Sources: [pointer hover](../../design/dwight-ui-design.md#41-highlight-and-focus), [frames](../PERFORMANCE.md#latency-and-resource-targets)
 
-- **Scope:** Add wheel and trackpad scrolling, hover wash and keyboard reveal. Render only visible rows when the list is long. Click highlights and focuses results.
+- **Scope:** Add wheel and trackpad scrolling, hover wash and keyboard reveal over the virtualized row viewport (visible rows plus small overscan). Click highlights and focuses results.
 - **Not here:** Running on click or double-click until G6 is settled.
 - **Outcome:** Long lists scroll smoothly, and hover never looks selected.
 - **Done when:** Scrolling does not change the highlight. Keyboard movement reveals the whole row. A click moves focus out of search. A new query starts at its first result.
@@ -475,15 +475,15 @@ Fixture · Needs: [UI-104](#ui-104), [UI-111](#ui-111) · Sources: [sizing formu
 ### UI-113: Resize compact results without animation
 Fixture · Needs: [UI-008](#ui-008), [UI-112](#ui-112) · Gate G11 · Sources: [motion](../../design/dwight-ui-design.md#8-rendering-motion-and-verification)
 
-- **Scope:** Apply the latest compact content height in the next frame. Keep the search bar anchored. Use a spring variant only for measurement.
+- **Scope:** Render `compact` inside a fixed max-bounds transparent overlay surface and apply the latest drawn SDF panel height in the next frame without resizing the native window or GPU swapchain (resizing the native window/swapchain only on explicit layout switches or display changes). Keep the search bar anchored. Use a spring variant only for measurement.
 - **Not here:** Highlight, typing or error animation, or layout switching.
-- **Outcome:** The window keeps up with typing.
-- **Done when:** The search field stays fixed. Repeated updates never queue old sizes or schedule extra animation frames.
+- **Outcome:** The panel keeps up with typing with zero per-keystroke swapchain reallocations.
+- **Done when:** The search field stays fixed. Repeated result-height updates trigger zero native window or GPU swapchain reallocations, never queue old sizes and schedule no extra animation frames.
 - **Review:** In `motion/height`, switch among one, eight and zero rows every 80 ms, then wait.
 - **Screens:** One, eight and zero rows.
 - **Clip:** Immediate and animated resizing side by side.
-- **Perf:** `FRAME` and swapchain reallocations at 60 and 120 Hz where available.
-- **Test:** *Functional:* type during a resize; expect every character once. *Automated:* trace anchored search and idle frames. *Manual:* compare missed frames at 120 Hz.
+- **Perf:** `FRAME` and swapchain reallocation count (expect zero per-keystroke reallocations in `compact`) at 60 and 120 Hz where available.
+- **Test:** *Functional:* type during a resize; expect every character once. *Automated:* trace anchored search, zero swapchain reallocations across result-height updates and idle frames. *Manual:* compare missed frames at 120 Hz.
 
 <a name="ui-114"></a>
 
@@ -674,14 +674,14 @@ Fixture · Needs: [UI-108](#ui-108), [UI-110](#ui-110) · Sources: [navigation](
 ### UI-302: Add the List layout
 Fixture · Needs: [UI-112](#ui-112), [UI-301](#ui-301) · Sources: [List](../PALETTE.md#list), [dimensions](../../design/dwight-ui-design.md#51-layout-sizes)
 
-- **Scope:** Add two-line rows, ordered accessories and section headings at `760 × 520`.
+- **Scope:** Add virtualized two-line rows (shaping and rendering only visible rows plus a small overscan by default), ordered accessories and section headings at `760 × 520`.
 - **Not here:** Filters, collapse, sliders or calendar reading.
 - **Outcome:** Structured results show useful detail without crowding.
-- **Done when:** Accessories keep supplied order and drop before titles or warnings. Dividers align at every scale.
+- **Done when:** Accessories keep supplied order and drop before titles or warnings. Dividers align at every scale. Mandatory virtualization shapes and draws only visible rows plus overscan.
 - **Review:** Use `list/files` and `list/mixed` at 760, 680, 560 and 420 px.
 - **Screens:** Both scenes at wide and narrow widths.
 - **Clip:** Move between files with identical names in different folders.
-- **Perf:** `FRAME` with 500 two-line rows.
+- **Perf:** `FRAME` and shaped-row count with 500 two-line rows; verify virtualized `O(viewport)` shaping/render cost.
 - **Test:** *Functional:* compare row content with fixtures. *Automated:* rectangle and breakpoint tests; expect aligned titles. *Manual:* `A11Y`; expect title, subtitle and accessories in order.
 
 <a name="ui-304"></a>
@@ -751,14 +751,14 @@ Fixture · Needs: [UI-401](#ui-401) · Sources: [lazy preview](../plugins/FILE-S
 ### UI-403: Render code previews
 Fixture · Needs: [UI-402](#ui-402) · Gate G12 · Sources: [syntax tokens](../../design/dwight-ui-design.md#24-muted-code-syntax-tokens-inside-sunken-well), [renderers](../PALETTE.md#preview)
 
-- **Scope:** Render bounded text with line numbers, syntax colors, content-match lines and supplied match ranges. Keep a plain-text fallback.
+- **Scope:** Render bounded text (up to 64 KiB excerpts) with line numbers, viewport-first syntax highlighting and text shaping (highlighting and shaping the visible ~80–120 lines around the top or match line immediately, and lazily highlighting the remainder of the 64 KiB excerpt on scroll or off-thread), content-match lines and supplied match ranges. Keep a plain-text fallback.
 - **Not here:** Reading or searching files, editing or executing code.
 - **Outcome:** Users can recognize a source file and see the exact matching line.
-- **Done when:** UTF-8 errors and unknown languages remain readable. Highlighting runs off the input path. Match marking survives without color.
+- **Done when:** UTF-8 errors and unknown languages remain readable. First visible frame highlights and shapes only the visible ~80–120 lines to stay within the 75 ms P95 `PREVIEW` budget (including 25 ms dwell); remaining excerpt lines highlight lazily on scroll or off-thread off the input path. Match marking survives without color.
 - **Review:** Open Rust, Markdown-as-source, unknown, invalid UTF-8 and 64 KiB fixtures.
 - **Screens:** Match in first and later lines, plain fallback and long line.
 - **Clip:** Select a content result; its matching line scrolls into view.
-- **Perf:** `PREVIEW` UI share for 64 KiB, highlighter time and added binary size.
+- **Perf:** `PREVIEW` UI share for 64 KiB (separating initial ~80–120-line viewport highlight/shape time from deferred full-excerpt highlight time) and added binary size.
 - **Test:** *Functional:* compare line numbers and match positions. *Automated:* token and boundary snapshots; expect original text unchanged. *Manual:* `A11Y`; expect selectable text and line context.
 
 <a name="ui-404"></a>
@@ -933,10 +933,10 @@ Fixture · Needs: [UI-206](#ui-206) · Gate G4 · Sources: [system providers](..
 ### UI-150: Show the real macOS overlay
 Host · Needs: [UI-008](#ui-008), [UI-010](#ui-010), [UI-110](#ui-110), [UI-112](#ui-112) · Sources: [launch matrix](../ROADMAP.md#macos-launch-matrix), [placement](../PALETTE.md#focus-recovery-and-accessibility), [OS ownership](../ARCHITECTURE.md#os-ownership)
 
-- **Scope:** Use a warm non-activating panel. Register the shortcut and report actual delivery. Supply pointer display, primary fallback and usable area. Handle Spaces, display removal and dismissal.
+- **Scope:** Use a warm non-activating transparent panel sized to `compact`'s clamped max bounds so result-driven height changes update only the drawn SDF panel (resizing the native `NSWindow` and swapchain only on explicit layout switches or display changes, with click-through on transparent exterior regions). Register the shortcut and report actual delivery. Supply pointer display, primary fallback and usable area. Handle Spaces, display removal and dismissal.
 - **Not here:** Inspecting the previous window, Paste or core search.
 - **Outcome:** `⌘Space` opens a focused palette over the current app, then returns typing to it.
-- **Done when:** Position stays fixed until dismissal or display removal. First characters are captured. Escape returns keyboard input without reading the old app's window.
+- **Done when:** Position stays fixed until dismissal or display removal, and result-height updates trigger zero native `NSWindow`/swapchain resizes. First characters are captured. Escape returns keyboard input without reading the old app's window.
 - **Review:** Open over an editor in a normal window and full-screen Space, on each display. Use fixture results.
 - **Screens:** Palette on two displays and over full screen.
 - **Clip:** Editor, shortcut, type, Escape, continue typing in the editor.
@@ -948,10 +948,10 @@ Host · Needs: [UI-008](#ui-008), [UI-010](#ui-010), [UI-110](#ui-110), [UI-112]
 ### UI-151: Connect the embedded core
 Host · Needs: [UI-105](#ui-105), [UI-109](#ui-109), [UI-110](#ui-110), [CORE-009](engine-tasks.md#core-009), [CORE-010](engine-tasks.md#core-010) · Gate G2 · Sources: [session API](../CORE-DATA-MODEL.md#sessions-and-snapshots), [boundary](../CORE-DATA-MODEL.md#data-boundaries)
 
-- **Scope:** Implement the port over the in-process core. Translate snapshots, selections, settlements and close effects. Keep the fixture host for tests.
-- **Not here:** Changing views, adding search logic or using the control socket.
-- **Outcome:** The real core can drive the same UI using a deterministic catalog and recording adapters.
-- **Done when:** Both hosts pass the compact scripts. `term` and `search file` cause zero plugin queries. The core stays Rune-free.
+- **Scope:** Implement `SessionPort` as a zero-translation pass-through over in-process `dwight-core::Session`, forwarding shared `dwight-sdk` `Arc<Snapshot>` values, `ViewRequest`s, `SelectionHandle`s, settlements and close effects directly without per-keystroke display-struct cloning. Keep the fixture host for tests.
+- **Not here:** Parallel display structs, per-keystroke translation bridges, changing views, adding search logic or using the control socket.
+- **Outcome:** The real core can drive the same UI directly over shared `dwight-sdk` types using a deterministic catalog and recording adapters.
+- **Done when:** Both hosts pass the compact scripts with zero display-struct translation overhead across `SessionPort`. `term` and `search file` cause zero plugin queries. `dwight-sdk` and `dwight-core` stay Rune-free.
 - **Review:** Compare `root/term` and `root/miss` trees from the fixture and core hosts.
 - **Screens:** Fixture and core results side by side.
 - **Clip:** Type `term`, replace it with a miss, then clear the field.
@@ -1000,8 +1000,8 @@ Host · Needs: [UI-009](#ui-009), [UI-113](#ui-113), [UI-114](#ui-114), [UI-155]
 - **Review:** Repeat one successful flow and one failure case, injecting a refusal if all normal runs passed.
 - **Screens:** Environment details, VoiceOver result and any failure.
 - **Clip:** Launch Terminal, reopen over an editor, dismiss with Escape and resume typing.
-- **Perf:** Compare inline and worker [catalog ranking](../PERFORMANCE.md#scheduling-decisions) at 60 and 120 Hz. Report `OPEN`, `DISMISS`, `SUBMIT`, `PRESENT`, `FRAME` and `IDLE`.
-- **Test:** *Functional:* verify the exact installation. *Automated:* replay 0/5/10/25 ms Enter offsets with pending Enter off; count repeats and wrong launches. *Manual:* test IME, VoiceOver, displays and full-screen Spaces.
+- **Perf:** Verify the synchronous-inline local catalog default (≤ 2,000 rows, plus pure bounded arithmetic when linked) against a worker fallback for oversized catalogs in [catalog ranking](../PERFORMANCE.md#scheduling-decisions) at 60 and 120 Hz. Report `OPEN`, `DISMISS`, `SUBMIT`, `PRESENT`, `FRAME` and `IDLE`.
+- **Test:** *Functional:* verify the exact installation. *Automated:* confirm inline local matching eliminates local worker races on `term + Enter`, and replay 0/5/10/25 ms Enter offsets on async routes and unseen frames with pending Enter off (including ~50–100 ms dim-debouncing on async routes); count repeats and wrong launches. *Manual:* test IME, VoiceOver, displays and full-screen Spaces.
 
 <a name="ui-251"></a>
 
@@ -1038,15 +1038,15 @@ Host · Needs: [UI-151](#ui-151), [UI-202](#ui-202), [APP-003](engine-tasks.md#a
 ### UI-453: Connect explicit filename search
 Host · Needs: [UI-151](#ui-151), [UI-154](#ui-154), [UI-306](#ui-306), [FS-006](engine-tasks.md#fs-006) · Sources: [routing](../SEARCH.md#routing-a-query), [picker](../plugins/FILE-SEARCH.md#macos-picker)
 
-- **Scope:** Connect compact `fs ` results to the picker fed by bundled `fd` over a disposable, approved root. Support Update results and Rescan.
+- **Scope:** Connect compact `fs ` results to the warm bounded `fd` + Nucleo picker over a disposable, approved root (zero per-entry `realpath`/`lstat` syscalls during `fd` ingestion, verifying top-K candidates only before display, and retaining the warm picker across dismissals for its ~5 min idle TTL while dropping immediately on revocation, root/exclusion change, Rescan or quit). Support Update results and Rescan.
 - **Not here:** Persistent settings, content reads, previews or file actions.
 - **Outcome:** A user can invoke filename search directly and return to app or command matches.
-- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc`. A hit delayed 500 ms appears automatically. Navigation freezes order. Withdraw revoked rows immediately. A late page cannot replace `term`.
+- **Done when:** `fs a` gives guidance. `fs abc` sends only `abc`. A hit delayed 500 ms appears automatically. Navigation freezes order. Reopening within the ~5 min idle TTL reuses the warm picker without restarting `fd`; revocation, root/exclusion change, Rescan, TTL expiry or quit drops it immediately and withdraws revoked rows. A late page cannot replace `term`.
 - **Review:** Type `abc`, pause, type `fs re` through `fs readme`, navigate, update, rescan, then switch to `term` before completion.
 - **Screens:** Catalog miss, minimum input, result and timeout.
 - **Clip:** Show the sequence with backend call counts.
-- **Perf:** Trace initial feedback within 50 ms including queueing. Measure fresh and warm first-hit latency separately.
-- **Test:** *Functional:* inspect provider order. *Automated:* zero starts on title highlight, catalog miss or pause, one `fd` across edits and Update results, one more on Rescan, zero `rg`. Dismiss and check cleanup. *Manual:* verify keyboard and VoiceOver guidance.
+- **Perf:** Trace initial feedback within 50 ms including queueing. Measure fresh and warm (across-dismissal TTL) first-hit latency separately, and verify `realpath`/`lstat` verification counts scale with top-K candidates rather than total ingested entries.
+- **Test:** *Functional:* inspect provider order. *Automated:* zero starts on title highlight, catalog miss or pause, one `fd` across edits, Update results and reopen within the ~5 min idle TTL, one more on Rescan, zero `rg`, and immediate drop on TTL expiry, revocation, root/exclusion change or quit. *Manual:* verify keyboard and VoiceOver guidance.
 
 <a name="ui-454"></a>
 
@@ -1101,26 +1101,26 @@ Host · Needs: [UI-009](#ui-009), [UI-454](#ui-454), [UI-455](#ui-455), [UI-456]
 - **Scope:** Qualify the signed app and both helpers on disposable roots with known early and late hits. Record tool versions, fixture size, coverage, permission attribution and failures.
 - **Not here:** Packaging, File Manager, mutations, optional renderers or backend fixes.
 - **Outcome:** Users can search, browse, preview and open the exact file.
-- **Done when:** All three commands work independently. Revoke a root and lose its names and previews. Deny only content access and keep name search.
+- **Done when:** All three commands work independently. Reopening within the ~5 min idle TTL reuses the warm bounded picker with zero per-entry `realpath`/`lstat` syscalls during `fd` ingestion (verifying top-K candidates only), while revoking a root, changing roots/exclusions, Rescan, TTL expiry or quit drops the picker and its names and previews immediately. Deny only content access and keep name search.
 - **Review:** With Spotlight disabled, search by name, inspect, browse, switch to ripgrep and cancel. Check process cleanup.
 - **Screens:** Missing helper, denied access, partial content matches and verified preview.
 - **Clip:** Select a file, move to another, receive the old preview late, then open the current result.
-- **Perf:** Separate `fd` startup, first paths, full listing, peak memory, Nucleo matching, verification, warm `FILENAME` and `rg`. Report the 1,000-entry folder target, `PREVIEW`, cancellation delay and local input and launch during a stall.
-- **Test:** *Functional:* check the opened target and content match in a truncated preview. *Automated:* run the same page append, stale preview and retry script against both hosts. Inject caps and tool loss. Count missing hits separately from partial pages and timeouts. *Manual:* verify exclusions, revocation and cleanup.
+- **Perf:** Separate `fd` startup, first paths, full listing (confirming zero ingestion `realpath`/`lstat` syscalls), peak memory, Nucleo matching, top-K verification, warm across-dismissal `FILENAME` and `rg`. Report the 1,000-entry folder target, viewport-first 64 KiB `PREVIEW` (initial ~80–120 lines vs deferred full-excerpt highlight), cancellation delay and local input and launch during a stall.
+- **Test:** *Functional:* check the opened target and content match in a truncated 64 KiB preview. *Automated:* run the same page append, stale preview and retry script against both hosts; verify warm picker TTL retention across dismissal and immediate drop on revocation, root/exclusion change, Rescan or quit. Inject caps and tool loss. Count missing hits separately from partial pages and timeouts. *Manual:* verify exclusions, revocation and cleanup.
 
 <a name="ui-451"></a>
 
 ### UI-451: Qualify macOS layouts and previews
 Host · Needs: [UI-009](#ui-009), [UI-150](#ui-150), [UI-455](#ui-455), [UI-456](#ui-456) · Sources: [resize checks](../../design/dwight-ui-design.md#8-rendering-motion-and-verification), [platform checks](../ROADMAP.md#macos-launch-matrix)
 
-- **Scope:** Measure List, Preview and Miller transitions and preview navigation on a real Mac. Check native accessibility and IME after layout changes.
+- **Scope:** Measure `compact` fixed-surface SDF resizing, explicit List, Preview and Miller window/layout transitions and viewport-first 64 KiB preview navigation on a real Mac. Check native accessibility and IME after layout changes.
 - **Not here:** New transitions, budget changes or Linux results.
 - **Outcome:** Larger layouts remain readable and responsive on tested displays.
 - **Done when:** Results cover 60 and 120 Hz where available, two scales and 200% text. Each untested case is named.
 - **Review:** Cycle search layouts while typing, enter a folder explicitly, resize Miller and move every 15 ms through 64 KiB files.
 - **Screens:** Each real window layout on the tested displays.
 - **Clip:** Layout cycle and rapid preview navigation at native speed.
-- **Perf:** `FRAME`, `PREVIEW`, missed frames, swapchain reallocations and peak GPU memory.
+- **Perf:** `FRAME`, viewport-first `PREVIEW`, missed frames, swapchain reallocations (verify zero on `compact` result changes; measure on explicit layout/display resizes) and peak GPU memory.
 - **Test:** *Functional:* compare focus and query after each switch. *Automated:* replay one script for every run; expect identical intent log. *Manual:* VoiceOver and a real IME during transitions; expect no lost composition.
 
 <a name="ui-452"></a>

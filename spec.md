@@ -61,7 +61,7 @@ The [current desktop scope](docs/ROADMAP.md#current-objective) uses native reope
 
 ### 3.3 MCP Server Adapter (`dwight-mcp`)
 
-The primary adapter is `dwight-mcp`. Package it with the CLI as `dwight mcp` only if MCP retains a distinct peer identity and policy.
+The adapter is `dwight-mcp`, packaged as a separate signed executable from `dwight` (CLI) so OS-level `verified` peer verification can bind executable and code signature to the `mcp` vs. `cli` role without trusting a self-reported `initialize`.
 
 [Review tool defaults, grants and confirmation](docs/MCP.md) before exposing commands to an agent.
 
