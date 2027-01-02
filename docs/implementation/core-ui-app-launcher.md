@@ -6,7 +6,6 @@ Thirty-four PRs take this repository from specifications to a signed macOS launc
 
 - **In scope:** the shared core logic that launcher needs, the macOS palette, and [App Launcher](../plugin-app-launcher.md) discovery, launch, Reveal and running status.
 - **Out of scope:** File Search, Calculator, CLI, MCP, native plugins and everything else under [Deferred](#deferred). This is narrower than the [roadmap objective](../roadmap.md#current-objective), which also includes File Search.
-- **Independent of the older backlogs:** `LAUNCH-nn` IDs do not map to the `CORE`, `UI`, `APP` or `FS` tasks beside this file. Do not mix the two dependency trees.
 
 **First usable launcher:** [LAUNCH-17](#launch-17). **Distribution decision:** [LAUNCH-31](#launch-31). Only approval to start blocks the whole stack. [Later prerequisites](#blocking) concern signing, shortcut storage and access to 60 Hz and 120 Hz displays.
 
@@ -128,9 +127,7 @@ Nothing is distributed before [LAUNCH-31](#launch-31), so `main` can hold an inc
 
 ## Shared rules
 
-These conventions extend the [existing PR rules](ui-tasks.md#rules-for-every-pr) and [body template](ui-tasks.md#pr-body-template). Use those sections only. That file's tasks, gates and link targets predate the current docs.
-
-**Branches.** One task, one branch, one PR: `launch-13-search-rows`. Target the base in the table. Show only this task's diff. After the base merges, retarget to `main` and repeat the checks.
+**Branches.** One task, one branch, one PR: `launch-13-search-rows`. Target the base in the table. Link prerequisites in the [PR body](#pr-body-template) and show only this task's diff. After the base merges, retarget to `main` and repeat the checks. If a task grows beyond one sitting of review, split it and give each part an unused ID.
 
 **Code.** Follow the [workspace layout](../architecture.md#cargo-workspace). Only `dwight-ui` links Rune. Pass time through an injected clock. Hold no lock across I/O, an `await` or an OS call. Add a type, field or variant with its first user.
 
@@ -178,6 +175,44 @@ cargo run --locked -p dwight-ui --features keys-overlay -- --scene search/empty 
 
 - **Headless video** is enough for behavior inside the palette. Use a **real screen recording** for shortcuts, focus, Spaces, Finder, the menu bar, real IME and VoiceOver. The cards say which.
 - **All PRs:** include the review template's diagram, reproducible checks and relevant measurements. For headless tasks, attach the named trace or test output, including one failure case, plus a terminal screenshot and short replay of the manual check. Mark unavailable measurements explicitly.
+
+### PR body template
+
+````markdown
+## Summary
+**Task:** <task ID> · **Base:** `branch` (PR #___) · **Next in stack:** <task ID>
+**Prerequisites:** <links to other required PRs>
+
+Why this matters to the user, in one or two sentences.
+
+```mermaid
+flowchart LR
+    Press[Enter on displayed app] --> Intent[Send selection handle]
+    Intent --> Reply[Launch submitted]
+    Reply --> Close[Dismiss matching view]
+```
+
+## Evidence
+| Scene | Before | After |
+|---|---|---|
+| `group/state` | image or “new” | image |
+
+**Recording:** link, replay steps and what to watch for.
+
+## Tests
+| Environment | What I did | Expected | Actual |
+|---|---|---|---|
+| OS, display, scale, build | Exact command or steps | | |
+
+**Accessibility:** keyboard, screen reader, 200% text, High Contrast, reduced motion. State which were run.
+**Performance:** machine, build, workload, sample count, median, P95, missed frames, base comparison. Otherwise “not measured” and why.
+
+## Limits
+Fixture-only behavior, missing evidence and why, untested platforms and follow-up task IDs.
+
+## Risk and rollback
+What could regress, how to detect it and how to revert this step safely.
+````
 
 ## Task cards
 

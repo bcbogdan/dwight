@@ -25,7 +25,7 @@ Find the source file that defines `LayoutEngine`. Type `fs LayoutEngine` in Root
 - **`dwight-os`** implements private `ListNames` and `SearchContents` operations for scoped helper launch, cancellation and cleanup. Share [directory, selection, preview and mutation services](plugin-file-manager.md#shared-file-services) with File Manager.
 - **`dwight-ui`** owns draft text, focus, selection, layout, scrolling and rendering. It calls the [Rust session](core.md#sessions-and-snapshots) directly. Local adapters handle approved clipboard writes and desktop dialogs.
 
-[File Search tasks](implementation/engine-tasks.md#file-search) start with `fd` and ripgrep on macOS. File clipboard formats and the Quick Rename input control still need qualification.
+File Search follows the [launcher stack](implementation/core-ui-app-launcher.md#deferred). File clipboard formats and the Quick Rename input control still need qualification.
 
 ## Command registration
 

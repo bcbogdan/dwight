@@ -47,7 +47,7 @@ Desktop-only commands and their private data are [excluded from CLI and MCP acce
 ## Building Dwight
 
 - [Roadmap](roadmap.md): the current objective and the checks that gate each capability.
-- [UI tasks](implementation/ui-tasks.md) and [core, App Launcher and File Search tasks](implementation/engine-tasks.md): work that can be picked up.
+- [Core, macOS UI and App Launcher](implementation/core-ui-app-launcher.md): ordered PRs, dependencies, verification steps and required evidence.
 - [Performance method](performance.md): how to benchmark, load test and qualify a platform, and where each target lives.
 - [Design system](../design/dwight-ui-design.md) and [interactive preview](../design/dwight-ui-preview.html): colors, type, sizes and states. Open the preview locally; it illustrates appearance and is not a product contract.
 
@@ -60,8 +60,6 @@ Each rule, term and target has one owner. Change it there and link to it from el
 - **Tests** belong to the doc that makes the guarantee.
 
 ## Former paths
-
-The [implementation tasks](implementation/ui-tasks.md) still link to these earlier paths.
 
 | Former path | Now |
 |---|---|
