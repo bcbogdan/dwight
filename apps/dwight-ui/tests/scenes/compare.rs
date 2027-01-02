@@ -76,6 +76,27 @@ pub fn compare_images(expected: &Image, actual: &Image, output: &Path) -> Result
     ))
 }
 
+/// Passes if `actual` equals any reference exactly. Otherwise reports against the closest one.
+pub fn compare_references(
+    references: &[(&str, Image)],
+    actual: &Image,
+    output: &Path,
+) -> Result<(), String> {
+    let (file, closest) = references
+        .iter()
+        .min_by_key(|(_, image)| changed_pixels(image, actual))
+        .expect("at least one reference");
+    compare_images(closest, actual, output).map_err(|error| format!("{file}: {error}"))
+}
+
+fn changed_pixels(a: &Image, b: &Image) -> usize {
+    let (width, height) = (a.width.max(b.width), a.height.max(b.height));
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
+        .filter(|&(x, y)| a.pixel(x, y) != b.pixel(x, y))
+        .count()
+}
+
 pub fn compare_trees(expected: &str, actual: &str) -> Result<(), String> {
     if expected == actual {
         return Ok(());
@@ -127,6 +148,67 @@ fn one_changed_pixel_fails_and_saves_three_images() {
     let difference = saved("difference.png");
     assert_eq!(difference.pixel(0, 0), Some(&[255, 0, 0, 255][..]));
     assert_eq!(difference.pixel(1, 0), Some(&[0, 0, 0, 255][..]));
+    fs::remove_dir_all(output).unwrap();
+}
+
+#[test]
+fn one_step_from_every_reference_fails() {
+    let image = |height: u32, alpha: u8| {
+        let mut rgba = vec![9; 8 * height as usize];
+        rgba[3] = alpha;
+        Image {
+            width: 2,
+            height,
+            rgba,
+        }
+    };
+    let output = self_test_dir("one-step");
+    let references = [("mac.png", image(2, 56)), ("github.png", image(2, 55))];
+    for (_, reference) in &references {
+        assert_eq!(compare_references(&references, reference, &output), Ok(()));
+    }
+    assert!(!output.join("difference.png").exists());
+
+    let mut elsewhere = image(2, 55);
+    elsewhere.rgba[4] += 1;
+    for (actual, error) in [
+        (image(2, 57), "mac.png: 1 of 4 "),
+        (image(2, 54), "mac.png: 1 of 4 "),
+        (elsewhere, "github.png: 1 of 4 "),
+        (image(3, 55), "github.png: 2 of 6 "),
+    ] {
+        let result = compare_references(&references, &actual, &output).unwrap_err();
+        assert!(result.starts_with(error), "{result}");
+        for file in ["expected.png", "actual.png", "difference.png"] {
+            fs::remove_file(output.join(file)).unwrap();
+        }
+    }
+    fs::remove_dir_all(output).unwrap();
+}
+
+#[test]
+fn github_images_pass_only_for_their_scene() {
+    use crate::render::{GITHUB_IMAGE_FILE, references, scene_names, updates_references};
+
+    // The other tests are rewriting these files.
+    if updates_references() {
+        return;
+    }
+
+    let output = self_test_dir("other-scene");
+    let scenes = scene_names();
+    for scene in &scenes {
+        let Some((_, github)) = references(scene)
+            .into_iter()
+            .find(|(file, _)| *file == GITHUB_IMAGE_FILE)
+        else {
+            continue;
+        };
+        for other in scenes.iter().filter(|other| *other != scene) {
+            let result = compare_references(&references(other), &github, &output);
+            assert!(result.is_err(), "{scene} also passes for {other}");
+        }
+    }
     fs::remove_dir_all(output).unwrap();
 }
 

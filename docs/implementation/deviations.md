@@ -27,6 +27,7 @@ No deviations.
 - **Shortcut taken:** the development build logs the reason and exits, since nothing else can open it yet. LAUNCH-18 adds another way in and must change this.
 - **Scene trees:** in a scripted overlay, Rune sometimes adds real elapsed time to the tree's `anim_t`, so two equal renders can differ there. Scene tests leave that field out and still compare everything else. A scripted scene that is mid-animation could still vary.
 - **System settings in scenes:** headless overlays start with the system's Reduce Motion, Reduce Transparency, Increase Contrast and text size; ordinary windows do not. Every overlay script first sets the defaults, because Rune's `--prefer` can only turn settings on.
+- **Second reference image:** LAUNCH-02 assumed one image per scene. GitHub's GPU rounds one shadow pixel of `overlay/one-row` differently, by one step, so that scene has a second exact reference. There is still no tolerance. The [README](../../apps/dwight-ui/README.md#second-reference-image) says when one is allowed.
 
 **Known limit**
 

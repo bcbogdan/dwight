@@ -50,8 +50,9 @@ Each case renders twice, must match itself, then must match `scenes/reference/<c
 |---|---|
 | `tree.json`: elements, positions and accessibility | macOS and Linux |
 | `macos-15.png` | macOS 15 on Apple silicon, including CI's `macos-15` job. Each OS draws text differently. |
+| `macos-15-github-runner.png`, only where [allowed](#second-reference-image) | The same. The image must equal one of the two exactly. |
 
-On an image difference, `target/scenes/<case>` holds `expected.png`, `actual.png` and `difference.png`, which marks changed pixels in red. CI attaches the same folder to the run as `scenes-<system>`.
+On an image difference, `target/scenes/<case>` holds `expected.png` (the closest reference), `actual.png` and `difference.png`, which marks changed pixels in red. CI attaches the same folder to the run as `scenes-<system>`.
 
 ## Update references
 
@@ -59,6 +60,17 @@ On an image difference, `target/scenes/<case>` holds `expected.png`, `actual.png
 2. If images still need updating, open a draft PR, since CI does not run on a branch alone. Download `scenes-macos-15` from the failed run and copy each `<case>/actual.png` to `apps/dwight-ui/scenes/reference/<case>/macos-15.png`.
 3. Run `git status` to list changed and new references. Read the tree changes and open every image, since `git diff` does not show pixels.
 4. Run the comparison again without the variable.
+
+### Second reference image
+
+A scene may have a `macos-15-github-runner.png` only when GitHub's GPU rounds a pixel differently from a real Mac's. Never add one to silence a change you cannot explain. In the PR, show:
+
+- each pixel that differs, its channel and both values, which must be one step apart
+- that the code and system settings are the same on both, and that a tiny change to the scene flips the same pixel on one Mac
+
+Copy `<case>/actual.png` from the CI run's `scenes-macos-15` name the run in the commit, and list the scene in `GITHUB_IMAGE_SCENES` in `tests/scenes/render.rs`. When a scene's `macos-15.png` changes, its second reference is out of date: the update command deletes it, and you must delete it if you copied the image by hand. Then check the new image on both GPUs.
+
+`overlay/one-row` has one: shadow pixel (433, 304) has alpha 56 on a real Mac and 55 on GitHub's. Lowering the shadow's opacity by one ten-millionth flips it on a real Mac.
 
 ## Add a scene
 

@@ -3,10 +3,13 @@ use std::process::{self, Command};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::{env, fs};
 
-use crate::compare::{Image, compare_images, compare_trees};
+use crate::compare::{Image, compare_images, compare_references, compare_trees};
 
 /// Text is rasterized by the OS, so reference images hold for one system: CI's `macos-15`.
 const IMAGE_FILE: &str = "macos-15.png";
+/// Only for a one-step rounding difference on GitHub's GPU. See README.md before adding one.
+pub const GITHUB_IMAGE_FILE: &str = "macos-15-github-runner.png";
+const GITHUB_IMAGE_SCENES: &[&str] = &["overlay/one-row"];
 
 pub struct Rendered {
     pub tree: String,
@@ -30,9 +33,8 @@ pub fn check(name: &str, args: &[&str]) {
     }
 
     let reference = package_dir().join("scenes/reference").join(name);
-    let update = env::var("DWIGHT_UPDATE_SCENES").is_ok_and(|value| value == "1");
     let images = compares_images();
-    if update {
+    if updates_references() {
         assert!(
             !in_ci(),
             "{name}: CI compares references and never updates them"
@@ -40,7 +42,16 @@ pub fn check(name: &str, args: &[&str]) {
         fs::create_dir_all(&reference).unwrap();
         fs::write(reference.join("tree.json"), &first.tree).unwrap();
         if images {
-            fs::write(reference.join(IMAGE_FILE), &first.png).unwrap();
+            let path = reference.join(IMAGE_FILE);
+            if fs::read(&path).ok().as_ref() != Some(&first.png) {
+                // A changed scene must show the rounding difference again. Deleted first, so an
+                // outdated image cannot stay behind a failed update.
+                let github = reference.join(GITHUB_IMAGE_FILE);
+                if github.exists() {
+                    fs::remove_file(github).unwrap();
+                }
+                fs::write(path, &first.png).unwrap();
+            }
         } else {
             eprintln!("{name}: updated the tree only; images need macOS 15 on Apple silicon");
         }
@@ -53,14 +64,54 @@ pub fn check(name: &str, args: &[&str]) {
     let expected = without_animation_clock(&expected);
     failures.extend(compare_trees(&expected, &first.tree).err());
     if images {
-        let expected = fs::read(reference.join(IMAGE_FILE))
-            .unwrap_or_else(|error| panic!("{name}: no reference image ({error}); see README.md"));
-        let images = (Image::decode(&expected), Image::decode(&first.png));
-        failures.extend(compare_images(&images.0, &images.1, &output).err());
+        let actual = Image::decode(&first.png);
+        failures.extend(compare_references(&references(name), &actual, &output).err());
     } else {
         eprintln!("{name}: image not compared; that needs macOS 15 on Apple silicon");
     }
     assert!(failures.is_empty(), "{name}: {}", failures.join("\n"));
+}
+
+/// The scene's reference images by file name.
+pub fn references(name: &str) -> Vec<(&'static str, Image)> {
+    let dir = package_dir().join("scenes/reference").join(name);
+    let image = fs::read(dir.join(IMAGE_FILE))
+        .unwrap_or_else(|error| panic!("{name}: no reference image ({error}); see README.md"));
+    let mut references = vec![(IMAGE_FILE, Image::decode(&image))];
+    let github = dir.join(GITHUB_IMAGE_FILE);
+    if github.exists() {
+        assert!(
+            GITHUB_IMAGE_SCENES.contains(&name),
+            "{name}: see README.md before adding a second reference"
+        );
+        references.push((GITHUB_IMAGE_FILE, Image::decode(&fs::read(github).unwrap())));
+    }
+    references
+}
+
+/// Every `group/scene` with a reference image.
+pub fn scene_names() -> Vec<String> {
+    let names = |dir: &Path| -> Vec<String> {
+        let entries = fs::read_dir(dir).unwrap();
+        entries
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect()
+    };
+    let root = package_dir().join("scenes/reference");
+    let groups = names(&root)
+        .into_iter()
+        .filter(|name| root.join(name).is_dir());
+    groups
+        .flat_map(|group| {
+            let scenes = names(&root.join(&group)).into_iter();
+            scenes.map(move |scene| format!("{group}/{scene}"))
+        })
+        .filter(|scene| root.join(scene).join(IMAGE_FILE).exists())
+        .collect()
+}
+
+pub fn updates_references() -> bool {
+    env::var("DWIGHT_UPDATE_SCENES").is_ok_and(|value| value == "1")
 }
 
 pub fn render(args: &[&str]) -> Rendered {
