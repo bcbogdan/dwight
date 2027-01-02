@@ -3,5 +3,6 @@
 //! Builds without a UI, OS adapters or any plugin. `scripts/check-boundaries.sh` enforces that.
 
 mod action_id;
+pub mod registry;
 
 pub use action_id::ActionId;

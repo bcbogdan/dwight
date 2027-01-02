@@ -12,3 +12,6 @@ workspace = true
 
 [dependencies]
 dwight-sdk.workspace = true
+
+[dev-dependencies]
+dwight-sdk = { workspace = true, features = ["testing"] }

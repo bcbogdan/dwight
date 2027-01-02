@@ -9,3 +9,18 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[features]
+# Fakes and fixtures for tests, demos and benchmarks. scripts/check-boundaries.sh fails if a default
+# build of any crate enables it.
+testing = ["dep:tokio"]
+
+[dependencies]
+tokio = { workspace = true, features = ["sync"], optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "test-util"] }
+
+[[test]]
+name = "fakes"
+required-features = ["testing"]

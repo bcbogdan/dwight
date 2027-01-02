@@ -608,7 +608,7 @@ What could regress, how to detect it and how to revert this step safely.
 
 - **Outcome:** A reviewer can install the launcher and check its real bundle identity before login and reopen depend on it.
 - **Specs:** [development builds](../configuration.md#development-builds), [launch matrix](../roadmap.md#macos-launch-matrix), [identity](../../design/dwight-ui-design.md#11-app-identity--placement)
-- **Scope:** Reproducible `Dwight.app` and `Dwight Dev.app` with separate IDs, signed executables, icons, fonts and licenses. Validate contents in CI without signing credentials.
+- **Scope:** Reproducible `Dwight.app` and `Dwight Dev.app` with separate IDs, signed executables, icons, fonts and licenses. Validate contents in CI without signing credentials. Check with the real packaging arguments that the build leaves out the `testing` feature of `dwight-sdk`.
 - **Not here:** Single instance (19A), login registration (19B), public download, updates or notarization.
 - **Accept:** Both signatures verify; each bundle opens from Finder on a clean account without the checkout. The menu, shortcut, bundled fonts and Quit work. Release ignores development overrides.
 - **Verify:** `STD` plus unsigned bundle checks in CI. Manually verify each with `codesign --verify --deep --strict`, install, start from Finder, open the palette and quit. Repeat with `DWIGHT_DEMO=1` to verify isolation.

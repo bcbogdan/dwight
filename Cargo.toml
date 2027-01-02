@@ -15,6 +15,7 @@ publish = false
 
 [workspace.dependencies]
 dwight-sdk = { path = "crates/dwight-sdk" }
+tokio = "1"
 
 [workspace.lints.rust]
 unsafe_code = "deny" # Crates that call native APIs allow it on the modules that need it.
