@@ -29,6 +29,13 @@ Hiding the palette keeps Dwight running, so the CLI still works. Quitting the [r
 
 The canonical command ID is `plugin_id:command` (e.g. `@builtin/app-launcher:open`); an action adds `:action_id`. Only the CLI expands `app-launcher:open` to `@builtin/app-launcher:open`. Custom commands require the full plugin ID. Colons are reserved separators. RPC, policy, logs and stored references always use canonical IDs.
 
+| Part | Form |
+|---|---|
+| Name | One or more words of `a-z` and `0-9` joined by single hyphens, starting with a letter, at most 64 bytes. Used for commands, actions and each name in a plugin ID. |
+| Plugin ID | `@builtin/name`, `@core/name`, or two or more names joined by dots, such as `com.user.git-branches`. At most 128 bytes. |
+
+Reject anything else instead of trimming or changing case, so each ID has one spelling and cannot lead outside its [data folder](configuration.md#settings-and-local-data). A bare `git-branches` is not a plugin ID because it would read as built-in shorthand. Other `@` scopes are invalid. The grammar can be relaxed later, but narrowing it would orphan saved grants and history.
+
 ## Arguments, output and confirmation
 
 `dwight run` maps supported IDs to fixed [control methods](protocol.md#methods). Each method validates its arguments and result. `--args-json` supplies the full input object instead of positional arguments. [Registering a command](plugins.md#commands-views-and-host-operations) alone does not make it callable from the CLI.
