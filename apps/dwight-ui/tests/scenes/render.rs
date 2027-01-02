@@ -50,6 +50,7 @@ pub fn check(name: &str, args: &[&str]) {
     let mut failures = Vec::new();
     let expected = fs::read_to_string(reference.join("tree.json"))
         .unwrap_or_else(|error| panic!("{name}: no reference tree ({error}); see README.md"));
+    let expected = without_animation_clock(&expected);
     failures.extend(compare_trees(&expected, &first.tree).err());
     if images {
         let expected = fs::read(reference.join(IMAGE_FILE))
@@ -93,11 +94,19 @@ pub fn render(args: &[&str]) -> Rendered {
         String::from_utf8_lossy(&output.stderr)
     );
     let rendered = Rendered {
-        tree: fs::read_to_string(tree).unwrap(),
+        tree: without_animation_clock(&fs::read_to_string(tree).unwrap()),
         png: fs::read(png).unwrap(),
     };
     fs::remove_dir_all(dir).unwrap();
     rendered
+}
+
+/// In a scripted overlay, Rune sometimes adds real elapsed time to the tree's `anim_t`, so equal
+/// renders can differ there. The scene's own time, `t`, is still compared.
+fn without_animation_clock(tree: &str) -> String {
+    tree.split_inclusive('\n')
+        .filter(|line| !line.starts_with("  \"anim_t\":"))
+        .collect()
 }
 
 /// `target/scenes/<case>`, which CI uploads after a failure.

@@ -25,6 +25,7 @@ No deviations.
 - **Window type ([D6](core-ui-app-launcher.md#d6)):** Rune's overlay, because its launcher panel passes clicks through for the whole window or not at all. While open, the overlay polls the pointer up to 120 times a second. Each opening rebuilds its drawable. Rune's source shows that changing rows neither resizes nor reallocates the surface; this is not yet checked on a Mac.
 - **Clicks inside the panel:** Rune takes focus from the search field when a click lands on something that does not handle it. A layer behind the content handles those clicks, so typing continues. Content added later that takes focus on click, such as a button, needs `preserve_focus_on_press`.
 - **Shortcut taken:** the development build logs the reason and exits, since nothing else can open it yet. LAUNCH-18 adds another way in and must change this.
+- **Scene trees:** in a scripted overlay, Rune sometimes adds real elapsed time to the tree's `anim_t`, so two equal renders can differ there. Scene tests leave that field out and still compare everything else. A scripted scene that is mid-animation could still vary.
 
 **Known limit**
 
