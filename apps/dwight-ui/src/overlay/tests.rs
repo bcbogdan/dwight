@@ -187,21 +187,32 @@ fn clicks_inside_leave_the_keyboard_with_the_search_field() {
     }
 }
 
-/// The second key lands in the same step as `Escape`, before the overlay has hidden.
+/// Each pair lands in one step, before the overlay has hidden.
 #[test]
 fn keys_typed_while_closing_do_not_come_back() {
-    let states = play(
-        "closing-keys",
-        &[
-            at(100, OPEN),
-            at(200, key("Escape")),
-            at(200, text("x")),
-            look(300),
-            at(400, OPEN),
-            look(500),
-        ],
-    );
-    assert_eq!(states, [seen(false, "", 1), seen(true, "", 1)]);
+    for (name, first, second) in [
+        ("after-escape", key("Escape"), text("x")),
+        ("before-shortcut", text("x"), OPEN.into()),
+        ("row-before-shortcut", key("Down"), OPEN.into()),
+        (
+            "before-focus-loss",
+            text("x"),
+            r#""window": "shell""#.into(),
+        ),
+    ] {
+        let states = play(
+            name,
+            &[
+                at(100, OPEN),
+                at(200, first),
+                at(200, second),
+                look(300),
+                at(400, OPEN),
+                look(500),
+            ],
+        );
+        assert_eq!(states, [seen(false, "", 1), seen(true, "", 1)], "{name}");
+    }
 }
 
 #[test]

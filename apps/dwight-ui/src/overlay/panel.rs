@@ -110,6 +110,10 @@ fn focus_shield() -> El {
 }
 
 fn key(panel: &mut Panel, event: &KeyEvent, tx: &mut Tx) -> bool {
+    // Rune still delivers keys typed just before closing, which would show at the next opening.
+    if !panel.visibility.is_open() {
+        return true;
+    }
     match event.key {
         Key::Escape => panel.close(),
         Key::Down | Key::Up => {
@@ -130,7 +134,6 @@ pub fn focus(panel: &mut Panel, focused: bool, tx: &mut Tx) {
         }
     } else {
         panel.close();
-        // Hiding ends here too, after any keys typed since `Escape`.
         panel.reset(tx);
     }
     if let Some(window) = panel

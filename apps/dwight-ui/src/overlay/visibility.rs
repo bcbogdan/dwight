@@ -86,7 +86,6 @@ impl Visibility {
         );
     }
 
-    #[cfg(test)]
     pub fn is_open(&self) -> bool {
         self.open.get()
     }
@@ -194,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_timed_unless_asked() {
+    fn timing_is_not_logged_unless_asked() {
         let (visibility, surface) = (Visibility::default(), Fake::default());
         visibility.toggle(&surface);
         assert_eq!(visibility.keyboard_gained(), None);
