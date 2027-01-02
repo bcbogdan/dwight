@@ -69,3 +69,25 @@ No deviations.
 - **Whitespace and order keys.** Extra, leading and trailing whitespace changes nothing. Accents and case are folded in subtitles as in titles, so “X” and “x” tie and the key decides.
 - **Query length.** A query over 2,048 grapheme clusters, not counting whitespace, matches nothing, because one longer word could overflow the matcher's 16-bit score. Sums use 32 bits.
 - **One-letter queries on titles with non-ASCII text.** `nucleo-matcher` 0.3.1 remembers the wrong preceding character here, so a later word can miss its word-start bonus: `e` scores 26 instead of 36 at the É in “Café Économie”. The row still matches but can rank lower. Left as it is rather than reimplementing the scoring; it should be fixed in the library.
+
+## LAUNCH-07A
+
+No deviations. The threshold is [D11](core-ui-app-launcher.md#d11) as proposed: up to 2,000 rows inline, counted over all sources.
+
+**Gaps filled**
+
+- **Which worker.** Searches take their own `Worker`, apart from the one that builds catalogs, so a build never delays a search. All sessions share it and take turns after each batch.
+- **Batch size.** 16 rows for one word and fewer for several, so that a batch does about the same work. A newer query waits for at most one batch of the old pass. One row is never interrupted.
+- **Forcing a path.** The card asked for a test-only way. `Search::with_inline_rows` is hidden from the documentation but still compiled into release builds, because integration tests, the example and the benchmark need it. Sessions use `Search::new`.
+- **Late results.** A finished pass can report just after a newer query started. The session checks its `RequestStamp` before publishing, as [Running a query](../core.md#running-a-query) already requires.
+
+**For LAUNCH-30 and 31: row count alone does not bound the cost.** Long, repetitive text is slow to match. These are preliminary figures from a busy Apple M4 Max, all within the publication limits, with every field one repeated letter:
+
+| 2,000 rows, each with | Query | Time |
+|---|---|---|
+| An 89-character title and four 500-character keywords | 4 letters | 38 ms inline |
+| The same | 150 letters | 731–795 ms inline |
+| A 40-character title and four 500-character keywords | 4 letters | At most 0.36 ms for one batch |
+| The same | 150 letters | At most 6.0 ms for one batch |
+
+No plugin publishes such rows. If one does, the threshold may need to consider text size as well.
