@@ -1,9 +1,10 @@
 [workspace]
 resolver = "3"
 # New crates under a listed directory join by themselves. Cargo rejects a pattern that matches
-# nothing, so add "apps/*" and "plugins/*" with their first crate.
+# nothing, so add "apps/*" with its first crate.
 members = [
     "crates/*",
+    "plugins/*",
 ]
 
 [workspace.package]

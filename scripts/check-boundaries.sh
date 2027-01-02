@@ -87,6 +87,7 @@ forbid() {
 
 forbid dwight-core rune dwight-os plugins
 forbid dwight-sdk rune dwight-os plugins
+forbid dwight-app-launcher rune dwight-os plugins
 
 # Without dev-dependencies and optional features, this is how every crate resolves in a release build,
 # including features that one crate turns on for another.

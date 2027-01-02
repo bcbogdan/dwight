@@ -1,0 +1,20 @@
+[package]
+name = "dwight-app-launcher"
+description = "Publishes installed apps to Dwight's catalog"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dwight-sdk.workspace = true
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
+
+[dev-dependencies]
+dwight-core = { path = "../../crates/dwight-core" }
+dwight-sdk = { workspace = true, features = ["testing"] }
+tokio = { workspace = true, features = ["macros", "rt", "sync", "test-util", "time"] }
