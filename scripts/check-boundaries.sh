@@ -1,5 +1,6 @@
 #!/bin/sh
-# Fails when a crate depends, directly or not, on something its layer must not use.
+# Fails when a crate depends, directly or not, on something its layer must not use, or when a release
+# build would contain test fakes.
 # The layers are described in docs/architecture.md#cargo-workspace.
 set -eu
 
@@ -86,6 +87,18 @@ forbid() {
 
 forbid dwight-core rune dwight-os plugins
 forbid dwight-sdk rune dwight-os plugins
+
+# Without dev-dependencies and optional features, this is how every crate resolves in a release build,
+# including features that one crate turns on for another.
+released=$(cargo tree --locked --workspace --target all --edges normal,build --color never \
+    --prefix none --format '{f}|{p}')
+if ! printf '%s\n' "$released" | grep -q '|dwight-sdk '; then
+    echo "error: dwight-sdk is missing, so its features were not checked" >&2
+    failed=1
+elif printf '%s\n' "$released" | grep -Eq '^([^|]*,)?testing(,[^|]*)?\|dwight-sdk '; then
+    echo "error: a release build would enable the testing feature of dwight-sdk" >&2
+    failed=1
+fi
 
 [ "$failed" -eq 0 ] || exit 1
 echo "Dependency boundaries hold."
