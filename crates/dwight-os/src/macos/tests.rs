@@ -21,6 +21,10 @@ use super::{
     scan::{roots, scan},
 };
 
+mod launch;
+
+use launch::FakeWorkspace;
+
 /// A folder deleted after the test.
 pub struct Scratch(pub PathBuf);
 
@@ -49,6 +53,10 @@ impl Scratch {
             String::from_utf8_lossy(&output.stderr)
         );
         Self(path)
+    }
+
+    fn apps(&self) -> NativeApps {
+        NativeApps::with(roots(Some(&self.0)), Arc::new(FakeWorkspace::default())).unwrap()
     }
 
     fn at(&self, path: &str) -> PathBuf {
@@ -318,7 +326,7 @@ async fn reports_what_can_change_the_list_and_nothing_else() {
     fs::remove_dir_all(fixtures.at("System/Applications")).unwrap();
     fs::create_dir_all(fixtures.at("Applications/TextEdit.app/Contents/Resources/cache")).unwrap();
     symlink("../Store/later/apps", fixtures.at("Applications/Later")).unwrap();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let (send, events) = mpsc::unbounded_channel();
     let subscription = apps
         .watch(Box::new(move |event| {
@@ -411,7 +419,7 @@ async fn reports_what_can_change_the_list_and_nothing_else() {
 #[tokio::test]
 async fn a_subscription_can_be_dropped_inside_its_own_callback() {
     let fixtures = Scratch::fixtures();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let slot = Arc::new(Mutex::new(None));
     let (send, mut events) = mpsc::unbounded_channel();
     let subscription = apps.watch(Box::new({
@@ -433,7 +441,7 @@ async fn a_subscription_can_be_dropped_inside_its_own_callback() {
 #[tokio::test]
 async fn an_abandoned_request_does_not_start() {
     let fixtures = Scratch::fixtures();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let (release, gate) = std::sync::mpsc::channel::<()>();
     apps.jobs
         .send(Box::new(move |_| {
@@ -460,7 +468,7 @@ async fn an_abandoned_request_does_not_start() {
 #[tokio::test]
 async fn a_later_subscription_also_covers_new_links() {
     let fixtures = Scratch::fixtures();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let _first = apps.watch(Box::new(|_| {})).await.unwrap();
     symlink(
         "../Store/v2/Linked.app",
@@ -486,7 +494,7 @@ async fn a_later_subscription_also_covers_new_links() {
 #[tokio::test]
 async fn a_callback_may_own_another_subscription() {
     let fixtures = Scratch::fixtures();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let inner = Mutex::new(apps.watch(Box::new(|_| {})).await.unwrap());
     let outer = apps
         .watch(Box::new(move |_| drop(inner.lock())))
@@ -581,7 +589,7 @@ async fn the_search_below_a_link_is_bounded() {
     // A link further down does not start a new count.
     symlink("../../../../../1", fixtures.at("Big/1/2/3/4/5/again")).unwrap();
 
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let list = apps.list().await.unwrap();
     assert_eq!(list.len(), count + 1);
     assert_eq!(named(&list, "In").location, "/Applications/Big/0/2/3/4/5");
@@ -614,7 +622,7 @@ fn apps_in_real_folders_are_found_at_any_depth() {
 #[tokio::test]
 async fn a_forbidden_root_is_reported_as_such() {
     let fixtures = Scratch::fixtures();
-    let apps = NativeApps::with_roots(roots(Some(&fixtures.0))).unwrap();
+    let apps = fixtures.apps();
     let root = fixtures.at("Applications");
     fs::set_permissions(&root, fs::Permissions::from_mode(0o000)).unwrap();
     let list = apps.list().await;

@@ -124,9 +124,9 @@ impl Drop for Stream {
 impl Raw {
     /// Call on the stream's queue.
     fn free(self) {
-        // SAFETY: `Stream::drop` is the only caller, so this runs once. Only a
-        // started stream may be stopped, but every scheduled one must be invalidated. No callback is running or
-        // can start afterwards, and nothing else uses either pointer.
+        // SAFETY: `Stream::drop` is the only caller, so this runs once. Only a started stream may be
+        // stopped, but every scheduled one must be invalidated. No callback is running or can start
+        // afterwards, and nothing else uses either pointer.
         unsafe {
             if self.started {
                 cs::FSEventStreamStop(self.stream);

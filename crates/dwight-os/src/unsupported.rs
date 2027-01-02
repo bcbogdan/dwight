@@ -2,7 +2,8 @@ use std::{future::ready, io};
 
 use dwight_sdk::{
     BoxFuture,
-    apps::{AppsError, AppsEvent, InstalledApp, InstalledApps, Subscription},
+    apps::{AppTarget, AppsError, AppsEvent, InstalledApp, InstalledApps, Subscription},
+    launch::{AppLauncher, CheckError, CheckedApp},
 };
 
 /// Stands in for the native adapter on systems that have none yet.
@@ -31,8 +32,16 @@ impl InstalledApps for NativeApps {
     }
 }
 
+impl AppLauncher for NativeApps {
+    fn check(&self, _: AppTarget) -> BoxFuture<Result<Box<dyn CheckedApp>, CheckError>> {
+        Box::pin(ready(Err(CheckError::UnsupportedPlatform)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use dwight_sdk::apps::InstallVersion;
+
     use super::*;
 
     #[tokio::test]
@@ -41,5 +50,11 @@ mod tests {
         assert_eq!(apps.list().await, Err(AppsError::UnsupportedPlatform));
         let watch = apps.watch(Box::new(|_| {})).await;
         assert_eq!(watch.err(), Some(AppsError::UnsupportedPlatform));
+        let target = AppTarget {
+            id: "demo".parse().unwrap(),
+            version: InstallVersion::from_digest([0; 32]),
+        };
+        let check = apps.check(target).await;
+        assert_eq!(check.err(), Some(CheckError::UnsupportedPlatform));
     }
 }
